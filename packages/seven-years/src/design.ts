@@ -1,5 +1,5 @@
 // The Seven Years tokens as a Doomed design. The values come from the design canvas, in OKLCH.
-import { type Color, type Colors, type Design, oklch, oklchOver } from "doomed";
+import { type Color, type Colors, type Design, defineColor, oklch, oklchOver, overrideColor } from "doomed";
 
 /** The hues that a project, a bot or a person can have. `me` is the accent that a person picked. */
 export const hues = ["blue", "purple", "cyan", "green", "yellow", "orange", "red", "me"] as const;
@@ -28,11 +28,13 @@ const drawer = flat(1, 0.27);
 /** How much of the color of the call row shows. */
 export const CALL_TINT = 0.26;
 /** The color that has another strength in each theme at that one alpha. */
-const callTint = ([l, c, h]: readonly number[], light: number, [dl, dc, dh]: readonly number[], dark: number): Color => ({
+const tintOf = ([l, c, h]: readonly number[], light: number, [dl, dc, dh]: readonly number[], dark: number): Color => ({
   light: oklchOver(l!, c!, h!, light / CALL_TINT, drawer.light),
   dark: oklchOver(dl!, dc!, dh!, dark / CALL_TINT, drawer.dark),
 });
-const callOf = (tint: Color, accent = ink) => ({ ...linesOver(raised), ...colored(accent), control: drawer, callTint: tint });
+/** The color of the call row. Every state of the call has its own. */
+export const callTint = defineColor("callTint", tintOf([0.2, 0, 0], 0.09, [1, 0, 0], 0.03));
+const callOf = (tint: Color, accent = ink): Colors => ({ ...linesOver(raised), ...colored(accent), control: drawer, custom: [overrideColor(callTint, tint)] });
 
 const ink: Color = { light: oklch(0.28, 0.004, GRAY_HUE), dark: oklch(0.99, GRAY_CHROMA, GRAY_HUE) };
 const secondary: Color = {
@@ -40,20 +42,24 @@ const secondary: Color = {
   dark: oklchOver(0.99, GRAY_CHROMA, GRAY_HUE, 0.72, content.dark),
 };
 
-const vivid = {
-  blue: { light: oklch(0.589, 0.209, 255.49), dark: oklch(0.619, 0.206, 255.51) },
-  purple: { light: oklch(0.549, 0.228, 294.32), dark: oklch(0.594, 0.245, 294.11) },
-  cyan: { light: oklch(0.631, 0.124, 180.66), dark: oklch(0.68, 0.134, 180.52) },
-  green: { light: oklch(0.632, 0.173, 154.34), dark: oklch(0.66, 0.179, 154.62) },
-  yellow: { light: oklch(0.8, 0.16, 90), dark: oklch(0.83, 0.169, 90) },
-  orange: { light: oklch(0.645, 0.205, 43.83), dark: oklch(0.67, 0.213, 43.73) },
-  red: { light: oklch(0.584, 0.235, 23.74), dark: oklch(0.635, 0.242, 23.73) },
+const soft = {
+  blue: { light: oklch(0.589, 0.136, 255.49), dark: oklch(0.619, 0.134, 255.51) },
+  purple: { light: oklch(0.549, 0.148, 294.32), dark: oklch(0.594, 0.159, 294.11) },
+  cyan: { light: oklch(0.631, 0.081, 180.66), dark: oklch(0.68, 0.087, 180.52) },
+  green: { light: oklch(0.632, 0.112, 154.34), dark: oklch(0.66, 0.116, 154.62) },
+  yellow: { light: oklch(0.8, 0.104, 90), dark: oklch(0.83, 0.11, 90) },
+  orange: { light: oklch(0.645, 0.133, 43.83), dark: oklch(0.67, 0.138, 43.73) },
+  red: { light: oklch(0.584, 0.153, 23.74), dark: oklch(0.635, 0.157, 23.73) },
 } satisfies Record<Exclude<Hue, "me">, Color>;
 
-/** Any hue at one lightness and chroma, so that every accent is equally vivid. */
+/** Lines of code. Small text needs a darker step than an icon. */
+export const lineAdded = defineColor("lineAdded", { light: oklch(0.542, 0.088, 154.34), dark: soft.green.dark });
+export const lineRemoved = defineColor("lineRemoved", { light: oklch(0.559, 0.147, 23.74), dark: soft.red.dark });
+
+/** Any hue at one lightness and chroma, so that every accent is equally soft. */
 const accentOf = (hue: number): Color => ({ light: oklch(0.62, 0.19, hue), dark: oklch(0.68, 0.19, hue) });
 
-/** The hue of the accent goes from 0 to 360, and every one of them is as vivid. */
+/** The hue of the accent goes from 0 to 360, and every one of them is as soft. */
 export const accentStrip = (hue: number): number => oklch(0.66, 0.17, hue);
 
 /** What is in a palette takes its color and its focus ring from it. */
@@ -87,26 +93,24 @@ export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): 
       accent: ink,
       focusRing: ink,
       info: secondary,
-      warning: vivid.orange,
-      danger: vivid.red,
-      success: vivid.green,
-      // Lines of code. Small text needs a darker step than an icon.
-      added: { light: oklch(0.542, 0.135, 154.34), dark: vivid.green.dark },
-      removed: { light: oklch(0.559, 0.226, 23.74), dark: vivid.red.dark },
+      warning: soft.orange,
+      danger: soft.red,
+      success: soft.green,
     },
+    customColors: { callTint, lineAdded, lineRemoved },
     palettes: {
-      ...Object.fromEntries(Object.entries(vivid).map(([name, color]) => [name, colored(color)])),
+      ...Object.fromEntries(Object.entries(soft).map(([name, color]) => [name, colored(color)])),
       raised: linesOver(raised),
       sidebar: linesOver(sidebar),
-      call: callOf(callTint([0.2, 0, 0], 0.09, [1, 0, 0], 0.03)),
-      callMuted: callOf(callTint([0.8, 0.16, 90], 0.26, [0.83, 0.169, 90], 0.15), vivid.yellow),
-      callDeafened: callOf(callTint([0.584, 0.235, 23.74], 0.2, [0.635, 0.242, 23.73], 0.2), vivid.red),
+      call: callOf(callTint),
+      callMuted: callOf(tintOf([0.8, 0.104, 90], 0.26, [0.83, 0.11, 90], 0.15), soft.yellow),
+      callDeafened: callOf(tintOf([0.584, 0.153, 23.74], 0.2, [0.635, 0.157, 23.73], 0.2), soft.red),
       me: accentPalette(accentHue),
     },
     // What floats is frosted, the sidebar shows the desktop, and the content is almost solid.
     glass: {
       surface: { opacity: 0.96, blur: 60, saturate: { light: 0.7, dark: 0.8 } },
-      surfaceLow: { opacity: { light: 0.56, dark: 0.5 }, blur: 60, saturate: { light: 0.3, dark: 0.8 }, contrast: { light: 0.55, dark: 1 }, brightness: { light: 1.45, dark: 1 } },
+      surfaceLow: { opacity: { light: 0.56, dark: 0.5 }, blur: 60, saturate: { light: 0.15, dark: 0.4 }, contrast: { light: 0.55, dark: 1 }, brightness: { light: 1.45, dark: 1 } },
       surfaceHigh: { opacity: 0.85, blur: 48, saturate: { light: 0.7, dark: 0.8 } },
       control: { opacity: { light: 0.72, dark: 0.74 }, blur: 48, saturate: { light: 0.7, dark: 0.8 } },
     },
@@ -114,6 +118,7 @@ export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): 
     text: { xs: 12, sm: 13, md: 14, lg: 15, xl: 22 },
     radius: { sm: 6, md: 8, lg: 24, full: 999 },
     layout: { sidebar: 248 },
+    controls: { focusRing: { glow: 10, opacity: 0.18 } },
     motion: { fast: 100, normal: 200, slow: 300 },
     ...(fonts !== undefined && {
       fonts: {

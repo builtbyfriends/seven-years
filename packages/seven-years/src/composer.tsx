@@ -2,7 +2,7 @@
 import { type Drawing, Input, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
 import { IconButton } from "./button";
 import { MenuButton, type MenuEntry } from "./menu";
-import { CALL_TINT, type Hue } from "./design";
+import { CALL_TINT, callTint, type Hue } from "./design";
 import { Avatars } from "./face";
 import { Mark, Strut } from "./marks";
 
@@ -61,7 +61,7 @@ const PALETTE = { on: "call", muted: "callMuted", deafened: "callDeafened" };
 const TINT_HEIGHT = 64;
 
 const tint = ({ width, height }: { width: number; height: number }): Drawing[] => [
-  { box: true, x: 0, y: height - TINT_HEIGHT, width, height: TINT_HEIGHT, radius: 24, color: "callTint", alpha: CALL_TINT },
+  { box: true, x: 0, y: height - TINT_HEIGHT, width, height: TINT_HEIGHT, radius: 24, color: callTint, alpha: CALL_TINT },
 ];
 
 /** It is a little wider than the messages, and stays in the middle below them. */

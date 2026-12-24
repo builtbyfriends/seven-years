@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { $ } from "bun";
 
 const REPO = "https://github.com/builtbyfriends/doomed";
-const COMMIT = "d104fd3";
+const COMMIT = "e919da8";
 
 const root = join(import.meta.dir, "..");
 const doomed = join(root, "vendor/doomed");

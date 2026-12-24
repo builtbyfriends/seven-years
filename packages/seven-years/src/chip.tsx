@@ -1,6 +1,6 @@
 // Facts about something, in a few words.
 import { type Node, Stack, Surface, Text } from "doomed";
-import type { Hue } from "./design";
+import { type Hue, lineAdded, lineRemoved } from "./design";
 import { Bot } from "./face";
 import { type Priority, PriorityMark } from "./marks";
 
@@ -61,8 +61,8 @@ export const DiffChip = ({ added, removed }: { key?: string | number; added: num
 /** The same without a chip around it. */
 export const DiffStat = ({ added, removed }: { key?: string | number; added: number; removed: number }) => (
   <Stack direction="row" gap="xs" label={`${added} lines added, ${removed} removed`}>
-    <Text size="xs" color="added">{`+${added}`}</Text>
-    {removed > 0 && <Text size="xs" color="removed">{`−${removed}`}</Text>}
+    <Text size="xs" color={lineAdded}>{`+${added}`}</Text>
+    {removed > 0 && <Text size="xs" color={lineRemoved}>{`−${removed}`}</Text>}
   </Stack>
 );
 
