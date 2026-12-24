@@ -1,5 +1,5 @@
 // What runs by itself, by when it runs next, and next to it the one that is open.
-import { About, Button, Chip, Detail, DoingRow, EventRow, Gap, Mark, MenuButton, Pane, Quote, SideList, Strut, ThreadGroup, ViewSwitch } from "@doomed/seven-years";
+import { About, Button, Chip, Detail, DoingRow, EventRow, Mark, MenuButton, Pane, Quote, SideList, ThreadGroup, ViewSwitch } from "@doomed/seven-years";
 import { type Node, Stack, Switch, Text, type Used } from "doomed";
 import { isOn, type Schedules } from "./schedules";
 import { type Schedule, SCHEDULES } from "./schedules-data";
@@ -39,29 +39,28 @@ export function SchedulesPage(props: SchedulesPageProps) {
             ]}
             onChange={(show) => actions.showOnly({ show })}
           />,
-          <Gap key="gap" />,
         ]}
       >
-        <Strut height={8} />
-        {groups.map(({ title, schedules }) => (
-          <ThreadGroup key={title} title={title} count={schedules.length} open={!state.folded.includes(title)} onToggle={() => actions.fold({ group: title })}>
-            {schedules.map((schedule) => (
-              <DoingRow
-                key={schedule.id}
-                who={schedule.who}
-                does={schedule.does}
-                sign={isPaused(schedule) ? <Mark name="moon" color="muted" /> : <Mark {...stateOf(schedule)} />}
-                detail={schedule.hasFailed && !isPaused(schedule) ? `${schedule.every} · last run failed` : schedule.every}
-                end={isPaused(schedule) ? "Paused" : schedule.next}
-                selected={schedule === open}
-                onPress={() => actions.openSchedule({ id: schedule.id })}
-              />
-            ))}
-          </ThreadGroup>
-        ))}
+        <Stack gap="none" padding={{ top: "sm" }}>
+          {groups.map(({ title, schedules }) => (
+            <ThreadGroup key={title} title={title} count={schedules.length} open={!state.folded.includes(title)} onToggle={() => actions.fold({ group: title })}>
+              {schedules.map((schedule) => (
+                <DoingRow
+                  key={schedule.id}
+                  who={schedule.who}
+                  does={schedule.does}
+                  sign={isPaused(schedule) ? <Mark name="moon" color="muted" /> : <Mark {...stateOf(schedule)} />}
+                  detail={schedule.hasFailed && !isPaused(schedule) ? `${schedule.every} · last run failed` : schedule.every}
+                  end={isPaused(schedule) ? "Paused" : schedule.next}
+                  selected={schedule === open}
+                  onPress={() => actions.openSchedule({ id: schedule.id })}
+                />
+              ))}
+            </ThreadGroup>
+          ))}
+        </Stack>
         {groups.length === 0 && (
-          <Stack align="center">
-            <Strut height={48} />
+          <Stack align="center" padding={{ top: 56 }}>
             <Text color="muted">{state.show === "paused" ? "Nothing is paused" : "Everything is paused"}</Text>
           </Stack>
         )}
@@ -108,11 +107,11 @@ function ScheduleDetails({ schedule, isRunning, state, actions, onGo, onCopy }: 
       <Detail name="Project">
         <Chip>Launch Pad</Chip>
       </Detail>
-      <Strut height={12} />
-      <SideList title="Message">
-        <Quote>{message}</Quote>
-      </SideList>
-      <Strut height={20} />
+      <Stack padding={{ top: 12, bottom: 20 }}>
+        <SideList title="Message">
+          <Quote>{message}</Quote>
+        </SideList>
+      </Stack>
       <ThreadGroup title="Earlier runs" count={runs.length + byHand} open={!state.folded.includes("Earlier runs")} onToggle={() => actions.fold({ group: "Earlier runs" })}>
         {Array.from({ length: byHand }, (_, at) => (
           <EventRow key={`now ${at}`} icon="status-done" color="success" when="Just now">

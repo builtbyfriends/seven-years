@@ -28,7 +28,7 @@ export default defineConfig({ design: sevenYears({ fonts: "../../packages/seven-
 | Faces | `Avatar`, `Avatars`, `Bot`, `ProjectTile` |
 | Facts | `Chip`, `BotChip`, `PriorityChip`, `FactChip`, `DiffChip`, `DiffStat`, `Tag` |
 | Sidebar | `Sidebar`, `RailTile`, `RailLine`, `RailPerson`, `SidebarTitle`, `NavGroup`, `NavRow`, `SidebarAlert` |
-| Panes | `Pane`, `Bar`, `Gap`, `Crumbs`, `Tabs`, `Title`, `ViewSwitch` |
+| Panes | `Pane`, `Bar`, `Crumbs`, `Tabs`, `Title`, `ViewSwitch` |
 | Threads | `ThreadGroup`, `ThreadList`, `ThreadRow`, `Board`, `BoardColumn`, `ThreadCard`, `HiddenColumns`, `HiddenColumn` |
 | Lists | `Item`, `PictureTile`, `SideList`, `SideRow` |
 | Chat | `Conversation`, `YourMessage`, `BotMessage`, `BotLine`, `Paragraph`, `Points`, `Crew`, `Since`, `CatchUp`, `CatchUpItem`, `Question`, `Composer` |

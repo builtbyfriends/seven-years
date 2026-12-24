@@ -1,5 +1,5 @@
 // One bot: what it works with, what it spends and what it did.
-import { About, BarChart, Chip, Detail, EventRow, Figures, FigureTable, Gap, Legend, Mark, Pane, SideList, SideRow, Strut, Tabs, Tag, ThreadGroup, ThreadList, ViewSwitch } from "@doomed/seven-years";
+import { About, BarChart, Chip, Detail, EventRow, Figures, FigureTable, Legend, Mark, Pane, SideList, SideRow, Tabs, Tag, ThreadGroup, ThreadList, ViewSwitch } from "@doomed/seven-years";
 import { type Node, Stack, Text, type Used } from "doomed";
 import type { Bots } from "./bots";
 import { type BotFacts, didOf, spentBy } from "./bots-data";
@@ -18,7 +18,7 @@ export function BotDetails(props: BotDetailsProps) {
   const { bot, state, actions, end } = props;
   return (
     <Pane label={`About ${bot.name}`} maxWidth={492} bar={[<About key="about" who={bot} detail={capital(bot.does)}><Tag>BOT</Tag></About>, end]}>
-      <Stack direction="row" gap="none" minHeight={44}>
+      <Stack direction="row" gap="none" minHeight={56} padding={{ bottom: 12 }}>
         <Tabs
           label={bot.name}
           value={state.tab}
@@ -29,9 +29,7 @@ export function BotDetails(props: BotDetailsProps) {
           ]}
           onChange={(tab) => actions.showTab({ tab })}
         />
-        <Gap />
       </Stack>
-      <Strut height={12} />
       {state.tab === "overview" ? <Overview {...props} /> : state.tab === "usage" ? <Usage {...props} /> : <Audit {...props} />}
     </Pane>
   );
@@ -62,10 +60,11 @@ function Overview({ bot, state, actions, seconds, onGo }: BotDetailsProps) {
       <Detail name="Can use">
         <Chips items={bot.tools} />
       </Detail>
-      <Strut height={16} />
-      <ThreadGroup title="Work" count={threads.length} open={!state.folded.includes("Work")} onToggle={() => actions.fold({ group: "Work" })}>
-        <ThreadList threads={threads} seconds={seconds} onPress={onGo} />
-      </ThreadGroup>
+      <Stack padding={{ top: "md" }}>
+        <ThreadGroup title="Work" count={threads.length} open={!state.folded.includes("Work")} onToggle={() => actions.fold({ group: "Work" })}>
+          <ThreadList threads={threads} seconds={seconds} onPress={onGo} />
+        </ThreadGroup>
+      </Stack>
     </Stack>
   );
 }
@@ -93,7 +92,21 @@ function Usage({ bot, state: { range, look, figure }, actions }: BotDetailsProps
   const several = shown.series.length > 1;
   return (
     <Stack gap="sm">
-      <Stack direction="row" gap="none">
+      <Stack
+        direction="row"
+        gap="none"
+        end={
+          <ViewSwitch
+            label="Show as"
+            value={look}
+            options={[
+              { value: "chart", label: "Chart" },
+              { value: "table", label: "Table" },
+            ]}
+            onChange={(value) => actions.showLook({ look: value })}
+          />
+        }
+      >
         <ViewSwitch
           label="Period"
           value={range}
@@ -103,16 +116,6 @@ function Usage({ bot, state: { range, look, figure }, actions }: BotDetailsProps
             { value: "month", label: "30 days" },
           ]}
           onChange={(value) => actions.showRange({ range: value })}
-        />
-        <Gap />
-        <ViewSwitch
-          label="Show as"
-          value={look}
-          options={[
-            { value: "chart", label: "Chart" },
-            { value: "table", label: "Table" },
-          ]}
-          onChange={(value) => actions.showLook({ look: value })}
         />
       </Stack>
       <Figures
@@ -165,10 +168,8 @@ function Audit({ bot, state: { kind, folded }, actions }: BotDetailsProps) {
           ]}
           onChange={(value) => actions.showKind({ kind: value })}
         />
-        <Gap />
       </Stack>
-      <Stack gap="none">
-        <Strut height={8} />
+      <Stack gap="none" padding={{ top: "sm" }}>
         {(["Today", "Yesterday"] as const).map((day) => {
           const events = did.filter((event) => event.day === day);
           return (

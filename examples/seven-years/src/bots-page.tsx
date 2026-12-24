@@ -1,5 +1,5 @@
 // The bots of the server with what they spend, and next to them the one that is open.
-import { AreaChart, ChartTitle, DoingRow, IconButton, Mark, MenuButton, Pane, Shares, Spinner, Strut } from "@doomed/seven-years";
+import { AreaChart, ChartTitle, DoingRow, IconButton, Mark, MenuButton, Pane, Shares, Spinner } from "@doomed/seven-years";
 import { Input, type Node, Stack, Text, type Used } from "doomed";
 import { BotDetails } from "./bot-details";
 import { type Bots, botsOf } from "./bots";
@@ -46,9 +46,9 @@ export function BotsPage({ start, seconds, state, actions, derived, onGo, onOthe
           <Stack key="spend" gap="sm" label="Spend">
             <ChartTitle title="All bots" value={dollars(TOTAL)} detail={`of $${BUDGET} this week`} />
             <AreaChart label="What all bots spent in the last seven days" series={SERIES} line={{ value: BUDGET / 7, label: `Budget ${dollars(BUDGET / 7)}` }} />
-            <Strut height={4} />
-            <Shares label="Spend by bot" parts={PARTS} />
-            <Strut height={8} />
+            <Stack padding={{ top: 12, bottom: "md" }}>
+              <Shares label="Spend by bot" parts={PARTS} />
+            </Stack>
           </Stack>
         )}
         {found.map((bot) => (
@@ -64,8 +64,7 @@ export function BotsPage({ start, seconds, state, actions, derived, onGo, onOthe
           />
         ))}
         {found.length === 0 && (
-          <Stack key="none" align="center">
-            <Strut height={48} />
+          <Stack key="none" align="center" padding={{ top: 56 }}>
             <Text color="muted">{`No bot matches “${state.query.trim()}”`}</Text>
           </Stack>
         )}

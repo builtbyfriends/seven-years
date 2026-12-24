@@ -1,7 +1,7 @@
 // Settings: rows with a name, what it does, and the control at the end.
 import { Canvas, type Drawing, type KeyEvent, type Node, Press, Stack, Surface, Text } from "doomed";
 import { accentStrip } from "./design";
-import { Strut } from "./marks";
+import {  } from "./marks";
 
 export const SettingList = ({ label, children }: { label: string; children?: Node }) => (
   <Surface palette="card" color="surfaceHigh" radius="md" padding="none" label={label}>
@@ -12,8 +12,7 @@ export const SettingList = ({ label, children }: { label: string; children?: Nod
 );
 
 export const Setting = ({ title, detail, children }: { key?: string | number; title: string; detail: string; children?: Node }) => (
-  <Stack direction="row" gap="md" minHeight={56} label={title}>
-    <Strut />
+  <Stack direction="row" gap="md" minHeight={56} padding={{ x: "md" }} label={title}>
     <Stack width="fill" gap="none">
       <Text size="sm" weight="medium">
         {title}
@@ -23,7 +22,6 @@ export const Setting = ({ title, detail, children }: { key?: string | number; ti
       </Text>
     </Stack>
     {children}
-    <Strut />
   </Stack>
 );
 

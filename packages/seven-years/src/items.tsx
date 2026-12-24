@@ -1,7 +1,7 @@
 // Things with a name and a line about them, such as files, and the small lists at the side of a page.
 import { type Drawing, type Ink, type Node, Press, Stack, Surface, Text } from "doomed";
 import type { SevenYearsIcon } from "./icons";
-import { Mark, Strut } from "./marks";
+import { Mark } from "./marks";
 
 export interface ItemProps {
   key?: string | number;
@@ -122,9 +122,7 @@ export interface PictureTileProps {
 /** A picture that isn't loaded, with its name below it. */
 export const PictureTile = ({ name }: PictureTileProps) => (
   <Stack width="fill" gap="xs" label={name}>
-    <Surface color="surfaceLow" radius="md" padding="none" minHeight={110}>
-      <Strut />
-    </Surface>
+    <Surface color="surfaceLow" radius="md" padding="none" minHeight={110} />
     <Text size="xs" color="muted" truncate>
       {name}
     </Text>

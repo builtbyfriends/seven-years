@@ -2,7 +2,7 @@
 import { type Node, Press, Stack, Surface, Text } from "doomed";
 import { BotChip, Chip } from "./chip";
 import type { BotHue } from "./design";
-import { Branches, Mark, type Priority, type Status, StatusMark, Strut } from "./marks";
+import { Branches, Mark, type Priority, type Status, StatusMark } from "./marks";
 
 export interface Thread {
   id: string;
@@ -34,7 +34,7 @@ export interface ThreadGroupProps {
 const BAR_HEIGHT = 32;
 
 export const ThreadGroup = ({ title, status, count, open, onToggle, children }: ThreadGroupProps) => (
-  <Stack gap="none" label={title}>
+  <Stack gap="none" padding={{ bottom: "sm" }} label={title}>
     <Surface color="surfaceLow" border="none" radius="md" padding="none">
       <Press label={`${title}, ${count}`} variant="ghost" compact radius="md" a11y={{ role: "button", expanded: open }} onPress={onToggle}>
         <Stack direction="row" gap="sm" align="center" minHeight={BAR_HEIGHT - 10}>
@@ -47,7 +47,6 @@ export const ThreadGroup = ({ title, status, count, open, onToggle, children }: 
       </Press>
     </Surface>
     {open && children}
-    <Strut height={8} />
   </Stack>
 );
 
@@ -66,11 +65,8 @@ const ROW_HEIGHT = 40;
 
 export const ThreadRow = ({ thread, selected, onPress, seconds }: ThreadRowProps) => (
   <Press label={`${thread.id} ${thread.title}`} variant="ghost" compact radius="md" selected={selected} onPress={() => onPress(thread.id)}>
-    <Stack direction="row" gap="sm" align="center">
-      <Stack direction="row" gap="none" align="center">
-        <Strut height={ROW_HEIGHT - 8} />
-        <StatusMark status={thread.status} seconds={seconds} />
-      </Stack>
+    <Stack direction="row" gap="sm" minHeight={ROW_HEIGHT - 8}>
+      <StatusMark status={thread.status} seconds={seconds} />
       <Stack width="fill" maxWidth={ID_WIDTH}>
         <Text size="xs" mono color="muted">
           {thread.id}

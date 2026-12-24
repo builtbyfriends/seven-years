@@ -3,8 +3,8 @@ import { Canvas, type Drawing, iconDrawing, type Node, Press, Scroll, Stack, Sur
 import type { Hue } from "./design";
 import { Avatar } from "./face";
 import { icon, type SevenYearsIcon } from "./icons";
-import { Mark, type News, NewsDot, newsColor, newsLabel, Strut } from "./marks";
-import { Bar, Gap } from "./pane";
+import { Mark, type News, NewsDot, newsColor, newsLabel } from "./marks";
+import { Bar } from "./pane";
 
 export interface SidebarProps {
   /** Buttons at the end of the bar. The start is for the buttons of the window. */
@@ -22,13 +22,9 @@ export interface SidebarProps {
 export const Sidebar = ({ bar, rail, railEnd, isWide, footer, children }: SidebarProps) => (
   <Surface glass palette="sidebar" width="sidebar" maxWidth={isWide ? 300 : undefined} height="fill" color="surfaceLow" padding="none" label="Sidebar">
     <Stack gap="none" height="fill">
-      <Bar>
-        <Gap />
-        {bar}
-        <Strut width={4} />
-      </Bar>
+      <Bar right="sm" end={bar} />
       <Stack direction="row" gap="none" divided height="fill">
-        <Stack width="fill" maxWidth={48} height="fill" align="center" gap="xs" label="Places" end={railEnd && [railEnd, <Strut key="below" height={4} />]}>
+        <Stack width="fill" maxWidth={48} height="fill" align="center" gap="xs" padding={{ bottom: "sm" }} label="Places" end={railEnd}>
           {rail}
         </Stack>
         <Stack width="fill" height="fill" gap="none">
@@ -43,12 +39,8 @@ export const Sidebar = ({ bar, rail, railEnd, isWide, footer, children }: Sideba
 );
 
 const Inset = ({ children }: { children?: Node }) => (
-  <Stack direction="row" gap="none">
-    <Strut width={8} />
-    <Stack width="fill" gap="none">
-      {children}
-    </Stack>
-    <Strut width={8} />
+  <Stack gap="none" padding={{ x: "sm" }}>
+    {children}
   </Stack>
 );
 
@@ -87,10 +79,8 @@ export function RailTile({ label, icon: name, news, selected, onPress }: RailTil
 }
 
 export const RailLine = () => (
-  <Stack align="center" gap="none">
-    <Strut height={6} />
+  <Stack align="center" gap="none" padding={{ y: 6 }}>
     <Canvas plain label="" width={20} height={1} shapes={[{ box: true, x: 0, y: 0, width: 20, height: 1, color: "borderStrong" }]} />
-    <Strut height={6} />
   </Stack>
 );
 
@@ -102,8 +92,7 @@ export const RailPerson = ({ name, hue, onPress }: { name: string; hue: Hue; onP
 
 /** The name of the server, and what starts something new in it. */
 export const SidebarTitle = ({ title, children }: { title: string; children?: Node }) => (
-  <Bar height={40}>
-    <Strut width={3} />
+  <Bar height={40} left={12}>
     <Stack width="fill">
       <Text weight="medium" role="heading" truncate>
         {title}
@@ -136,8 +125,7 @@ export function NavRow({ label, icon: name, hue, selected, holdsPlace, news, not
   const ink = isColored ? undefined : selected || news === "unread" ? "text" : "muted";
   const row = (
     <Press label={label} variant="ghost" compact selected={selected} color={isColored ? "accent" : undefined} onPress={onPress}>
-      <Stack direction="row" gap="sm" align="center">
-        {isNested && <Strut width={8} />}
+      <Stack direction="row" gap="sm" align="center" padding={{ left: isNested ? "md" : "none" }}>
         {name ? <Mark name={name} color={isColored ? "accent" : ink} /> : <Initial name={label} />}
         <Stack width="fill">
           <Text truncate weight={selected || news === "unread" ? "medium" : "regular"} color={isColored ? "accent" : ink}>
@@ -230,11 +218,9 @@ export interface NavGroupProps {
 
 /** Rows below a small gray name that folds them away. */
 export const NavGroup = ({ label, open, onToggle, children }: NavGroupProps) => (
-  <Stack gap="none" label={label}>
-    <Strut height={8} />
+  <Stack gap="none" padding={{ top: "sm" }} label={label}>
     <Press label={label} variant="ghost" compact a11y={{ role: "button", expanded: open }} onPress={onToggle}>
-      <Stack direction="row" gap="xs" align="center">
-        <Strut height={18} />
+      <Stack direction="row" gap="xs" minHeight={18} padding={{ left: 5 }}>
         <Text size="xs" weight="medium" color="muted">
           {label}
         </Text>
@@ -247,7 +233,7 @@ export const NavGroup = ({ label, open, onToggle, children }: NavGroupProps) => 
 
 /** Something is wrong for everyone in the server. It is a tint without a border and without an icon. */
 export const SidebarAlert = ({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) => (
-  <Stack gap="none">
+  <Stack gap="none" padding={{ bottom: "sm" }}>
     <Surface color="danger" border="none" radius="md" padding="sm">
       <Press label={`${title}. ${detail}`} variant="ghost" color="danger" flush onPress={onPress}>
         <Stack gap="none">
@@ -260,6 +246,5 @@ export const SidebarAlert = ({ title, detail, onPress }: { title: string; detail
         </Stack>
       </Press>
     </Surface>
-    <Strut height={8} />
   </Stack>
 );

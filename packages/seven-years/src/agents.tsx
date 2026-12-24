@@ -4,7 +4,7 @@ import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
 import type { BotState } from "./glim";
 import type { SevenYearsIcon } from "./icons";
-import { Mark, Strut } from "./marks";
+import { Mark } from "./marks";
 
 export type Who = { name: string } & ({ hue: Hue; isPerson: true } | { hue: BotHue; state?: BotState; isPerson?: false });
 
@@ -27,8 +27,7 @@ export interface DoingRowProps {
 /** Someone and what they do, and below it how that goes now. The face is as high as the two lines. */
 export const DoingRow = ({ who, does, sign, detail, end, selected, onPress }: DoingRowProps) => (
   <Press label={`${who.name} ${does}`} variant="ghost" compact radius="md" selected={selected} onPress={onPress}>
-    <Stack direction="row" gap="sm" minHeight={44}>
-      <Strut />
+    <Stack direction="row" gap="sm" minHeight={44} padding={{ x: "sm" }}>
       <Face {...who} />
       <Stack width="fill" gap="none">
         <Text size="sm" color="muted" truncate>
@@ -49,7 +48,6 @@ export const DoingRow = ({ who, does, sign, detail, end, selected, onPress }: Do
       <Text size="xs" color="muted">
         {end}
       </Text>
-      <Strut />
     </Stack>
   </Press>
 );
@@ -83,22 +81,19 @@ export const About = ({ who, title = who.name, detail, children }: AboutProps) =
 
 /** A name at the start of the row, and its value, chips or a control at the end. */
 export const Detail = ({ name, children }: { key?: string | number; name: string; children?: Node }) => (
-  <Stack direction="row" gap="xs" minHeight={32} label={name}>
-    <Strut width={3} />
+  <Stack direction="row" gap="xs" minHeight={32} padding={{ x: 7 }} label={name}>
     <Stack width="fill">
       <Text size="sm" color="muted">
         {name}
       </Text>
     </Stack>
     {typeof children === "string" ? <Text size="sm">{children}</Text> : children}
-    <Strut width={3} />
   </Stack>
 );
 
 /** One thing that happened: an icon, what, and when. */
 export const EventRow = ({ icon, color = "muted", when, children }: { key?: string | number; icon: SevenYearsIcon; color?: "muted" | "success" | "danger"; when: string; children: string }) => (
-  <Stack direction="row" gap="sm" minHeight={34}>
-    <Strut width={8} />
+  <Stack direction="row" gap="sm" minHeight={34} padding={{ x: "md" }}>
     <Mark name={icon} color={color} />
     <Stack width="fill">
       <Text size="sm" color="muted" truncate>
@@ -108,7 +103,6 @@ export const EventRow = ({ icon, color = "muted", when, children }: { key?: stri
     <Text size="xs" color="muted">
       {when}
     </Text>
-    <Strut width={8} />
   </Stack>
 );
 

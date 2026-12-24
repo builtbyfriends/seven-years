@@ -1,5 +1,5 @@
 // The Seven Years tokens as a Doomed design. The values come from the design canvas, in OKLCH.
-import { type Color, type Colors, type Design, defineColor, defineColors, oklch, oklchOver, overrideColor } from "doomed";
+import { contrast, type Color, type Colors, type Design, defineColor, defineColors, oklch, oklchOver, overrideColor } from "doomed";
 
 /** The hues that a project, a bot or a person can have. `me` is the accent that a person picked. */
 export const hues = ["blue", "purple", "cyan", "green", "yellow", "orange", "red", "me"] as const;
@@ -75,8 +75,25 @@ const accentOf = (hue: number): Color => ({ light: oklch(0.62, 0.19, hue), dark:
 /** The hue of the accent goes from 0 to 360, and every one of them is as soft. */
 export const accentStrip = (hue: number): number => oklch(0.66, 0.17, hue);
 
-/** What is in a palette takes its color and its focus ring from it. */
-const colored = (accent: Color) => ({ accent, focusRing: accent });
+const mix = (from: number, to: number, part: number): number =>
+  [16, 8, 0].reduce((rgb, shift) => rgb | (Math.round(((from >> shift) & 255) * (1 - part) + ((to >> shift) & 255) * part) << shift), 0);
+
+/** A bit more than the 3:1 of the design, for what is behind the tint. */
+const LETTER_CONTRAST = 3.2;
+/** The color, closer to black or white until a letter in it reads well on its own tint. */
+function letterIn(color: number, surface: number, tint: number, towards: number): number {
+  const fill = mix(surface, color, tint);
+  let part = 0;
+  while (part < 1 && contrast(mix(color, towards, part), fill) < LETTER_CONTRAST) part += 0.02;
+  return mix(color, towards, part);
+}
+
+/** What is in a palette takes its color and its focus ring from it. Its text is for a letter on its tint. */
+const colored = (accent: Color) => ({
+  accent,
+  focusRing: accent,
+  text: { light: letterIn(accent.light, 0xf0f0f0, 0.14, 0x000000), dark: letterIn(accent.dark, 0x2a2a2a, 0.18, 0xffffff) },
+});
 
 /** The palette `me` for another hue. With `ui.setPalette("me", accentPalette(hue))` it changes while the app runs. */
 export const accentPalette = (hue: number): Colors => colored(accentOf(hue));

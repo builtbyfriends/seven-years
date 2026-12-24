@@ -1,6 +1,6 @@
 // What is next to the chat: the project's threads, or its library.
-import { Button, Gap, IconButton, Item, Pane, PictureTile, Strut, Tabs, ThreadGroup, Title, ViewSwitch } from "@doomed/seven-years";
-import { Grid, type Node } from "doomed";
+import { Button, IconButton, Item, Pane, PictureTile, Tabs, ThreadGroup, Title, ViewSwitch } from "@doomed/seven-years";
+import { Grid, Stack, type Node } from "doomed";
 import { DOCS, IMAGES, LINKS } from "./project-data";
 import { PROJECT_TABS, ThreadGroups, type ThreadGroupsProps, type View, VIEWS } from "./threads-page";
 
@@ -27,7 +27,8 @@ export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, on
       bar={[
         <Tabs key="tabs" label="Project panel" value={tab} tabs={[PROJECT_TABS[1], PROJECT_TABS[2]]} onChange={onTab} />,
         <IconButton key="add" label="Add a tab" icon="add" onPress={onOther} />,
-        <Gap key="gap" />,
+      ]}
+      barEnd={[
         <IconButton key="hide" label="Hide panel" icon="side-panel" onPress={onHide} />,
       ]}
     >
@@ -46,12 +47,13 @@ export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, on
             ))}
           </ThreadGroup>,
           <ThreadGroup key="images" {...group("Images")} count={IMAGES.length}>
-            <Strut height={8} />
-            <Grid columns={3} gap="sm">
-              {IMAGES.map((name) => (
-                <PictureTile key={name} name={name} />
-              ))}
-            </Grid>
+            <Stack padding={{ top: "sm" }}>
+              <Grid columns={3} gap="sm">
+                {IMAGES.map((name) => (
+                  <PictureTile key={name} name={name} />
+                ))}
+              </Grid>
+            </Stack>
           </ThreadGroup>,
           <ThreadGroup key="links" {...group("Links")} count={LINKS.length}>
             {LINKS.map((link) => (

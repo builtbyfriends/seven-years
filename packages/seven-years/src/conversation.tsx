@@ -4,7 +4,7 @@ import { Tag } from "./chip";
 import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
 import type { BotState } from "./glim";
-import { Branches, Mark, type Status, StatusMark, statusLabel, Strut } from "./marks";
+import { Branches, Mark, type Status, StatusMark, statusLabel } from "./marks";
 
 /** The widest a line of text gets. */
 const READABLE_WIDTH = 576;
@@ -13,10 +13,8 @@ const CREW_ROW_HEIGHT = 32;
 /** A page of its own is a little wider than the chat next to a panel. */
 export const Conversation = ({ isWide, children }: { isWide?: boolean; children?: Node }) => (
   <Stack align="center">
-    <Stack width="fill" maxWidth={isWide ? 712 : READABLE_WIDTH} gap="xl" label="Messages">
-      <Strut />
+    <Stack width="fill" maxWidth={isWide ? 712 : READABLE_WIDTH} gap="xl" padding={{ y: "xl" }} label="Messages">
       {children}
-      <Strut />
     </Stack>
   </Stack>
 );
@@ -26,12 +24,8 @@ export const YourMessage = ({ children }: { key?: string | number; children: str
     <Text size="xs" color="muted">
       You
     </Text>
-    <Surface color="control" border="none" radius="md" padding="sm" maxWidth={480}>
-      <Stack direction="row" gap="none">
-        <Strut width={6} />
-        <Text size="lg">{children}</Text>
-        <Strut width={6} />
-      </Stack>
+    <Surface color="control" border="none" radius="md" padding={{ x: "md", y: "sm" }} maxWidth={480}>
+      <Text size="lg">{children}</Text>
     </Surface>
   </Stack>
 );
@@ -105,7 +99,7 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
   const isDone = done === members.length;
   return (
     <Surface palette="card" color="surfaceHigh" radius="md" padding="sm" label={`${name}'s crew`}>
-      <Stack direction="row" gap="sm" align="center">
+      <Stack direction="row" gap="sm" align="center" end={<Text size="xs" color="muted">{`${done} of ${members.length} done`}</Text>}>
         <Bot name="" hue={hue} size={24} />
         <Text size="lg" weight="medium">
           {name}
@@ -117,10 +111,6 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
             <Mark name={open ? "chevron-down" : "chevron-right"} size={12} color="muted" />
           </Stack>
         </Press>
-        <Stack width="fill">
-          <Strut />
-        </Stack>
-        <Text size="xs" color="muted">{`${done} of ${members.length} done`}</Text>
       </Stack>
       {open && (
         <Branches rows={members.map(() => CREW_ROW_HEIGHT)}>
@@ -135,8 +125,7 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
 
 const BOT_STATE: Record<Status, BotState> = { needs: "needs-you", working: "working", queued: "asleep", done: "done", failed: "idle" };
 const CrewRow = ({ member: { name, hue, task, status }, seconds }: { key?: string | number; member: CrewMember; seconds?: number }) => (
-  <Stack direction="row" gap="sm" align="center" label={`${name}, ${statusLabel[status]}`}>
-    <Strut height={CREW_ROW_HEIGHT} />
+  <Stack direction="row" gap="sm" minHeight={CREW_ROW_HEIGHT} padding={{ left: "sm" }} label={`${name}, ${statusLabel[status]}`}>
     <Bot name="" hue={hue} state={BOT_STATE[status]} />
     <Text weight="medium" color={status === "queued" ? "muted" : "text"}>
       {name}
@@ -189,10 +178,8 @@ export const CatchUpItem = ({ bot, what, thread, action, children }: CatchUpItem
       {thread ? (
         <Bot name="" hue={bot.hue} size={32} />
       ) : (
-        <Stack direction="row" gap="none">
-          <Strut width={8} />
+        <Stack padding={{ x: "sm" }}>
           <StatusMark status="done" />
-          <Strut width={8} />
         </Stack>
       )}
       <Stack width="fill" gap="none">
@@ -230,8 +217,7 @@ export const Question = ({ label, answers, picked, onPick }: QuestionProps) => (
   <Stack gap="xs" label={label} roving="vertical">
     {answers.map(({ id, title, detail, picture }) => (
       <Press key={id} label={title} variant={id === picked ? "outline" : "ghost"} compact radius="md" selected={id === picked} a11y={{ role: "radio", checked: id === picked }} onPress={() => onPick(id)}>
-        <Stack direction="row" gap="sm" align="center">
-          <Strut height={36} />
+        <Stack direction="row" gap="sm" minHeight={36} padding={{ left: "sm" }}>
           <Tag>{id}</Tag>
           <Stack width="fill" gap="none">
             <Text weight="medium">{title}</Text>

@@ -1,5 +1,5 @@
 // Direct messages with one person, and next to it what is known about them.
-import { Avatar, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Fact, Gap, IconButton, Item, MenuButton, Pane, Paragraph, PersonLine, SideList, Strut, type Thread, ThreadList, YourMessage } from "@doomed/seven-years";
+import { Avatar, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Fact, IconButton, Item, MenuButton, Pane, Paragraph, PersonLine, SideList, type Thread, ThreadList, YourMessage } from "@doomed/seven-years";
 import { type Node, Stack, Text } from "doomed";
 import { ME, type Person } from "./project-data";
 
@@ -27,12 +27,14 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
         start={start}
         stickToBottom={sent.length > 0}
         bar={[
-          <Strut key="before" width={3} />,
-          <Avatar key="face" name={person.name} hue={person.hue} />,
+          <Stack key="face" padding={{ left: 7 }}>
+            <Avatar name={person.name} hue={person.hue} />
+          </Stack>,
           <Text key="name" weight="medium" role="heading">
             {person.name}
           </Text>,
-          <Gap key="gap" />,
+        ]}
+        barEnd={[
           <IconButton key="profile" label={isProfileOpen ? "Hide profile" : "Show profile"} icon="person" selected={isProfileOpen} onPress={onToggleProfile} />,
           <IconButton key="call" label="Start a call" icon="voice" onPress={onOther} />,
           <MenuButton
@@ -46,12 +48,7 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
           ]}
         />,
         ]}
-        dock={
-          <Stack gap="none">
-            <Composer {...composer} />
-            <Strut height={16} />
-          </Stack>
-        }
+        dock={<Composer {...composer} />}
       >
         <Conversation>
           {person.talk.map(({ from, time, text }) =>
@@ -75,49 +72,45 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
           label="Profile"
           maxWidth={400}
           bar={[
-            <Strut key="before" width={3} />,
-            <Text key="title" weight="medium">
-              Profile
-            </Text>,
-            <Gap key="gap" />,
+            <Stack key="title" padding={{ left: 7 }}>
+              <Text weight="medium">Profile</Text>
+            </Stack>,
+          ]}
+          barEnd={[
             <IconButton key="close" label="Close profile" icon="close" onPress={onToggleProfile} />,
           ]}
         >
-          <Stack direction="row" gap="none">
-            <Strut width={4} />
-            <Stack width="fill" gap="lg">
-              <Stack gap="sm">
-                <Stack direction="row" gap="none">
-                  <Avatar name={person.name} hue={person.hue} size={64} />
-                </Stack>
-                <Text size="lg" weight="medium">
-                  {person.name}
-                </Text>
-                <Text size="sm" color="muted">
-                  {person.about}
-                </Text>
-                <Buttons>
-                  <Button label="Call" icon="voice" variant="solid" onPress={onOther} />
-                  <IconButton label={`More about ${person.name}`} icon="more" onPress={onOther} />
-                </Buttons>
+          <Stack gap="lg" padding={{ x: "xs" }}>
+            <Stack gap="sm">
+              <Stack direction="row" gap="none">
+                <Avatar name={person.name} hue={person.hue} size={64} />
               </Stack>
-              <Stack gap="none">
-                {person.facts.map(([name, value]) => (
-                  <Fact key={name} name={name}>
-                    {value}
-                  </Fact>
-                ))}
-              </Stack>
-              <SideList title="Projects">
-                {person.projects.map(({ title, detail }) => (
-                  <Item key={title} icon="board" title={title} detail={detail} onPress={() => onGo(title)} />
-                ))}
-              </SideList>
-              <SideList title="Threads">
-                <ThreadList threads={threads} seconds={seconds} onPress={onGo} />
-              </SideList>
+              <Text size="lg" weight="medium">
+                {person.name}
+              </Text>
+              <Text size="sm" color="muted">
+                {person.about}
+              </Text>
+              <Buttons>
+                <Button label="Call" icon="voice" variant="solid" onPress={onOther} />
+                <IconButton label={`More about ${person.name}`} icon="more" onPress={onOther} />
+              </Buttons>
             </Stack>
-            <Strut width={4} />
+            <Stack gap="none">
+              {person.facts.map(([name, value]) => (
+                <Fact key={name} name={name}>
+                  {value}
+                </Fact>
+              ))}
+            </Stack>
+            <SideList title="Projects">
+              {person.projects.map(({ title, detail }) => (
+                <Item key={title} icon="board" title={title} detail={detail} onPress={() => onGo(title)} />
+              ))}
+            </SideList>
+            <SideList title="Threads">
+              <ThreadList threads={threads} seconds={seconds} onPress={onGo} />
+            </SideList>
           </Stack>
         </Pane>
       )}

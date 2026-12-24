@@ -1,15 +1,17 @@
 // A part of the window: the bar with its tabs, the title below it, and what it holds.
-import { type Drawing, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
+import { type Drawing, type Gap, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
 import type { Hue } from "./design";
 import { ProjectTile } from "./face";
 import type { SevenYearsIcon } from "./icons";
-import { Mark, Strut } from "./marks";
+import { Mark } from "./marks";
 
 export interface PaneProps {
   key?: string | number;
   label: string;
   /** What is in the bar at the top. */
   bar?: Node;
+  /** At the right of the bar. */
+  barEnd?: Node;
   /** The sidebar is hidden. This is what brings it back, after the room for the buttons of the window. */
   start?: Node;
   /** Stays at the bottom, over what scrolls. */
@@ -23,17 +25,9 @@ export interface PaneProps {
 }
 
 /** The space at the sides of a pane. Rows go to 8 from its edge, so that their text starts below the tabs. */
-const Sides = ({ children }: { children?: Node }) => (
-  <Stack direction="row" gap="none">
-    <Strut width={12} />
-    <Stack width="fill" gap="none">
-      {children}
-    </Stack>
-    <Strut width={12} />
-  </Stack>
-);
-
-const WINDOW_BUTTONS = 60;
+const SIDES = 12;
+/** What is at the left of a bar before the button that brings the sidebar back. */
+const WINDOW_BUTTONS = 69;
 
 /** What scrolls fades out behind the dock. */
 const fade = ({ width, height }: { width: number; height: number }): Drawing[] => [
@@ -41,44 +35,46 @@ const fade = ({ width, height }: { width: number; height: number }): Drawing[] =
   { box: true, x: 0, y: height / 2, width, height: height / 2, color: "surface" },
 ];
 
-export const Pane = ({ label, bar, start, dock, maxWidth, stickToBottom, isFilled, children }: PaneProps) => (
+export const Pane = ({ label, bar, barEnd, start, dock, maxWidth, stickToBottom, isFilled, children }: PaneProps) => (
   <Surface glass palette="content" color="surface" width="fill" height="fill" maxWidth={maxWidth} padding="none" radius="none" border="none" label={label}>
-    <Stack gap="none" height="fill" dock={dock && <Stack backdrop={fade}><Sides>{dock}</Sides></Stack>}>
+    <Stack gap="none" height="fill" dock={dock && <Stack gap="none" padding={{ x: SIDES, bottom: "md" }} backdrop={fade}>{dock}</Stack>}>
       {(bar || start) && (
-        <Sides>
-          <Bar>
-            {start && [<Strut key="window" width={WINDOW_BUTTONS} />, start]}
+        <Stack gap="none" padding={{ x: SIDES }}>
+          <Bar left={start ? WINDOW_BUTTONS : undefined} end={barEnd}>
+            {start}
             {bar}
           </Bar>
-        </Sides>
+        </Stack>
       )}
       {isFilled ? (
-        <Stack direction="row" gap="none" height="fill">
-          <Strut width={12} />
-          <Stack width="fill" height="fill" gap="none">
-            {children}
-          </Stack>
-          <Strut width={12} />
+        <Stack gap="none" height="fill" padding={{ x: SIDES }}>
+          {children}
         </Stack>
       ) : (
         <Scroll height="fill" gap="none" stickToBottom={stickToBottom} label={`${label} content`}>
-          <Sides>{children}</Sides>
+          <Stack gap="none" padding={{ x: SIDES }}>
+            {children}
+          </Stack>
         </Scroll>
       )}
     </Stack>
   </Surface>
 );
 
-/** One line of controls, 52 high as in the sidebar next to it. A `Gap` sends what follows to the end. */
-export const Bar = ({ children, height = 52 }: { children?: Node; height?: number }) => (
-  <Stack direction="row" gap="xs" align="center">
-    <Strut height={height} width={1} />
+export interface BarProps {
+  height?: number;
+  /** The room at its sides. */
+  left?: Gap;
+  right?: Gap;
+  /** At the right. */
+  end?: Node;
+  children?: Node;
+}
+
+/** One line of controls, 52 high as in the sidebar next to it. */
+export const Bar = ({ height = 52, left = 5, right = "none", end, children }: BarProps) => (
+  <Stack direction="row" gap="xs" minHeight={height} padding={{ left, right }} end={end}>
     {children}
-  </Stack>
-);
-export const Gap = () => (
-  <Stack width="fill">
-    <Strut />
   </Stack>
 );
 
@@ -126,16 +122,17 @@ export const Crumbs = ({ path, id, title }: CrumbsProps) => (
       </Press>,
       <Mark key={`after ${label}`} name="chevron-right" size={12} color="muted" />,
     ])}
-    <Strut width={3} />
-    {id && (
-      <Text size="xs" mono color="muted">
-        {id}
-      </Text>
-    )}
-    <Stack width="fill">
-      <Text size="sm" weight="medium" truncate>
-        {title}
-      </Text>
+    <Stack direction="row" gap="xs" width="fill" align="center" padding={{ left: 7 }}>
+      {id && (
+        <Text size="xs" mono color="muted">
+          {id}
+        </Text>
+      )}
+      <Stack width="fill">
+        <Text size="sm" weight="medium" truncate>
+          {title}
+        </Text>
+      </Stack>
     </Stack>
   </Stack>
 );
@@ -153,11 +150,9 @@ export interface TitleProps {
 }
 
 export const Title = ({ title, hue, children }: TitleProps) => (
-  <Bar height={44}>
-    <Strut width={3} />
+  <Bar height={44} left={12}>
     {hue && <ProjectTile hue={hue} />}
-    <Strut width={3} />
-    <Stack width="fill">
+    <Stack width="fill" padding={{ left: 7 }}>
       <Text size="lg" role="heading" truncate>
         {title}
       </Text>
@@ -177,8 +172,7 @@ export interface SwitchProps<Value extends string> {
 /** Two or three ways to see the same things. */
 export const ViewSwitch = <Value extends string>({ label, value, options, onChange }: SwitchProps<Value>) => (
   <Surface color="control" border="none" radius="md" padding="none" label={label}>
-    <Stack direction="row" gap="none" align="center">
-      <Strut width={2} height={30} />
+    <Stack direction="row" gap="none" minHeight={30} padding={{ x: 2 }}>
       {options.map((option) => (
         <Press key={option.value} label={option.label} variant={option.value === value ? "outline" : "ghost"} compact radius="sm" selected={option.value === value} onPress={() => onChange(option.value)}>
           <Stack direction="row" gap="none">
@@ -192,7 +186,6 @@ export const ViewSwitch = <Value extends string>({ label, value, options, onChan
           </Stack>
         </Press>
       ))}
-      <Strut width={2} />
     </Stack>
   </Surface>
 );

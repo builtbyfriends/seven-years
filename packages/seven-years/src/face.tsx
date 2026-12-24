@@ -1,8 +1,8 @@
 // People, bots and projects: a face or an icon in the hue that is theirs.
-import { Image, Stack, Surface, Text } from "doomed";
+import { Canvas, Image, Stack, Surface } from "doomed";
 import type { BotHue, Hue } from "./design";
 import { type BotState, glim } from "./glim";
-import { Mark, Strut } from "./marks";
+import { Mark } from "./marks";
 
 export interface AvatarProps {
   key?: string | number;
@@ -15,20 +15,13 @@ export interface AvatarProps {
 }
 
 /** A person: the first letter in a round tint. */
-export const Avatar = ({ name, hue, size = 24, hasLine }: AvatarProps) => {
-  const line = size === 64 ? 28 : 18;
-  return (
-    <Surface palette={hue} color="accent" border={hasLine ? "default" : "none"} radius="full" padding="none" label={name}>
-      <Stack gap="none" align="center">
-        <Strut width={size} height={(size - line) / 2} />
-        <Text size={size === 64 ? "xl" : "xs"} weight="medium">
-          {name.slice(0, 1).toUpperCase()}
-        </Text>
-        <Strut width={size} height={size - line + 1 - (size - line) / 2} />
-      </Stack>
-    </Surface>
-  );
-};
+export const Avatar = ({ name, hue, size = 24, hasLine }: AvatarProps) => (
+  <Surface palette={hue} color="accent" border={hasLine ? "default" : "none"} radius="full" padding="none" label={name}>
+    <Canvas plain label="" width={size} height={size} shapes={[{ x: size / 2, y: (size - LETTER[size]) / 2 - 1, text: name.slice(0, 1).toUpperCase(), size: size === 64 ? "xl" : "xs", bold: true, align: "center" }]} />
+  </Surface>
+);
+/** How high the letter is in each size. */
+const LETTER = { 24: 14, 32: 14, 64: 24 } as const;
 
 export const Avatars = ({ people, ...look }: { people: readonly { name: string; hue: Hue }[] } & Pick<AvatarProps, "size" | "hasLine">) => (
   <Stack direction="row" gap="xs" align="center" label={people.map(({ name }) => name).join(", ")}>
@@ -52,13 +45,8 @@ export const Bot = ({ name, hue, size = 16, state = "idle" }: BotProps) => <Imag
 /** A project's icon in its tile. */
 export const ProjectTile = ({ hue }: { key?: string | number; hue: Hue }) => (
   <Surface palette={hue} color="accent" border="none" radius="sm" padding="none">
-    <Stack direction="row" gap="none">
-      <Strut width={4} height={24} />
-      <Stack gap="none">
-        <Strut height={4} />
-        <Mark name="board" color="accent" />
-      </Stack>
-      <Strut width={4} height={24} />
+    <Stack padding="xs">
+      <Mark name="board" color="accent" />
     </Stack>
   </Surface>
 );

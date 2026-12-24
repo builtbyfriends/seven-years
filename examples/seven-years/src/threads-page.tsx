@@ -1,4 +1,4 @@
-import { Board, BoardColumn, Gap, HiddenColumn, HiddenColumns, IconButton, Pane, type Status, Tabs, type Thread, ThreadCard, ThreadGroup, ThreadList, Title, ViewSwitch } from "@doomed/seven-years";
+import { Board, BoardColumn, HiddenColumn, HiddenColumns, IconButton, Pane, type Status, Tabs, type Thread, ThreadCard, ThreadGroup, ThreadList, Title, ViewSwitch } from "@doomed/seven-years";
 import type { Node } from "doomed";
 import type { State } from "./lists";
 import { flatThreads, GROUPS } from "./project-data";
@@ -69,7 +69,7 @@ export function ThreadsPage({ start, view, isDoneShown, onView, onShowDone, onSe
       label="Threads"
       start={start}
       isFilled={view === "board"}
-      bar={[<Tabs key="tabs" label="Launch Pad" value="Threads" tabs={PROJECT_TABS} onChange={onGo} />, <IconButton key="add" label="Add a tab" icon="add" onPress={onOther} />, <Gap key="gap" />]}
+      bar={[<Tabs key="tabs" label="Launch Pad" value="Threads" tabs={PROJECT_TABS} onChange={onGo} />, <IconButton key="add" label="Add a tab" icon="add" onPress={onOther} />]}
     >
       <Title title="Launch Pad" hue="blue">
         <IconButton label="Search threads" icon="search" onPress={onSearch} />

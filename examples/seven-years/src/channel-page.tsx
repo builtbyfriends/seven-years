@@ -1,5 +1,5 @@
 // A channel: people and bots talk, and everyone in the server can read it.
-import { Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, Gap, IconButton, MenuButton, Pane, Paragraph, PersonLine, PictureCard, Strut, Tabs } from "@doomed/seven-years";
+import { Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, IconButton, MenuButton, Pane, Paragraph, PersonLine, PictureCard, Tabs } from "@doomed/seven-years";
 import { Canvas, Stack, Text, type Node } from "doomed";
 import { EmptyStatePictures, type EmptyStateProps } from "./empty-state";
 import { BOTS, GENERAL, ME } from "./project-data";
@@ -26,7 +26,8 @@ export function ChannelPage({ start, name, composer, sent, onGo, onCopy, onOther
       bar={[
         <Tabs key="tabs" label="Open tabs" value={name} tabs={tabs} onChange={onGo} />,
         <IconButton key="new" label="New tab" icon="add" onPress={onOther} />,
-        <Gap key="gap" />,
+      ]}
+      barEnd={[
         <IconButton key="members" label="Members" icon="person" onPress={onOther} />,
         <IconButton key="call" label="Start a call" icon="voice" onPress={onOther} />,
         <MenuButton
@@ -40,12 +41,7 @@ export function ChannelPage({ start, name, composer, sent, onGo, onCopy, onOther
           ]}
         />,
       ]}
-      dock={
-        <Stack gap="none">
-          <Composer {...composer} note={isDesign && <PixelNote isAnswered={question.answer !== ""} onOpen={() => onGo("LP-9")} />} />
-          <Strut height={16} />
-        </Stack>
-      }
+      dock={<Composer {...composer} note={isDesign && <PixelNote isAnswered={question.answer !== ""} onOpen={() => onGo("LP-9")} />} />}
     >
       <Conversation>
         {isDesign ? <DesignTalk {...question} /> : GENERAL.map(({ from, hue, time, text }) => (

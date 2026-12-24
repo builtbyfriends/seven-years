@@ -23,7 +23,6 @@ import {
   SideRow,
   statusLabel,
   StatusMark,
-  Strut,
   type Thread,
   YourMessage,
 } from "@doomed/seven-years";
@@ -85,12 +84,7 @@ export function ThreadPage({ start, thread, parent, index, total, composer, sent
           ]}
         />,
       ]}
-      dock={
-        <Stack gap="none">
-          <Composer {...composer} />
-          <Strut height={16} />
-        </Stack>
-      }
+      dock={<Composer {...composer} />}
     >
       <Conversation isWide>
         <Stack gap="md">
@@ -125,31 +119,31 @@ export function ThreadPage({ start, thread, parent, index, total, composer, sent
     <Stack direction="row" gap="none" divided width="fill" height="fill">
       {main}
       <Pane key="side" label="Pull request, files and activity" maxWidth={304}>
-        <Stack gap="lg">
-          <Strut height={4} />
+        <Stack gap="lg" padding={{ top: 28 }}>
           <SideList title="Pull request">
             <Item icon="pull-request" title={`PR #${DEEP_LINK.pullRequest}`} detail="frontend → main">
               <DiffStat added={24} removed={5} />
             </Item>
             <Item icon="status-done" iconColor="success" title="Checks" detail="4 passed" />
             <Item icon="status-queued" title="Lands next" detail={isApproved ? "In 2 min" : "2 min after you approve"} />
-            <Strut height={8} />
-            {isApproved ? (
-              <Buttons>
-                <Stack width="fill">
-                  <Text size="sm" role="status">
-                    Approved. Lands in 2 min.
-                  </Text>
-                </Stack>
-                <Button label="Undo" onPress={() => onApprove(false)} />
-              </Buttons>
-            ) : (
-              <Buttons>
-                <Button label="Approve" variant="solid" onPress={() => onApprove(true)} />
-                <Button label="Ask for changes" onPress={onOther} />
-                <IconButton label="More about the pull request" icon="more" onPress={onOther} />
-              </Buttons>
-            )}
+            <Stack padding={{ top: "sm" }}>
+              {isApproved ? (
+                <Buttons>
+                  <Stack width="fill">
+                    <Text size="sm" role="status">
+                      Approved. Lands in 2 min.
+                    </Text>
+                  </Stack>
+                  <Button label="Undo" onPress={() => onApprove(false)} />
+                </Buttons>
+              ) : (
+                <Buttons>
+                  <Button label="Approve" variant="solid" onPress={() => onApprove(true)} />
+                  <Button label="Ask for changes" onPress={onOther} />
+                  <IconButton label="More about the pull request" icon="more" onPress={onOther} />
+                </Buttons>
+              )}
+            </Stack>
           </SideList>
           <SideList title="Files">
             {DEEP_LINK.files.map(({ name, ...lines }) => (

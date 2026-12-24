@@ -4,7 +4,7 @@ import { IconButton } from "./button";
 import { MenuButton, type MenuEntry } from "./menu";
 import { CALL_TINT, callTint, type Hue } from "./design";
 import { Avatars } from "./face";
-import { Mark, Strut } from "./marks";
+import { Mark } from "./marks";
 
 export interface ComposerProps {
   /** Such as "Ask Launch Pad or start a thread". */
@@ -42,8 +42,7 @@ export interface CallProps {
 
 const Field = ({ placeholder, value, onChange, onSend, add, onStop }: ComposerProps) => (
   <Surface glass palette="card" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
-    <Stack direction="row" gap="sm" minHeight={48}>
-      <Strut width={2} />
+    <Stack direction="row" gap="sm" minHeight={48} padding={{ x: 10 }}>
       <MenuButton id="composer-add" label="Add" icon="add" variant="outline" placement="top-start" entries={add} />
       <Input variant="plain" width="fill" label={placeholder} placeholder={placeholder} value={value} onChange={onChange} onSubmit={value.trim() === "" ? undefined : onSend} />
       {onStop ? (
@@ -51,7 +50,6 @@ const Field = ({ placeholder, value, onChange, onSend, add, onStop }: ComposerPr
       ) : (
         <IconButton label="Send" icon="send" variant="solid" disabled={value.trim() === ""} onPress={onSend} />
       )}
-      <Strut width={2} />
     </Stack>
   </Surface>
 );
@@ -87,9 +85,10 @@ function InPlace(props: ComposerProps) {
   );
   if (!call) return paper;
   const content = [paper, <CallRow key="call" {...call} />];
+  const hasPill = call.isPillShown && !call.isTranscriptOpen;
   return (
-    <Stack gap="none" align="center" onHoverChange={call.onHover}>
-      {call.isPillShown && !call.isTranscriptOpen ? <TranscriptPill onPress={call.onToggleTranscript} /> : <Strut height={34} />}
+    <Stack gap="none" align="center" padding={{ top: hasPill ? "none" : PILL_ROOM }} onHoverChange={call.onHover}>
+      {hasPill && <TranscriptPill onPress={call.onToggleTranscript} />}
       <Stack width="fill">
         <Surface glass palette={PALETTE[call.state]} color="control" border="none" radius="lg" padding="none" label="In a call">
           <Stack gap="none" backdrop={tint}>{content}</Stack>
@@ -99,70 +98,63 @@ function InPlace(props: ComposerProps) {
   );
 }
 
+/** Above the call. The pill that opens the transcript shows there. */
+const PILL_ROOM = 34;
+
 const Note = ({ children }: { children?: Node }) => (
-  <Stack direction="row" gap="sm" minHeight={40}>
-    <Strut width={8} />
+  <Stack direction="row" gap="sm" minHeight={40} padding={{ x: "md" }}>
     {children}
-    <Strut width={8} />
   </Stack>
 );
 
 const TranscriptPill = ({ onPress }: { onPress: () => void }) => (
-  <Stack gap="none">
+  <Stack gap="none" padding={{ bottom: "sm" }}>
     <Press label="Transcript" variant="line" radius="full" compact onPress={onPress}>
-      <Stack direction="row" gap="xs" align="center">
+      <Stack direction="row" gap="xs" minHeight={18} padding={{ right: "xs" }}>
         <Mark name="list" color="muted" />
         <Text size="xs" weight="medium" color="muted">
           Transcript
         </Text>
-        <Strut height={18} />
       </Stack>
     </Press>
-    <Strut height={8} />
   </Stack>
 );
 
 const Transcript = ({ transcript, onToggleTranscript }: CallProps) => (
-  <Stack direction="row" gap="none">
-    <Strut width={16} />
-    <Stack width="fill" gap="none" label="Transcript">
-      <Stack direction="row" gap="none" align="center">
-        <Strut height={36} />
-        <Stack width="fill">
-          <Text size="xs" weight="medium" color="muted">
-            Transcript
-          </Text>
-        </Stack>
-        <IconButton label="Close transcript" icon="chevron-down" onPress={onToggleTranscript} />
+  <Stack gap="none" padding={{ left: "md", right: "sm", bottom: 14 }} label="Transcript">
+    <Stack direction="row" gap="none" minHeight={36}>
+      <Stack width="fill">
+        <Text size="xs" weight="medium" color="muted">
+          Transcript
+        </Text>
       </Stack>
-      <Scroll maxHeight={138} gap="sm" stickToBottom label="What was said">
-        {transcript.map(({ id, name, text }) => (
-          <Stack key={id} direction="row" gap="sm">
-            <Stack width="fill" maxWidth={40}>
-              <Text size="sm" color="muted" weight="medium">
-                {name}
-              </Text>
-            </Stack>
-            <Stack width="fill">
-              <Text size="sm">{text}</Text>
-            </Stack>
-          </Stack>
-        ))}
-      </Scroll>
-      <Strut height={14} />
+      <IconButton label="Close transcript" icon="chevron-down" onPress={onToggleTranscript} />
     </Stack>
-    <Strut width={8} />
+    <Scroll maxHeight={138} gap="sm" stickToBottom label="What was said">
+      {transcript.map(({ id, name, text }) => (
+        <Stack key={id} direction="row" gap="sm">
+          <Stack width="fill" maxWidth={40}>
+            <Text size="sm" color="muted" weight="medium">
+              {name}
+            </Text>
+          </Stack>
+          <Stack width="fill">
+            <Text size="sm">{text}</Text>
+          </Stack>
+        </Stack>
+      ))}
+    </Scroll>
   </Stack>
 );
 
 const CallRow = ({ name, time, people, state, onMute, onDeafen, onLeave }: CallProps) => (
-  <Stack direction="row" gap="xs" align="center" label={name}>
-    <Strut width={4} height={40} />
+  <Stack direction="row" gap="xs" minHeight={40} padding={{ x: "sm" }} label={name}>
     <Avatars people={people} hasLine={state !== "on"} />
-    <Strut width={2} />
-    <Text weight="medium" color="text">
-      {name}
-    </Text>
+    <Stack padding={{ left: 6 }}>
+      <Text weight="medium" color="text">
+        {name}
+      </Text>
+    </Stack>
     <Stack width="fill">
       <Text size="xs" color="muted">
         {time}
@@ -171,6 +163,5 @@ const CallRow = ({ name, time, people, state, onMute, onDeafen, onLeave }: CallP
     <IconButton label={state === "on" ? "Mute" : "Unmute"} icon={state === "on" ? "mic" : "mic-off"} color={state === "on" ? undefined : "accent"} onPress={onMute} />
     <IconButton label={state === "deafened" ? "Undeafen" : "Deafen"} icon={state === "deafened" ? "headphones-off" : "headphones"} color={state === "deafened" ? "accent" : undefined} onPress={onDeafen} />
     <IconButton label="Leave call" icon="hang-up" color="danger" onPress={onLeave} />
-    <Strut width={4} />
   </Stack>
 );

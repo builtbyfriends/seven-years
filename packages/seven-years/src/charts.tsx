@@ -1,6 +1,5 @@
 // Charts in ink. The first series is the darkest, and the others are lighter steps of it.
-import { type Drawing, type Node, Press, Stack, Surface, Text } from "doomed";
-import { Strut } from "./marks";
+import { Canvas, type Drawing, type Node, Press, Stack, Surface, Text } from "doomed";
 
 export interface Series {
   name: string;
@@ -28,9 +27,7 @@ const TEXT_ROOM = 22;
 
 /** One bar for each label. */
 export const BarChart = ({ label, series, labels, line, height = 170 }: ChartProps & { labels: readonly string[] }) => (
-  <Stack gap="none" label={label} backdrop={({ width }) => bars(series, labels, line, width, height)}>
-    <Strut height={height} />
-  </Stack>
+  <Stack minHeight={height} label={label} backdrop={({ width }) => bars(series, labels, line, width, height)} />
 );
 
 const SHORTEST_LABEL = 56;
@@ -61,9 +58,7 @@ function lineAcross(text: string | undefined, y: number, width: number, isDashed
 
 /** How something went over time, from edge to edge. */
 export const AreaChart = ({ label, series, line, height = 110 }: ChartProps) => (
-  <Stack gap="none" label={label} backdrop={({ width }) => areas(series, line, width, height)}>
-    <Strut height={height} />
-  </Stack>
+  <Stack minHeight={height} label={label} backdrop={({ width }) => areas(series, line, width, height)} />
 );
 
 const PARTS = 10;
@@ -94,9 +89,7 @@ function areas(series: readonly Series[], line: ChartProps["line"], width: numbe
 
 const DOT = 8;
 const Dot = ({ index }: { index: number }) => (
-  <Stack gap="none" backdrop={() => [{ circle: true, x: DOT / 2, y: DOT / 2, radius: DOT / 2, color: "text", alpha: stepOf(index) }]}>
-    <Strut width={DOT} height={DOT} />
-  </Stack>
+  <Canvas plain label="" width={DOT} height={DOT} shapes={[{ circle: true, x: DOT / 2, y: DOT / 2, radius: DOT / 2, color: "text", alpha: stepOf(index) }]} />
 );
 
 export const Legend = ({ names, line }: { names: readonly string[]; line?: string }) => (
@@ -111,9 +104,7 @@ export const Legend = ({ names, line }: { names: readonly string[]; line?: strin
     ))}
     {line && (
       <Stack key="line" direction="row" gap={6}>
-        <Stack gap="none" backdrop={() => lineAcross(undefined, 4, 16, true)}>
-          <Strut width={16} height={8} />
-        </Stack>
+        <Canvas plain label="" width={16} height={8} shapes={lineAcross(undefined, 4, 16, true)} />
         <Text size="xs" color="muted">
           {line}
         </Text>
@@ -132,9 +123,7 @@ export function Shares({ label, parts }: SharesProps) {
   const total = sum(parts.map(({ value }) => value));
   return (
     <Stack gap="sm" label={label}>
-      <Stack gap="none" backdrop={({ width }) => shares(parts.map(({ value }) => value / total), width)}>
-        <Strut height={8} />
-      </Stack>
+      <Stack minHeight={8} backdrop={({ width }) => shares(parts.map(({ value }) => value / total), width)} />
       <Stack direction="row" gap="sm">
         {parts.map(({ name, value, text }, index) => (
           <Stack key={name} width="fill" gap="none">
@@ -203,8 +192,7 @@ export const FigureTable = ({ label, columns, rows, footer }: { label: string; c
   <Surface color="surface" radius="md" padding="none" label={label}>
     <Stack gap="none" divided>
       {[columns, ...rows, footer].map((cells, row, all) => (
-        <Stack key={row} direction="row" gap="sm" minHeight={32}>
-          <Strut width={4} />
+        <Stack key={row} direction="row" gap="sm" minHeight={32} padding={{ x: 12 }}>
           {cells.map((cell, column) => (
             <Stack key={column} width="fill" align={column === 0 ? "start" : "end"}>
               <Text size="xs" weight={row === 0 || row === all.length - 1 ? "medium" : "regular"} color={column === 0 || row === all.length - 1 ? "text" : "muted"}>
@@ -212,7 +200,6 @@ export const FigureTable = ({ label, columns, rows, footer }: { label: string; c
               </Text>
             </Stack>
           ))}
-          <Strut width={4} />
         </Stack>
       ))}
     </Stack>

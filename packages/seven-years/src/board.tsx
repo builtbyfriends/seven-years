@@ -3,7 +3,7 @@ import { type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
 import { IconButton } from "./button";
 import { Chip, DiffChip, PriorityChip } from "./chip";
 import { Bot } from "./face";
-import { type Status, StatusMark, Strut } from "./marks";
+import { type Status, StatusMark } from "./marks";
 import type { Thread } from "./threads";
 
 const COLUMN_WIDTH = 280;
@@ -30,8 +30,7 @@ export interface BoardColumnProps {
 export const BoardColumn = ({ title, status, count, onAdd, seconds, children }: BoardColumnProps) => (
   <Surface color="surfaceLow" border="none" radius="md" padding={{ x: 6, y: 4 }} width="fill" maxWidth={COLUMN_WIDTH} height="fill" label={title}>
     <Stack gap={6} height="fill">
-      <Stack direction="row" gap={6} minHeight={32}>
-        <Strut />
+      <Stack direction="row" gap={6} minHeight={32} padding={{ left: 7 }}>
         <StatusMark status={status} seconds={seconds} />
         <Text weight="medium">{title}</Text>
         <Stack width="fill">
@@ -66,7 +65,7 @@ export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps
           <Text size="xs" mono color="muted">
             {thread.id}
           </Text>
-          <Stack width="fill">{parent ? <Text size="xs" color="muted" truncate>{`› ${parent}`}</Text> : <Strut />}</Stack>
+          <Stack width="fill">{parent && <Text size="xs" color="muted" truncate>{`› ${parent}`}</Text>}</Stack>
           {thread.bot && <Bot {...thread.bot} />}
         </Stack>
         <Text size="sm" weight={thread.status === "done" ? "regular" : "medium"} color={thread.status === "done" ? "muted" : "text"}>
@@ -85,8 +84,7 @@ export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps
 /** The states without a column. A press shows one. */
 export const HiddenColumns = ({ children }: { children?: Node }) => (
   <Stack width="fill" maxWidth={HIDDEN_WIDTH} gap="none" label="Hidden columns">
-    <Stack direction="row" gap="none" minHeight={40}>
-      <Strut width={8} />
+    <Stack direction="row" gap="none" minHeight={40} padding={{ left: "sm" }}>
       <Text size="xs" weight="medium" color="muted">
         Hidden columns
       </Text>

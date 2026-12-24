@@ -1,5 +1,5 @@
 // Making a bot: the person says what it should do, and next to that is what the bot will be.
-import { About, Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, Crumbs, Detail, Pane, Paragraph, Strut, Tag, Chip, YourMessage } from "@doomed/seven-years";
+import { About, Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, Crumbs, Detail, Pane, Paragraph, Tag, Chip, YourMessage } from "@doomed/seven-years";
 import { Input, type Node, Press, Stack, Text, TextArea, type Used } from "doomed";
 import { type Bots, canMake, FACES } from "./bots";
 
@@ -31,12 +31,7 @@ export function MakeBotPage({ start, state, actions, composer, onGo }: MakeBotPa
         start={start}
         stickToBottom={state.said.length > 0}
         bar={<Crumbs path={[{ label: "Bots", onPress: () => onGo("Bots") }]} title="Make a bot" />}
-        dock={
-          <Stack gap="none">
-            <Composer {...composer} placeholder="Say what to change" value={state.message} onChange={(message) => actions.write({ message })} onSend={() => actions.tell()} />
-            <Strut height={16} />
-          </Stack>
-        }
+        dock={<Composer {...composer} placeholder="Say what to change" value={state.message} onChange={(message) => actions.write({ message })} onSend={() => actions.tell()} />}
       >
         <Conversation>
           <Stack key="intro" gap="sm">

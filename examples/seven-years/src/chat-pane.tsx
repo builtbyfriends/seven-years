@@ -1,4 +1,4 @@
-import { BotMessage, Button, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, Gap, IconButton, MenuButton, Pane, Paragraph, Since, Strut, Tabs, YourMessage } from "@doomed/seven-years";
+import { BotMessage, Button, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, IconButton, MenuButton, Pane, Paragraph, Since, Tabs, YourMessage } from "@doomed/seven-years";
 import { type Node, Stack } from "doomed";
 import { EmptyStateQuestion } from "./empty-state";
 import { BOTS, CREW, EMPTY_STATES } from "./project-data";
@@ -40,7 +40,8 @@ export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, 
       bar={[
         <Tabs key="tabs" label="Open tabs" value="chat" tabs={[{ value: "chat", label: "Coordinator", icon: "message" }]} onChange={onOther} />,
         <IconButton key="new" label="New tab" icon="add" onPress={onOther} />,
-        <Gap key="gap" />,
+      ]}
+      barEnd={[
         <Button key="invite" label="Invite" variant="ghost" onPress={onOther} />,
         <MenuButton
           key="more"
@@ -56,12 +57,7 @@ export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, 
         />,
         end,
       ]}
-      dock={
-        <Stack gap="none">
-          <Composer {...composer} />
-          <Strut height={16} />
-        </Stack>
-      }
+      dock={<Composer {...composer} />}
     >
       <Conversation>
         <YourMessage>Where are we on streaks? I want it out this week.</YourMessage>

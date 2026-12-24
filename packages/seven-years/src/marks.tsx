@@ -13,11 +13,6 @@ export interface MarkProps {
 
 export const Mark = ({ name, ...props }: MarkProps) => <Icon name={icon(name)} {...props} />;
 
-/** Holds a row open to an exact height, or keeps a small space in a row. It shows nothing. */
-export const Strut = ({ width = 1, height = 1 }: { key?: string | number; width?: number; height?: number }) => (
-  <Canvas plain label="" width={width} height={height} shapes={[]} />
-);
-
 export interface BranchesProps {
   /** How high each row is. */
   rows: readonly number[];
@@ -26,11 +21,8 @@ export interface BranchesProps {
 
 /** Rows that belong to what is above them, each on an arm of one line. */
 export const Branches = ({ rows, children }: BranchesProps) => (
-  <Stack direction="row" gap="none" backdrop={() => branches(rows)}>
-    <Strut width={24} />
-    <Stack width="fill" gap="none">
-      {children}
-    </Stack>
+  <Stack gap="none" padding={{ left: "lg" }} backdrop={() => branches(rows)}>
+    {children}
   </Stack>
 );
 

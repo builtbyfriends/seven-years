@@ -1,7 +1,7 @@
 // Buttons. A button alone is a pill. Buttons that are a part of a stack of rows have small corners.
 import { type Node, Press, type Signal, Stack, Text } from "doomed";
 import type { SevenYearsIcon } from "./icons";
-import { Mark, Spinner, Strut } from "./marks";
+import { Mark, Spinner } from "./marks";
 
 /** An outline has no fill of its own, so that it fits on every surface. */
 const LOOKS = { outline: "line", solid: "solid", ghost: "ghost" } as const;
@@ -24,13 +24,11 @@ export interface ButtonProps {
 
 export const Button = ({ id, label, onPress, variant = "outline", size = "md", icon, color, disabled, busy }: ButtonProps) => (
   <Press id={id} label={label} variant={LOOKS[variant]} color={color} radius="full" compact disabled={disabled || busy !== undefined} onPress={onPress}>
-    <Stack direction="row" gap="none" align="center">
-      <Strut width={size === "sm" ? 1 : 4} height={size === "sm" ? 16 : 20} />
-      {busy !== undefined ? [<Spinner key="busy" seconds={busy} color={variant === "solid" ? "onContrast" : color} />, <Strut key="space" width={6} />] : icon && [<Mark key="icon" name={icon} />, <Strut key="space" width={6} />]}
+    <Stack direction="row" gap={6} minHeight={size === "sm" ? 16 : 20} padding={{ x: size === "sm" ? 1 : "xs" }}>
+      {busy !== undefined ? <Spinner seconds={busy} color={variant === "solid" ? "onContrast" : color} /> : icon && <Mark name={icon} />}
       <Text size={size === "sm" ? "xs" : "md"} weight="medium">
         {label}
       </Text>
-      <Strut width={size === "sm" ? 1 : 4} />
     </Stack>
   </Press>
 );
