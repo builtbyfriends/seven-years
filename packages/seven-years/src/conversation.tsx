@@ -9,9 +9,10 @@ import { Branches, Mark, type Status, StatusMark, statusLabel, Strut } from "./m
 const READABLE_WIDTH = 576;
 const CREW_ROW_HEIGHT = 32;
 
-export const Conversation = ({ children }: { children?: Node }) => (
+/** A page of its own is a little wider than the chat next to a panel. */
+export const Conversation = ({ isWide, children }: { isWide?: boolean; children?: Node }) => (
   <Stack align="center">
-    <Stack width="fill" maxWidth={READABLE_WIDTH} gap="xl" label="Messages">
+    <Stack width="fill" maxWidth={isWide ? 712 : READABLE_WIDTH} gap="xl" label="Messages">
       <Strut />
       {children}
       <Strut />
@@ -37,6 +38,34 @@ export const YourMessage = ({ children }: { key?: string | number; children: str
 export const BotMessage = ({ name, children }: { key?: string | number; name: string; children?: Node }) => (
   <Stack gap="md" label={name}>
     {children}
+  </Stack>
+);
+/** Who says it, above the message. `when` is a time, or how long the work took. */
+export const BotLine = ({ name, hue, when }: { key?: string | number; name: string; hue: Hue; when: string }) => (
+  <Stack direction="row" gap="sm" align="center">
+    <Bot name="" hue={hue} size={24} />
+    <Text size="lg" weight="medium">
+      {name}
+    </Text>
+    <Tag>BOT</Tag>
+    <Text color="muted">{when}</Text>
+  </Stack>
+);
+export const Points = ({ title, points }: { key?: string | number; title: string; points: readonly string[] }) => (
+  <Stack gap="sm">
+    <Text size="lg" weight="medium">
+      {title}
+    </Text>
+    {points.map((point) => (
+      <Stack key={point} direction="row" gap="sm">
+        <Text size="lg" color="muted">
+          •
+        </Text>
+        <Stack width="fill">
+          <Text size="lg">{point}</Text>
+        </Stack>
+      </Stack>
+    ))}
   </Stack>
 );
 export const Paragraph = ({ children }: { key?: string | number; children: string }) => <Text size="lg">{children}</Text>;

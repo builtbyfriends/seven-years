@@ -9,7 +9,7 @@ import { sevenYears } from "@doomed/seven-years/design";
 export default defineConfig({ design: sevenYears({ fonts: "../../packages/seven-years/fonts" }), ... });
 ```
 
-[`examples/seven-years`](../../examples/seven-years/) is the Project chat screen, made of these components.
+[`examples/seven-years`](../../examples/seven-years/) is an app with the project chat, the threads and the library, made of these components.
 
 ## Design
 
@@ -23,14 +23,15 @@ export default defineConfig({ design: sevenYears({ fonts: "../../packages/seven-
 
 | | |
 | :--- | :--- |
-| Signs | `Mark`, `StatusMark`, `Spinner`, `NewsDot`, `Branches` |
+| Signs | `Mark`, `StatusMark`, `PriorityMark`, `Spinner`, `NewsDot`, `Branches` |
 | Actions | `Button`, `Buttons`, `IconButton` |
 | Faces | `Avatar`, `Avatars`, `Bot`, `ProjectTile` |
-| Facts | `Chip`, `BotChip`, `DiffChip`, `Tag` |
+| Facts | `Chip`, `BotChip`, `PriorityChip`, `FactChip`, `DiffChip`, `DiffStat`, `Tag` |
 | Sidebar | `Sidebar`, `RailTile`, `RailLine`, `RailPerson`, `SidebarTitle`, `NavGroup`, `NavRow`, `SidebarAlert` |
-| Panes | `Pane`, `Bar`, `Gap`, `Tabs`, `Title`, `ViewSwitch` |
-| Threads | `ThreadGroup`, `ThreadList`, `ThreadRow` |
-| Chat | `Conversation`, `YourMessage`, `BotMessage`, `Paragraph`, `Crew`, `Since`, `CatchUp`, `CatchUpItem`, `Question`, `Composer` |
+| Panes | `Pane`, `Bar`, `Gap`, `Crumbs`, `Tabs`, `Title`, `ViewSwitch` |
+| Threads | `ThreadGroup`, `ThreadList`, `ThreadRow`, `Board`, `BoardColumn`, `ThreadCard`, `HiddenColumns`, `HiddenColumn` |
+| Lists | `Item`, `PictureTile`, `SideList`, `SideRow` |
+| Chat | `Conversation`, `YourMessage`, `BotMessage`, `BotLine`, `Paragraph`, `Points`, `Crew`, `Since`, `CatchUp`, `CatchUpItem`, `Question`, `Composer` |
 
 They have no state. What is open, picked or written is in your feature.
 

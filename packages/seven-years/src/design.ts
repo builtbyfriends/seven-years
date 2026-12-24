@@ -84,6 +84,9 @@ export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): 
       warning: vivid.orange,
       danger: vivid.red,
       success: vivid.green,
+      // Lines of code. Small text needs a darker step than an icon.
+      added: { light: oklch(0.542, 0.135, 154.34), dark: vivid.green.dark },
+      removed: { light: oklch(0.559, 0.226, 23.74), dark: vivid.red.dark },
     },
     palettes: {
       ...Object.fromEntries(Object.entries(vivid).map(([name, color]) => [name, colored(color)])),

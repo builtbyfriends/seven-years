@@ -4,15 +4,18 @@ export type Fold = "projects" | "channels";
 
 export interface WorkspaceSidebarProps {
   place: string;
+  /** One thread is open. */
+  isInThread: boolean;
   /** Something waits for the person. */
   needsYou: boolean;
   isProjectsOpen: boolean;
   isChannelsOpen: boolean;
   onGo: (place: string) => void;
+  onBack: () => void;
   onFold: (fold: Fold) => void;
 }
 
-export function WorkspaceSidebar({ place, needsYou, isProjectsOpen, isChannelsOpen, onGo, onFold }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ place, isInThread, needsYou, isProjectsOpen, isChannelsOpen, onGo, onBack, onFold }: WorkspaceSidebarProps) {
   const row = (name: string) => ({ label: name, selected: place === name, onPress: () => onGo(name) });
   const news = needsYou ? "needs" : undefined;
   return (
@@ -20,7 +23,7 @@ export function WorkspaceSidebar({ place, needsYou, isProjectsOpen, isChannelsOp
       bar={[
         <IconButton key="hide" label="Hide sidebar" icon="sidebar" onPress={() => onGo("Launch Pad")} />,
         <IconButton key="search" label="Search" icon="search" onPress={() => onGo("Search")} />,
-        <IconButton key="back" label="Back" icon="back" onPress={() => onGo("Launch Pad")} />,
+        <IconButton key="back" label="Back" icon="back" onPress={onBack} />,
       ]}
       rail={[
         <RailTile key="messages" icon="message" news="unread" {...row("Direct messages")} />,
@@ -44,8 +47,8 @@ export function WorkspaceSidebar({ place, needsYou, isProjectsOpen, isChannelsOp
       <NavRow icon="bot" {...row("Bots")} />
       <NavRow icon="clock" {...row("Schedules")} />
       <NavGroup label="Projects" open={isProjectsOpen} onToggle={() => onFold("projects")}>
-        <NavRow icon="board" hue="blue" {...row("Launch Pad")} />
-        <NavRow icon="list" isNested news={news} {...row("Threads")} />
+        <NavRow icon="board" hue="blue" holdsPlace={isInThread || place === "Threads" || place === "Library"} {...row("Launch Pad")} />
+        <NavRow icon="list" isNested news={news} {...row("Threads")} selected={isInThread || place === "Threads"} />
         <NavRow icon="file" isNested {...row("Library")} />
         <NavRow icon="board" hue="green" {...row("Habit tracker")} />
         <NavRow icon="board" hue="orange" {...row("Site refresh")} />

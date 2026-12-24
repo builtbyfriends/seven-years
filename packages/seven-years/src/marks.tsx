@@ -67,6 +67,29 @@ const STATUS_COLOR: Record<Status, Ink> = { needs: "warning", working: "muted", 
 export const StatusMark = ({ status, seconds }: { key?: string | number; status: Status; seconds?: number }) =>
   status === "working" && seconds !== undefined ? <Spinner seconds={seconds} /> : <Mark name={`status-${status}`} color={STATUS_COLOR[status]} label={statusLabel[status]} />;
 
+export type Priority = "none" | "low" | "medium" | "high" | "urgent";
+export const priorityLabel: Record<Priority, string> = { none: "No priority", low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
+const BARS: readonly { x: number; height: number }[] = [
+  { x: 1.5, height: 5 },
+  { x: 6.5, height: 8.5 },
+  { x: 11.5, height: 12 },
+];
+const BARS_ON: Record<Exclude<Priority, "none" | "urgent">, number> = { low: 1, medium: 2, high: 3 };
+
+/** Three bars, or an orange tile when it is urgent. */
+export function PriorityMark({ priority }: { key?: string | number; priority: Priority }) {
+  const bar = (x: number, y: number, height: number, alpha = 1): Drawing => ({ box: true, x, y, width: 3, height, radius: Math.min(1, height / 2), color: "muted", alpha });
+  const shapes: Drawing[] =
+    priority === "urgent"
+      ? [
+          { box: true, x: 1, y: 1, width: 14, height: 14, radius: 4, color: "warning" },
+          { box: true, x: 7.1, y: 4, width: 1.8, height: 5.2, radius: 0.9, color: 0xffffff },
+          { circle: true, x: 8, y: 11.4, radius: 1.05, color: 0xffffff },
+        ]
+      : BARS.map(({ x, height }, index) => (priority === "none" ? bar(x, 7.25, 1.5) : bar(x, 14 - height, height, index < BARS_ON[priority] ? 1 : 0.2)));
+  return <Canvas plain label={priorityLabel[priority]} width={16} height={16} shapes={shapes} />;
+}
+
 /** The spinner's pattern comes back after this many seconds. */
 export const SPINNER_LOOP = 4.8;
 const TILES = 8;

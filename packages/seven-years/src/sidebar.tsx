@@ -118,6 +118,8 @@ export interface NavRowProps {
   /** The project's own color. It shows while the project is open. */
   hue?: Hue;
   selected?: boolean;
+  /** A page inside it is open, so it keeps its color. */
+  holdsPlace?: boolean;
   news?: News;
   /** A word at the end, such as "In call". */
   note?: string;
@@ -126,8 +128,8 @@ export interface NavRowProps {
   onPress: () => void;
 }
 
-export function NavRow({ label, icon: name, hue, selected, news, note, isNested, onPress }: NavRowProps) {
-  const isColored = Boolean(hue && selected);
+export function NavRow({ label, icon: name, hue, selected, holdsPlace, news, note, isNested, onPress }: NavRowProps) {
+  const isColored = Boolean(hue && (selected || holdsPlace));
   const ink = isColored ? undefined : selected || news === "unread" ? "text" : "muted";
   const row = (
     <Press label={label} variant="ghost" compact selected={selected} color={isColored ? "accent" : undefined} onPress={onPress}>

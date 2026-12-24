@@ -9,11 +9,42 @@ test("the screen has the server, the coordinator and the project's threads", (t)
   t.disabled("Send");
 });
 
-test("Review opens the thread, also from the library", (t) => {
+test("the library opens next to the chat", (t) => {
   t.press("Library", { in: "Project panel" });
   t.seesNo("LP-7 Import habits from a CSV");
+  t.sees("Habit streaks spec");
+  t.press("Docs, 3");
+  t.seesNo("Habit streaks spec");
+});
+
+test("the board has a column for each state, and Done when asked", (t) => {
+  t.press("Board");
+  t.sees("LP-16 Weekly streak summary email", "Queued");
+  t.sees("LP-14 Merge the deep link fix into main", "Needs you");
+  t.seesNo("LP-2 Habit data model");
+  t.press("Show Done, 3");
+  t.sees("LP-2 Habit data model", "Done");
+});
+
+test("Review opens the thread, which can be approved, and Undo takes that back", (t) => {
   t.press("Review");
-  t.sees("LP-7 Import habits from a CSV");
+  t.sees("4 passed");
+  t.press("Approve");
+  t.sees("Approved. Lands in 2 min.");
+  t.press("Undo");
+  t.enabled("Approve");
+  t.press("Back");
+  t.sees("While you were away, 2h 14m");
+});
+
+test("a message stays in the thread where it was sent", (t) => {
+  t.press("LP-7 Import habits from a CSV");
+  t.sees("No messages yet.");
+  t.type("Message Ledger", "Start with the header row");
+  t.press("Send");
+  t.sees("Start with the header row", "Messages");
+  t.press("Next thread");
+  t.seesNo("Start with the header row");
 });
 
 test("a bot's question is answered in the chat", (t) => {

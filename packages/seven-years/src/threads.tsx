@@ -1,24 +1,29 @@
 // The threads of a project, in groups by what they wait for.
 import { type Node, Press, Stack, Surface, Text } from "doomed";
-import { BotChip, Chip, DiffChip } from "./chip";
+import { BotChip, Chip } from "./chip";
 import type { Hue } from "./design";
-import { Branches, Mark, type Status, StatusMark, Strut } from "./marks";
+import { Branches, Mark, type Priority, type Status, StatusMark, Strut } from "./marks";
 
 export interface Thread {
   id: string;
   title: string;
   status: Status;
+  priority?: Priority;
   /** Short facts, such as the pull request. */
   facts?: readonly string[];
+  /** Lines of code. Its card on the board shows them. */
   diff?: { added: number; removed: number };
   bot?: { name: string; hue: Hue };
+  /** The id of the thread that it belongs to, when it isn't in the `children` of that one. */
+  parent?: string;
   children?: readonly Thread[];
 }
 
 export interface ThreadGroupProps {
   key?: string | number;
   title: string;
-  status: Status;
+  /** What the threads wait for. Its icon is above the icons of the rows. A group without one has an arrow. */
+  status?: Status;
   count: number;
   open: boolean;
   onToggle: () => void;
@@ -30,8 +35,7 @@ export const ThreadGroup = ({ title, status, count, open, onToggle, children }: 
     <Surface color="surfaceLow" border="none" radius="md" padding="none">
       <Press label={`${title}, ${count}`} variant="ghost" compact radius="md" a11y={{ role: "button", expanded: open }} onPress={onToggle}>
         <Stack direction="row" gap="sm" align="center">
-          <Mark name={open ? "chevron-down" : "chevron-right"} color="muted" />
-          <StatusMark status={status} />
+          {status ? <StatusMark status={status} /> : <Mark name={open ? "chevron-down" : "chevron-right"} color="muted" />}
           <Text weight="medium">{title}</Text>
           <Text size="sm" color="muted">
             {String(count)}
@@ -76,7 +80,6 @@ export const ThreadRow = ({ thread, selected, onPress, seconds }: ThreadRowProps
         </Text>
       </Stack>
       <Stack direction="row" gap="xs" align="center">
-        {thread.diff && <DiffChip {...thread.diff} />}
         {thread.facts?.map((fact) => <Chip key={fact}>{fact}</Chip>)}
         {thread.bot && <BotChip {...thread.bot} />}
       </Stack>

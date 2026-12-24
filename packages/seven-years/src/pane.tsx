@@ -15,6 +15,8 @@ export interface PaneProps {
   /** The most room it takes. The pane without this has the rest. */
   maxWidth?: number;
   stickToBottom?: boolean;
+  /** What it holds has its own scrolling, such as a board. */
+  isFilled?: boolean;
   children?: Node;
 }
 
@@ -35,7 +37,7 @@ const fade = ({ width, height }: { width: number; height: number }): Drawing[] =
   { box: true, x: 0, y: height / 2, width, height: height / 2, color: "surface" },
 ];
 
-export const Pane = ({ label, bar, dock, maxWidth, stickToBottom, children }: PaneProps) => (
+export const Pane = ({ label, bar, dock, maxWidth, stickToBottom, isFilled, children }: PaneProps) => (
   <Surface glass color="surface" width="fill" height="fill" maxWidth={maxWidth} padding="none" radius="none" border="none" label={label}>
     <Stack gap="none" height="fill" dock={dock && <Stack backdrop={fade}><Sides>{dock}</Sides></Stack>}>
       {bar && (
@@ -43,9 +45,19 @@ export const Pane = ({ label, bar, dock, maxWidth, stickToBottom, children }: Pa
           <Bar>{bar}</Bar>
         </Sides>
       )}
-      <Scroll height="fill" gap="none" stickToBottom={stickToBottom} label={`${label} content`}>
-        <Sides>{children}</Sides>
-      </Scroll>
+      {isFilled ? (
+        <Stack direction="row" gap="none" height="fill">
+          <Strut width={12} />
+          <Stack width="fill" height="fill" gap="none">
+            {children}
+          </Stack>
+          <Strut width={12} />
+        </Stack>
+      ) : (
+        <Scroll height="fill" gap="none" stickToBottom={stickToBottom} label={`${label} content`}>
+          <Sides>{children}</Sides>
+        </Scroll>
+      )}
     </Stack>
   </Surface>
 );
@@ -85,6 +97,46 @@ export const Tabs = <Value extends string>({ label, value, tabs, onChange }: Tab
       </Press>
     ))}
   </Stack>
+);
+
+export interface CrumbsProps {
+  /** The way here. A press goes back to it. */
+  path: readonly { label: string; icon?: SevenYearsIcon; hue?: Hue; onPress: () => void }[];
+  id?: string;
+  title: string;
+}
+
+/** Where the person is, in the bar of a page that is inside another one. */
+export const Crumbs = ({ path, id, title }: CrumbsProps) => (
+  <Stack direction="row" gap="xs" align="center" width="fill" label="Where you are">
+    {path.flatMap(({ label, icon, hue, onPress }) => [
+      <Press key={label} label={label} variant="ghost" compact radius="md" onPress={onPress}>
+        <Stack direction="row" gap={6} align="center">
+          {icon && (hue ? <Tinted hue={hue}><Mark name={icon} color="accent" /></Tinted> : <Mark name={icon} color="muted" />)}
+          <Text size="sm" color="muted">
+            {label}
+          </Text>
+        </Stack>
+      </Press>,
+      <Mark key={`after ${label}`} name="chevron-right" size={12} color="muted" />,
+    ])}
+    <Strut width={3} />
+    {id && (
+      <Text size="xs" mono color="muted">
+        {id}
+      </Text>
+    )}
+    <Stack width="fill">
+      <Text size="sm" weight="medium" truncate>
+        {title}
+      </Text>
+    </Stack>
+  </Stack>
+);
+const Tinted = ({ hue, children }: { hue: Hue; children?: Node }) => (
+  <Surface palette={hue} color="surface" border="none" radius="none" padding="none">
+    {children}
+  </Surface>
 );
 
 export interface TitleProps {

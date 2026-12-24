@@ -9,6 +9,8 @@ export interface ChatPaneProps {
   picked: string;
   /** The empty state that the person sent to Pixel. */
   answer: string;
+  /** The person approved the pull request. */
+  isApproved: boolean;
   sent: readonly string[];
   seconds: number;
   onToggleCrew: () => void;
@@ -16,10 +18,12 @@ export interface ChatPaneProps {
   onPick: (id: string) => void;
   onAnswer: () => void;
   onReview: () => void;
+  /** Opens the thread that landed. */
+  onShow: () => void;
   onOther: () => void;
 }
 
-export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onOther }: ChatPaneProps) {
+export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, isApproved, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onShow, onOther }: ChatPaneProps) {
   const answered = EMPTY_STATES.find(({ id }) => id === answer);
   return (
     <Pane
@@ -43,21 +47,21 @@ export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, sent
         <YourMessage>Where are we on streaks? I want it out this week.</YourMessage>
         <BotMessage name="Launch Pad">
           <Crew {...BOTS.launchPad} time="2h 20m" members={CREW} open={isCrewOpen} onToggle={onToggleCrew} seconds={seconds} />
-          <Paragraph>Streaks are 8 of 13 threads in. If you pick an empty state by this afternoon, the rest can land Thursday.</Paragraph>
+          <Paragraph>Streaks are 8 of 13 threads in. If you pick an empty state by this afternoon, the rest can land Friday.</Paragraph>
         </BotMessage>
         <Stack gap="md">
           <Since>While you were away, 2h 14m</Since>
           <CatchUp>
             <CatchUpItem
               bot={BOTS.scout}
-              what="needs your approval"
-              thread={{ id: "LP-14", title: "Merge the deep link fix into main", status: "needs" }}
-              action={<Button label="Review" size="sm" onPress={onReview} />}
+              what={isApproved ? "lands the deep link fix in 2 min" : "needs your approval"}
+              thread={{ id: "LP-14", title: "Merge the deep link fix into main", status: isApproved ? "working" : "needs" }}
+              action={<Button label={isApproved ? "Open" : "Review"} size="sm" onPress={onReview} />}
             />
             <CatchUpItem
               bot={BOTS.pixel}
               what={answered ? `builds ${answered.id}, ${answered.title}` : "needs you to pick one"}
-              thread={{ id: "LP-9", title: "Pick an empty state for the board", status: answered ? "done" : "needs" }}
+              thread={{ id: "LP-9", title: "Pick an empty state for the board", status: answered ? "working" : "needs" }}
               action={!answered && <Button label="Pick" size="sm" onPress={onTogglePicking} />}
             >
               {isPicking && !answered && (
@@ -70,7 +74,7 @@ export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, sent
                 </Stack>
               )}
             </CatchUpItem>
-            <CatchUpItem bot={BOTS.steward} what="landed #208 Streak counter" action={<Button label="Show" size="sm" variant="ghost" onPress={onOther} />} />
+            <CatchUpItem bot={BOTS.steward} what="landed #208 Streak counter" action={<Button label="Show" size="sm" variant="ghost" onPress={onShow} />} />
           </CatchUp>
         </Stack>
         {sent.map((message, index) => (
