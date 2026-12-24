@@ -82,12 +82,12 @@ const DesignTalk = (question: Omit<EmptyStateProps, "onAnswer">) => (
     </BotMessage>
     <BotMessage name="Maya">
       <PersonLine name="Maya" hue="cyan" when="9:44 AM" />
-      <Text size="lg">
+      <Paragraph>
         <Text weight="medium" mark="accent">
           @Pixel
         </Text>
         {" can you try three warmer empty states? Keep the robots."}
-      </Text>
+      </Paragraph>
     </BotMessage>
     <BotMessage name="Pixel">
       <BotLine {...BOTS.pixel} when="Worked 2m 10s" />

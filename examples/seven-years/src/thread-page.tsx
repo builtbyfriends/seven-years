@@ -87,7 +87,7 @@ export function ThreadPage({ start, thread, parent, index, total, composer, sent
       dock={<Composer {...composer} />}
     >
       <Conversation isWide>
-        <Stack gap="md">
+        <Stack gap={12}>
           <Text size="xl" weight="medium" role="heading">
             {thread.title}
           </Text>
@@ -119,7 +119,7 @@ export function ThreadPage({ start, thread, parent, index, total, composer, sent
     <Stack direction="row" gap="none" divided width="fill" height="fill">
       {main}
       <Pane key="side" label="Pull request, files and activity" maxWidth={304}>
-        <Stack gap="lg" padding={{ top: 28 }}>
+        <Stack gap="md" padding={{ top: 20 }}>
           <SideList title="Pull request">
             <Item icon="pull-request" title={`PR #${DEEP_LINK.pullRequest}`} detail="frontend → main">
               <DiffStat added={24} removed={5} />

@@ -192,7 +192,7 @@ export const FigureTable = ({ label, columns, rows, footer }: { label: string; c
   <Surface color="surface" radius="md" padding="none" label={label}>
     <Stack gap="none" divided>
       {[columns, ...rows, footer].map((cells, row, all) => (
-        <Stack key={row} direction="row" gap="sm" minHeight={32} padding={{ x: 12 }}>
+        <Stack key={row} direction="row" gap="sm" minHeight={28} padding={{ x: 12 }}>
           {cells.map((cell, column) => (
             <Stack key={column} width="fill" align={column === 0 ? "start" : "end"}>
               <Text size="xs" weight={row === 0 || row === all.length - 1 ? "medium" : "regular"} color={column === 0 || row === all.length - 1 ? "text" : "muted"}>

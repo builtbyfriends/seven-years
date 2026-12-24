@@ -30,7 +30,7 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
           <Stack key="face" padding={{ left: 7 }}>
             <Avatar name={person.name} hue={person.hue} />
           </Stack>,
-          <Text key="name" weight="medium" role="heading">
+          <Text key="name" size="sm" weight="medium" role="heading">
             {person.name}
           </Text>,
         ]}
@@ -73,7 +73,9 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
           maxWidth={400}
           bar={[
             <Stack key="title" padding={{ left: 7 }}>
-              <Text weight="medium">Profile</Text>
+              <Text size="sm" weight="medium">
+                Profile
+              </Text>
             </Stack>,
           ]}
           barEnd={[

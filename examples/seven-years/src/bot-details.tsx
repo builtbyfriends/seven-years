@@ -18,7 +18,7 @@ export function BotDetails(props: BotDetailsProps) {
   const { bot, state, actions, end } = props;
   return (
     <Pane label={`About ${bot.name}`} maxWidth={492} bar={[<About key="about" who={bot} detail={capital(bot.does)}><Tag>BOT</Tag></About>, end]}>
-      <Stack direction="row" gap="none" minHeight={56} padding={{ bottom: 12 }}>
+      <Stack direction="row" gap="none" minHeight={44} padding={{ bottom: "sm" }}>
         <Tabs
           label={bot.name}
           value={state.tab}

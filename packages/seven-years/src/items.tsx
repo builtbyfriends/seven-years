@@ -19,7 +19,7 @@ export interface ItemProps {
 /** The tile is as high as the two lines next to it. */
 export function Item({ icon, iconColor = "muted", title, detail, children, onPress }: ItemProps) {
   const row = (
-    <Stack direction="row" gap="sm" minHeight={40}>
+    <Stack direction="row" gap="sm" minHeight={36}>
       <Surface color="control" border="none" radius="sm" padding={7}>
         <Mark name={icon} color={iconColor} />
       </Surface>
@@ -56,7 +56,7 @@ export const SideList = ({ title, children }: { key?: string | number; title: st
 
 /** One line: a sign, words, and something short at the end. */
 export const SideRow = ({ sign, end, children }: { key?: string | number; sign: Node; end?: Node; children?: Node }) => (
-  <Stack direction="row" gap="sm" minHeight={32}>
+  <Stack direction="row" gap="sm" minHeight={28}>
     {sign}
     <Stack width="fill">{children}</Stack>
     {end}

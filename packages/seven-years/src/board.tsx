@@ -30,9 +30,11 @@ export interface BoardColumnProps {
 export const BoardColumn = ({ title, status, count, onAdd, seconds, children }: BoardColumnProps) => (
   <Surface color="surfaceLow" border="none" radius="md" padding={{ x: 6, y: 4 }} width="fill" maxWidth={COLUMN_WIDTH} height="fill" label={title}>
     <Stack gap={6} height="fill">
-      <Stack direction="row" gap={6} minHeight={32} padding={{ left: 7 }}>
+      <Stack direction="row" gap={6} minHeight={28} padding={{ left: 7 }}>
         <StatusMark status={status} seconds={seconds} />
-        <Text weight="medium">{title}</Text>
+        <Text size="sm" weight="medium">
+          {title}
+        </Text>
         <Stack width="fill">
           <Text size="xs" color="muted">
             {String(count)}
@@ -59,7 +61,7 @@ export interface ThreadCardProps {
 export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps) => (
   <Surface palette="card" color="surfaceHigh" radius="md" padding="none">
     <Press label={`${thread.id} ${thread.title}`} variant="ghost" compact radius="md" onPress={() => onPress(thread.id)}>
-      <Stack gap={6}>
+      <Stack gap="xs">
         <Stack direction="row" gap={6} minHeight={20}>
           <StatusMark status={thread.status} seconds={seconds} />
           <Text size="xs" mono color="muted">
@@ -84,7 +86,7 @@ export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps
 /** The states without a column. A press shows one. */
 export const HiddenColumns = ({ children }: { children?: Node }) => (
   <Stack width="fill" maxWidth={HIDDEN_WIDTH} gap="none" label="Hidden columns">
-    <Stack direction="row" gap="none" minHeight={40} padding={{ left: "sm" }}>
+    <Stack direction="row" gap="none" minHeight={28} padding={{ left: "sm" }}>
       <Text size="xs" weight="medium" color="muted">
         Hidden columns
       </Text>
@@ -95,7 +97,7 @@ export const HiddenColumns = ({ children }: { children?: Node }) => (
 
 export const HiddenColumn = ({ title, status, count, onPress }: { key?: string | number; title: string; status: Status; count: number; onPress: () => void }) => (
   <Press label={`Show ${title}, ${count}`} variant="ghost" compact radius="md" onPress={onPress}>
-    <Stack direction="row" gap={6} minHeight={24}>
+    <Stack direction="row" gap={6} minHeight={18}>
       <StatusMark status={status} />
       <Stack width="fill">
         <Text size="sm" color="muted">

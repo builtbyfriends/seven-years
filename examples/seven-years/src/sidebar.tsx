@@ -125,7 +125,7 @@ function Inbox({ inbox, waiting, openItem, folded, onFold, onOpenItem }: Workspa
       const items = inbox.filter((item) => item.day === day);
       if (items.length === 0) return null;
       return (
-        <NavGroup key={day} label={day} open={!folded.includes(fold)} onToggle={() => onFold(fold)}>
+        <NavGroup key={day} label={day} isFirst={day === inbox[0]?.day} open={!folded.includes(fold)} onToggle={() => onFold(fold)}>
           {items.map(({ id, title, detail, icon, person }) => (
             <NewsRow
               key={id}

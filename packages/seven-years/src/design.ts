@@ -147,7 +147,7 @@ export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): 
       control: { opacity: { light: 0.72, dark: 0.74 }, blur: 48, saturate: { light: 0.7, dark: 0.8 } },
     },
     space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
-    text: { xs: 12, sm: 13, md: 14, lg: 15, xl: 22 },
+    text: { xs: 12, sm: 13, md: 14, lg: 14, xl: 20 },
     radius: { sm: 6, md: 8, lg: 24, full: 999 },
     layout: { sidebar: 248 },
     controls: { focusRing: { glow: 10, opacity: 0.18 } },

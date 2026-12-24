@@ -42,7 +42,7 @@ export interface CallProps {
 
 const Field = ({ placeholder, value, onChange, onSend, add, onStop }: ComposerProps) => (
   <Surface glass palette="card" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
-    <Stack direction="row" gap="sm" minHeight={48} padding={{ x: 10 }}>
+    <Stack direction="row" gap="sm" minHeight={44} padding={{ x: 10 }}>
       <MenuButton id="composer-add" label="Add" icon="add" variant="outline" placement="top-start" entries={add} />
       <Input variant="plain" width="fill" label={placeholder} placeholder={placeholder} value={value} onChange={onChange} onSubmit={value.trim() === "" ? undefined : onSend} />
       {onStop ? (
@@ -102,7 +102,7 @@ function InPlace(props: ComposerProps) {
 const PILL_ROOM = 34;
 
 const Note = ({ children }: { children?: Node }) => (
-  <Stack direction="row" gap="sm" minHeight={40} padding={{ x: "md" }}>
+  <Stack direction="row" gap="sm" minHeight={36} padding={{ x: "md" }}>
     {children}
   </Stack>
 );

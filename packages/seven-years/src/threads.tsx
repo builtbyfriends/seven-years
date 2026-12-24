@@ -30,16 +30,19 @@ export interface ThreadGroupProps {
   children?: Node;
 }
 
-/** The button in it has 4 pixels and a line at the top and the bottom. */
 const BAR_HEIGHT = 32;
+/** A button has 4 pixels and a line at the top and the bottom. */
+const BUTTON_EDGES = 10;
 
 export const ThreadGroup = ({ title, status, count, open, onToggle, children }: ThreadGroupProps) => (
   <Stack gap="none" padding={{ bottom: "sm" }} label={title}>
     <Surface color="surfaceLow" border="none" radius="md" padding="none">
       <Press label={`${title}, ${count}`} variant="ghost" compact radius="md" a11y={{ role: "button", expanded: open }} onPress={onToggle}>
-        <Stack direction="row" gap="sm" align="center" minHeight={BAR_HEIGHT - 10}>
+        <Stack direction="row" gap="sm" align="center" minHeight={BAR_HEIGHT - BUTTON_EDGES}>
           {status ? <StatusMark status={status} /> : <Mark name={open ? "chevron-down" : "chevron-right"} color="muted" />}
-          <Text weight="medium">{title}</Text>
+          <Text size="sm" weight="medium">
+            {title}
+          </Text>
           <Text size="sm" color="muted">
             {String(count)}
           </Text>
@@ -61,11 +64,11 @@ export interface ThreadRowProps {
 
 /** The ids are below each other, so the titles are too. */
 const ID_WIDTH = 46;
-const ROW_HEIGHT = 40;
+const ROW_HEIGHT = 36;
 
 export const ThreadRow = ({ thread, selected, onPress, seconds }: ThreadRowProps) => (
   <Press label={`${thread.id} ${thread.title}`} variant="ghost" compact radius="md" selected={selected} onPress={() => onPress(thread.id)}>
-    <Stack direction="row" gap="sm" minHeight={ROW_HEIGHT - 8}>
+    <Stack direction="row" gap="sm" minHeight={ROW_HEIGHT - BUTTON_EDGES}>
       <StatusMark status={thread.status} seconds={seconds} />
       <Stack width="fill" maxWidth={ID_WIDTH}>
         <Text size="xs" mono color="muted">
@@ -73,7 +76,7 @@ export const ThreadRow = ({ thread, selected, onPress, seconds }: ThreadRowProps
         </Text>
       </Stack>
       <Stack width="fill">
-        <Text truncate weight={selected ? "medium" : "regular"}>
+        <Text size="sm" truncate weight={selected ? "medium" : "regular"}>
           {thread.title}
         </Text>
       </Stack>

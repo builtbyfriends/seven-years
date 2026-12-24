@@ -65,7 +65,7 @@ export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, 
           <Crew {...BOTS.launchPad} time="2h 20m" members={CREW} open={isCrewOpen} onToggle={onToggleCrew} seconds={seconds} />
           <Paragraph>Streaks are 8 of 13 threads in. If you pick an empty state by this afternoon, the rest can land Friday.</Paragraph>
         </BotMessage>
-        <Stack gap="md">
+        <Stack gap={12}>
           <Since>While you were away, 2h 14m</Since>
           <CatchUp>
             <CatchUpItem

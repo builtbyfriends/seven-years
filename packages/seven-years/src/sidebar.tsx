@@ -38,8 +38,11 @@ export const Sidebar = ({ bar, rail, railEnd, isWide, footer, children }: Sideba
   </Surface>
 );
 
+/** Rows are 28 high, with a little room between them. */
+const ROW_GAP = 2;
+
 const Inset = ({ children }: { children?: Node }) => (
-  <Stack gap="none" padding={{ x: "sm" }}>
+  <Stack gap={ROW_GAP} padding={{ x: "sm" }}>
     {children}
   </Stack>
 );
@@ -128,7 +131,7 @@ export function NavRow({ label, icon: name, hue, selected, holdsPlace, news, not
       <Stack direction="row" gap="sm" align="center" padding={{ left: isNested ? "md" : "none" }}>
         {name ? <Mark name={name} color={isColored ? "accent" : ink} /> : <Initial name={label} />}
         <Stack width="fill">
-          <Text truncate weight={selected || news === "unread" ? "medium" : "regular"} color={isColored ? "accent" : ink}>
+          <Text lineHeight={18} truncate weight={selected || news === "unread" ? "medium" : "regular"} color={isColored ? "accent" : ink}>
             {label}
           </Text>
         </Stack>
@@ -211,14 +214,16 @@ export const NewsRow = ({ title, detail, icon: name, person = "", news, selected
 export interface NavGroupProps {
   key?: string | number;
   label: string;
+  /** It has no space above it. */
+  isFirst?: boolean;
   open: boolean;
   onToggle: () => void;
   children?: Node;
 }
 
 /** Rows below a small gray name that folds them away. */
-export const NavGroup = ({ label, open, onToggle, children }: NavGroupProps) => (
-  <Stack gap="none" padding={{ top: "sm" }} label={label}>
+export const NavGroup = ({ label, isFirst, open, onToggle, children }: NavGroupProps) => (
+  <Stack gap={ROW_GAP} padding={{ top: isFirst ? "none" : 14 }} label={label}>
     <Press label={label} variant="ghost" compact a11y={{ role: "button", expanded: open }} onPress={onToggle}>
       <Stack direction="row" gap="xs" minHeight={18} padding={{ left: 5 }}>
         <Text size="xs" weight="medium" color="muted">

@@ -71,8 +71,8 @@ export interface BarProps {
   children?: Node;
 }
 
-/** One line of controls, 52 high as in the sidebar next to it. */
-export const Bar = ({ height = 52, left = 5, right = "none", end, children }: BarProps) => (
+/** One line of controls, 44 high as in the sidebar next to it. */
+export const Bar = ({ height = 44, left = 5, right = "none", end, children }: BarProps) => (
   <Stack direction="row" gap="xs" minHeight={height} padding={{ left, right }} end={end}>
     {children}
   </Stack>
@@ -90,9 +90,9 @@ export const Tabs = <Value extends string>({ label, value, tabs, onChange }: Tab
   <Stack direction="row" gap="xs" align="center" label={label} a11y={{ role: "tablist" }} roving="horizontal">
     {tabs.map((tab) => (
       <Press key={tab.value} label={tab.label} variant="ghost" compact radius="md" selected={tab.value === value} a11y={{ role: "tab" }} onPress={() => onChange(tab.value)}>
-        <Stack direction="row" gap="sm" minHeight={24}>
+        <Stack direction="row" gap="sm" minHeight={18}>
           {tab.icon && <Mark name={tab.icon} color={tab.value === value ? "text" : "muted"} />}
-          <Text weight="medium" color={tab.value === value ? "text" : "muted"}>
+          <Text size="sm" weight="medium" color={tab.value === value ? "text" : "muted"}>
             {tab.label}
           </Text>
         </Stack>
@@ -150,7 +150,7 @@ export interface TitleProps {
 }
 
 export const Title = ({ title, hue, children }: TitleProps) => (
-  <Bar height={44} left={12}>
+  <Bar height={36} left={12}>
     {hue && <ProjectTile hue={hue} />}
     <Stack width="fill" padding={{ left: 7 }}>
       <Text size="lg" role="heading" truncate>

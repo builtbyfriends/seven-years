@@ -27,7 +27,7 @@ export interface DoingRowProps {
 /** Someone and what they do, and below it how that goes now. The face is as high as the two lines. */
 export const DoingRow = ({ who, does, sign, detail, end, selected, onPress }: DoingRowProps) => (
   <Press label={`${who.name} ${does}`} variant="ghost" compact radius="md" selected={selected} onPress={onPress}>
-    <Stack direction="row" gap="sm" minHeight={44} padding={{ x: "sm" }}>
+    <Stack direction="row" gap="sm" minHeight={38} padding={{ x: "sm" }}>
       <Face {...who} />
       <Stack width="fill" gap="none">
         <Text size="sm" color="muted" truncate>
@@ -63,11 +63,11 @@ export interface AboutProps {
 
 /** The start of the bar of a page about someone. What follows it is at the end. */
 export const About = ({ who, title = who.name, detail, children }: AboutProps) => (
-  <Stack direction="row" gap="sm" width="fill" minHeight={52}>
+  <Stack direction="row" gap="sm" width="fill" minHeight={44}>
     <Face {...who} />
     <Stack width="fill" gap="none">
       <Stack direction="row" gap={6}>
-        <Text size="lg" weight="medium" role="heading">
+        <Text size="sm" weight="medium" role="heading">
           {title}
         </Text>
         {children}
@@ -81,7 +81,7 @@ export const About = ({ who, title = who.name, detail, children }: AboutProps) =
 
 /** A name at the start of the row, and its value, chips or a control at the end. */
 export const Detail = ({ name, children }: { key?: string | number; name: string; children?: Node }) => (
-  <Stack direction="row" gap="xs" minHeight={32} padding={{ x: 7 }} label={name}>
+  <Stack direction="row" gap="xs" minHeight={28} padding={{ x: 7 }} label={name}>
     <Stack width="fill">
       <Text size="sm" color="muted">
         {name}
@@ -93,7 +93,7 @@ export const Detail = ({ name, children }: { key?: string | number; name: string
 
 /** One thing that happened: an icon, what, and when. */
 export const EventRow = ({ icon, color = "muted", when, children }: { key?: string | number; icon: SevenYearsIcon; color?: "muted" | "success" | "danger"; when: string; children: string }) => (
-  <Stack direction="row" gap="sm" minHeight={34} padding={{ x: "md" }}>
+  <Stack direction="row" gap="sm" minHeight={28} padding={{ x: "md" }}>
     <Mark name={icon} color={color} />
     <Stack width="fill">
       <Text size="sm" color="muted" truncate>

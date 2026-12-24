@@ -12,7 +12,7 @@ export const SettingList = ({ label, children }: { label: string; children?: Nod
 );
 
 export const Setting = ({ title, detail, children }: { key?: string | number; title: string; detail: string; children?: Node }) => (
-  <Stack direction="row" gap="md" minHeight={56} padding={{ x: "md" }} label={title}>
+  <Stack direction="row" gap="md" minHeight={48} padding={{ x: 12 }} label={title}>
     <Stack width="fill" gap="none">
       <Text size="sm" weight="medium">
         {title}
