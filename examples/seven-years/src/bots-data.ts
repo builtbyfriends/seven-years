@@ -1,10 +1,10 @@
 // The bots of the server, what they spend and what they did, the same as on the design canvas.
-import type { Hue, SevenYearsIcon } from "@doomed/seven-years";
+import type { BotHue, SevenYearsIcon } from "@doomed/seven-years";
 import { BOTS } from "./project-data";
 
 export interface BotFacts {
   name: string;
-  hue: Hue;
+  hue: BotHue;
   does: string;
   now: string;
   /** The icon of a thread's state, or of what it did last. */

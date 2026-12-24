@@ -99,7 +99,7 @@ export function PictureCard({ label, caption, selected, children, onPress }: Pic
     </Stack>
   );
   return (
-    <Surface palette="raised" color="surfaceHigh" radius="md" padding={6} label={label} backdrop={selected ? ring : undefined}>
+    <Surface palette="card" color="surfaceHigh" radius="md" padding={6} label={label} backdrop={selected ? ring : undefined}>
       {onPress ? (
         <Press label={label} variant="ghost" flush a11y={{ role: "radio", checked: selected === true }} onPress={onPress}>
           {card}

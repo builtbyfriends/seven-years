@@ -66,7 +66,7 @@ export function ChannelPage({ start, name, composer, sent, onGo, onCopy, onOther
 }
 
 const PixelNote = ({ isAnswered, onOpen }: { isAnswered: boolean; onOpen: () => void }) => [
-  <Bot key="bot" name="" hue={BOTS.pixel.hue} on="surfaceHigh" />,
+  <Bot key="bot" name="" hue={BOTS.pixel.hue} />,
   <Stack key="what" width="fill">
     <Text truncate>{isAnswered ? "Pixel is working on Pick an empty state for the board" : "Pixel needs you to pick an empty state for the board"}</Text>
   </Stack>,

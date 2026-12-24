@@ -1,5 +1,5 @@
 // What the Project chat screen shows, the same as on the design canvas.
-import type { CallProps, CrewMember, Hue, SevenYearsIcon, Status, Thread } from "@doomed/seven-years";
+import type { BotHue, CallProps, CrewMember, Hue, SevenYearsIcon, Status, Thread } from "@doomed/seven-years";
 
 export const BOTS = {
   launchPad: { name: "Launch Pad", hue: "yellow" },
@@ -8,7 +8,7 @@ export const BOTS = {
   juno: { name: "Juno", hue: "orange" },
   ledger: { name: "Ledger", hue: "cyan" },
   steward: { name: "PR Steward", hue: "green" },
-} as const satisfies Record<string, { name: string; hue: Hue }>;
+} as const satisfies Record<string, { name: string; hue: BotHue }>;
 
 export const THREADS: readonly Thread[] = [
   { id: "LP-14", title: "Merge the deep link fix into main", status: "needs", priority: "urgent", diff: { added: 24, removed: 5 }, parent: "LP-1", facts: ["PR #219"], bot: BOTS.scout },
@@ -85,7 +85,7 @@ export const LINKS = [
 
 interface Happened {
   time: string;
-  bot?: { name: string; hue: Hue };
+  bot?: { name: string; hue: BotHue };
   /** Without one, it has the face of the bot. */
   icon?: SevenYearsIcon;
   color?: "muted" | "success" | "warning";
@@ -154,7 +154,7 @@ interface InboxItem {
   /** The place that it is about. A reply goes there too. */
   place: string;
   open: string;
-  from: { name: string; hue: Hue; when: string; isBot?: boolean };
+  from: { name: string; when: string } & ({ hue: BotHue; isBot: true } | { hue: Hue; isBot?: false });
   heading: string;
   text: string;
 }

@@ -1,7 +1,7 @@
 // The threads of a project, in groups by what they wait for.
 import { type Node, Press, Stack, Surface, Text } from "doomed";
 import { BotChip, Chip } from "./chip";
-import type { Hue } from "./design";
+import type { BotHue } from "./design";
 import { Branches, Mark, type Priority, type Status, StatusMark, Strut } from "./marks";
 
 export interface Thread {
@@ -13,7 +13,7 @@ export interface Thread {
   facts?: readonly string[];
   /** Lines of code. Its card on the board shows them. */
   diff?: { added: number; removed: number };
-  bot?: { name: string; hue: Hue };
+  bot?: { name: string; hue: BotHue };
   /** The id of the thread that it belongs to, when it isn't in the `children` of that one. */
   parent?: string;
   children?: readonly Thread[];

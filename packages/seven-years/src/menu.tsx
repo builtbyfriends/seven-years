@@ -57,6 +57,7 @@ export const MenuButton = ({ id, label, icon, entries, variant = "ghost", placem
   <Menu
     id={id}
     label={label}
+    palette="floating"
     placement={placement}
     triggerLook={{ variant: variant === "outline" ? "line" : "ghost", radius: "full", selected: count > 0 }}
     trigger={
@@ -83,5 +84,5 @@ export interface PersonMenuProps {
 
 /** The person who uses the app, at the end of the rail. */
 export const PersonMenu = ({ id, name, hue, entries }: PersonMenuProps) => (
-  <Menu id={id} label={name} placement="right-start" triggerLook={{ radius: "full", flush: true }} trigger={<Avatar name={name} hue={hue} />} items={toItems(entries)} />
+  <Menu id={id} label={name} palette="floating" placement="right-start" triggerLook={{ radius: "full", flush: true }} trigger={<Avatar name={name} hue={hue} />} items={toItems(entries)} />
 );

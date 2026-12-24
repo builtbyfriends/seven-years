@@ -1,6 +1,6 @@
 // Facts about something, in a few words.
 import { type Node, Stack, Surface, Text } from "doomed";
-import { type Hue, lineAdded, lineRemoved } from "./design";
+import { type BotHue, lineAdded, lineRemoved } from "./design";
 import { Bot } from "./face";
 import { type Priority, PriorityMark } from "./marks";
 
@@ -44,9 +44,9 @@ export const FactChip = ({ sign, children }: { key?: string | number; sign?: Nod
 );
 
 /** Which bot has it. */
-export const BotChip = ({ name, hue }: { key?: string | number; name: string; hue: Hue }) => (
+export const BotChip = ({ name, hue }: { key?: string | number; name: string; hue: BotHue }) => (
   <Pill label={name}>
-    <Bot name="" hue={hue} on="control" />
+    <Bot name="" hue={hue} />
     <Words>{name}</Words>
   </Pill>
 );

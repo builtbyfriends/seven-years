@@ -1,6 +1,6 @@
 // People, bots and projects: a face or an icon in the hue that is theirs.
-import { Canvas, type Drawing, Stack, Surface, type SurfaceTone, Text } from "doomed";
-import type { Hue } from "./design";
+import { Canvas, type Drawing, Stack, Surface, Text } from "doomed";
+import { type BotHue, type Hue, paints } from "./design";
 import { Mark, Strut } from "./marks";
 
 export interface AvatarProps {
@@ -54,16 +54,14 @@ const ROBOT = [
 export interface BotProps {
   key?: string | number;
   name: string;
-  hue: Hue;
+  hue: BotHue;
   /** 16 is the face alone, for a row of text. Larger ones have a tile. */
   size?: 16 | 24 | 32;
-  /** What it is on. Only the face alone needs this. */
-  on?: SurfaceTone | "control";
   /** It hasn't started. */
   isWaiting?: boolean;
 }
 
-export function Bot({ name, hue, size = 16, on = "surface", isWaiting }: BotProps) {
+export function Bot({ name, hue, size = 16, isWaiting }: BotProps) {
   const face = size === 16 ? 14 : size * 0.6;
   const start = (size - face) / 2;
   const shapes = ROBOT.map(([x, y, width, height, part]): Drawing => ({
@@ -72,12 +70,14 @@ export function Bot({ name, hue, size = 16, on = "surface", isWaiting }: BotProp
     y: start + (y / 12) * face,
     width: (width / 12) * face,
     height: (height / 12) * face,
-    color: part === "visor" ? 0x16181c : "accent",
+    color: part === "visor" ? 0x16181c : paints[hue],
     alpha: (part === "side" ? 0.65 : 1) * (isWaiting ? 0.5 : 1),
   }));
+  const drawing = <Canvas plain label={name} width={size} height={size} shapes={shapes} />;
+  if (size === 16) return drawing;
   return (
-    <Surface palette={hue} color={size === 16 ? on : "accent"} border="none" radius={size === 16 ? "none" : "sm"} padding="none">
-      <Canvas plain label={name} width={size} height={size} shapes={shapes} />
+    <Surface palette={hue} color="accent" border="none" radius="sm" padding="none">
+      {drawing}
     </Surface>
   );
 }

@@ -1,7 +1,7 @@
 // What people and bots say, and what happened while the person was away.
 import { Divider, type Node, Press, Stack, Surface, Text } from "doomed";
 import { Tag } from "./chip";
-import type { Hue } from "./design";
+import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
 import { Branches, Mark, type Status, StatusMark, statusLabel, Strut } from "./marks";
 
@@ -41,7 +41,7 @@ export const BotMessage = ({ name, children }: { key?: string | number; name: st
   </Stack>
 );
 /** Who says it, above the message. `when` is a time, or how long the work took. */
-export const BotLine = ({ name, hue, when }: { key?: string | number; name: string; hue: Hue; when: string }) => (
+export const BotLine = ({ name, hue, when }: { key?: string | number; name: string; hue: BotHue; when: string }) => (
   <Stack direction="row" gap="sm" align="center">
     <Bot name="" hue={hue} size={24} />
     <Text size="lg" weight="medium">
@@ -82,14 +82,14 @@ export const Paragraph = ({ children }: { key?: string | number; children: strin
 
 export interface CrewMember {
   name: string;
-  hue: Hue;
+  hue: BotHue;
   task: string;
   status: Status;
 }
 
 export interface CrewProps {
   name: string;
-  hue: Hue;
+  hue: BotHue;
   /** Such as "2h 20m". */
   time: string;
   members: readonly CrewMember[];
@@ -103,7 +103,7 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
   const done = members.filter(({ status }) => status === "done").length;
   const isDone = done === members.length;
   return (
-    <Surface palette="raised" color="surfaceHigh" radius="md" padding="sm" label={`${name}'s crew`}>
+    <Surface palette="card" color="surfaceHigh" radius="md" padding="sm" label={`${name}'s crew`}>
       <Stack direction="row" gap="sm" align="center">
         <Bot name="" hue={hue} size={24} />
         <Text size="lg" weight="medium">
@@ -135,7 +135,7 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
 const CrewRow = ({ member: { name, hue, task, status }, seconds }: { key?: string | number; member: CrewMember; seconds?: number }) => (
   <Stack direction="row" gap="sm" align="center" label={`${name}, ${statusLabel[status]}`}>
     <Strut height={CREW_ROW_HEIGHT} />
-    <Bot name="" hue={hue} on="surfaceHigh" isWaiting={status === "queued"} />
+    <Bot name="" hue={hue} isWaiting={status === "queued"} />
     <Text weight="medium" color={status === "queued" ? "muted" : "text"}>
       {name}
     </Text>
@@ -161,7 +161,7 @@ export const Since = ({ children }: { key?: string | number; children: string })
 );
 
 export const CatchUp = ({ children }: { children?: Node }) => (
-  <Surface palette="raised" color="surfaceHigh" radius="md" padding="none" label="While you were away">
+  <Surface palette="card" color="surfaceHigh" radius="md" padding="none" label="While you were away">
     <Stack gap="none" divided>
       {children}
     </Stack>
@@ -170,7 +170,7 @@ export const CatchUp = ({ children }: { children?: Node }) => (
 
 export interface CatchUpItemProps {
   key?: string | number;
-  bot: { name: string; hue: Hue };
+  bot: { name: string; hue: BotHue };
   /** What the bot did or needs, after its name. */
   what: string;
   /** The thread that it is about. Without one, it is done and only good to know. */

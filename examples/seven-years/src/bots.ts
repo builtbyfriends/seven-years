@@ -1,10 +1,10 @@
 // What the person looks at on the Bots page, and the bot that they are making.
-import type { Hue } from "@doomed/seven-years";
+import type { BotHue } from "@doomed/seven-years";
 import { choice, feature, list, record, text } from "doomed";
 import { ALL_BOTS, type BotFacts } from "./bots-data";
 import { toggled } from "./lists";
 
-export const FACES = ["orange", "blue", "purple", "cyan", "green", "yellow", "red"] as const satisfies readonly Hue[];
+export const FACES = ["orange", "blue", "purple", "cyan", "green", "yellow", "red"] as const satisfies readonly BotHue[];
 const TABS = ["overview", "usage", "audit"] as const;
 const RANGES = ["today", "week", "month"] as const;
 const FIGURES = ["spend", "tokens", "speed", "cache"] as const;
@@ -71,7 +71,7 @@ export const Bots = feature("bots", {
 });
 
 interface Made {
-  made: readonly { name: string; does: string; hue: Hue }[];
+  made: readonly { name: string; does: string; hue: BotHue }[];
 }
 
 /** The new ones first. */

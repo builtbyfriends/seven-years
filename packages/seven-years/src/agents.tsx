@@ -1,17 +1,13 @@
 // Bots and people with what they do: rows in a list, and the bar of the page about one of them.
 import { type Node, Press, Stack, Surface, Text } from "doomed";
-import type { Hue } from "./design";
+import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
 import type { SevenYearsIcon } from "./icons";
 import { Mark, Strut } from "./marks";
 
-export interface Who {
-  name: string;
-  hue: Hue;
-  isPerson?: boolean;
-}
+export type Who = { name: string } & ({ hue: Hue; isPerson: true } | { hue: BotHue; isPerson?: false });
 
-export const Face = ({ name, hue, isPerson, size = 32 }: Who & { size?: 24 | 32 }) => (isPerson ? <Avatar name={name} hue={hue} size={size} /> : <Bot name={name} hue={hue} size={size} />);
+export const Face = ({ size = 32, ...who }: Who & { size?: 24 | 32 }) => (who.isPerson ? <Avatar name={who.name} hue={who.hue} size={size} /> : <Bot name={who.name} hue={who.hue} size={size} />);
 
 export interface DoingRowProps {
   key?: string | number;

@@ -58,7 +58,7 @@ export interface ThreadCardProps {
 }
 
 export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps) => (
-  <Surface palette="raised" color="surfaceHigh" radius="md" shadow="sm" padding="none">
+  <Surface palette="card" color="surfaceHigh" radius="md" padding="none">
     <Press label={`${thread.id} ${thread.title}`} variant="ghost" compact radius="md" onPress={() => onPress(thread.id)}>
       <Stack gap={6}>
         <Stack direction="row" gap={6} minHeight={20}>
@@ -67,7 +67,7 @@ export const ThreadCard = ({ thread, parent, onPress, seconds }: ThreadCardProps
             {thread.id}
           </Text>
           <Stack width="fill">{parent ? <Text size="xs" color="muted" truncate>{`› ${parent}`}</Text> : <Strut />}</Stack>
-          {thread.bot && <Bot {...thread.bot} on="surfaceHigh" />}
+          {thread.bot && <Bot {...thread.bot} />}
         </Stack>
         <Text size="sm" weight={thread.status === "done" ? "regular" : "medium"} color={thread.status === "done" ? "muted" : "text"}>
           {thread.title}

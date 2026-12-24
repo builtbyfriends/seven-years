@@ -41,7 +41,7 @@ export interface CallProps {
 }
 
 const Field = ({ placeholder, value, onChange, onSend, add, onStop }: ComposerProps) => (
-  <Surface glass palette="raised" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
+  <Surface glass palette="card" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
     <Stack direction="row" gap="sm" minHeight={48}>
       <Strut width={2} />
       <MenuButton id="composer-add" label="Add" icon="add" variant="outline" placement="top-start" entries={add} />
@@ -77,7 +77,7 @@ function InPlace(props: ComposerProps) {
   const { call, note } = props;
   if (!call && !note) return <Field {...props} />;
   const paper = (
-    <Surface key="paper" glass palette="raised" color="surfaceHigh" border="none" radius="lg" padding="none">
+    <Surface key="paper" glass palette="card" color="surfaceHigh" border="none" radius="lg" padding="none">
       <Stack gap="none">
         {note && <Note>{note}</Note>}
         {call?.isTranscriptOpen && <Transcript {...call} />}

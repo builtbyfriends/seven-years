@@ -4,7 +4,7 @@ import { accentStrip } from "./design";
 import { Strut } from "./marks";
 
 export const SettingList = ({ label, children }: { label: string; children?: Node }) => (
-  <Surface palette="raised" color="surfaceHigh" radius="md" padding="none" label={label}>
+  <Surface palette="card" color="surfaceHigh" radius="md" padding="none" label={label}>
     <Stack gap="none" divided>
       {children}
     </Stack>
@@ -66,16 +66,14 @@ export function HueSlider({ label, value, onChange }: HueSliderProps) {
         return true;
       }}
     >
-      <Surface palette="me" color="surfaceHigh" border="none" radius="none" padding="none">
-        <Canvas
-          id="hue-strip"
-          plain
-          label=""
-          width={WIDTH}
-          height={HEIGHT}
-          shapes={[...strip, { circle: true, x: KNOB + (value / 360) * (WIDTH - 2 * KNOB), y: HEIGHT / 2, radius: 7, color: "accent", border: 0xffffff, borderWidth: 2, shadow: "sm" }]}
-        />
-      </Surface>
+      <Canvas
+        id="hue-strip"
+        plain
+        label=""
+        width={WIDTH}
+        height={HEIGHT}
+        shapes={[...strip, { circle: true, x: KNOB + (value / 360) * (WIDTH - 2 * KNOB), y: HEIGHT / 2, radius: 7, color: accentStrip(value), border: 0xffffff, borderWidth: 2, shadow: "sm" }]}
+      />
     </Press>
   );
 }

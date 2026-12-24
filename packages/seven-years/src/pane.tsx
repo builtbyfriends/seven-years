@@ -42,7 +42,7 @@ const fade = ({ width, height }: { width: number; height: number }): Drawing[] =
 ];
 
 export const Pane = ({ label, bar, start, dock, maxWidth, stickToBottom, isFilled, children }: PaneProps) => (
-  <Surface glass color="surface" width="fill" height="fill" maxWidth={maxWidth} padding="none" radius="none" border="none" label={label}>
+  <Surface glass palette="content" color="surface" width="fill" height="fill" maxWidth={maxWidth} padding="none" radius="none" border="none" label={label}>
     <Stack gap="none" height="fill" dock={dock && <Stack backdrop={fade}><Sides>{dock}</Sides></Stack>}>
       {(bar || start) && (
         <Sides>
