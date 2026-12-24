@@ -30,17 +30,19 @@ export interface ThreadGroupProps {
   children?: Node;
 }
 
+/** The button in it has 4 pixels and a line at the top and the bottom. */
+const BAR_HEIGHT = 32;
+
 export const ThreadGroup = ({ title, status, count, open, onToggle, children }: ThreadGroupProps) => (
   <Stack gap="none" label={title}>
     <Surface color="surfaceLow" border="none" radius="md" padding="none">
       <Press label={`${title}, ${count}`} variant="ghost" compact radius="md" a11y={{ role: "button", expanded: open }} onPress={onToggle}>
-        <Stack direction="row" gap="sm" align="center">
+        <Stack direction="row" gap="sm" align="center" minHeight={BAR_HEIGHT - 10}>
           {status ? <StatusMark status={status} /> : <Mark name={open ? "chevron-down" : "chevron-right"} color="muted" />}
           <Text weight="medium">{title}</Text>
           <Text size="sm" color="muted">
             {String(count)}
           </Text>
-          <Strut height={32} />
         </Stack>
       </Press>
     </Surface>
