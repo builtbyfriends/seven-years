@@ -1,0 +1,19 @@
+{
+  "name": "@doomed/seven-years",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./design": "./src/design.ts"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "dependencies": {
+    "doomed": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}

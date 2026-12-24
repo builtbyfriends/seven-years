@@ -1,0 +1,133 @@
+// A part of the window: the bar with its tabs, the title below it, and what it holds.
+import { type Drawing, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
+import type { Hue } from "./design";
+import { ProjectTile } from "./face";
+import type { SevenYearsIcon } from "./icons";
+import { Mark, Strut } from "./marks";
+
+export interface PaneProps {
+  key?: string | number;
+  label: string;
+  /** What is in the bar at the top. */
+  bar?: Node;
+  /** Stays at the bottom, over what scrolls. */
+  dock?: Node;
+  /** The most room it takes. The pane without this has the rest. */
+  maxWidth?: number;
+  stickToBottom?: boolean;
+  children?: Node;
+}
+
+/** The space at the sides of a pane. Rows go to 8 from its edge, so that their text starts below the tabs. */
+const Sides = ({ children }: { children?: Node }) => (
+  <Stack direction="row" gap="none">
+    <Strut width={12} />
+    <Stack width="fill" gap="none">
+      {children}
+    </Stack>
+    <Strut width={12} />
+  </Stack>
+);
+
+/** What scrolls fades out behind the dock. */
+const fade = ({ width, height }: { width: number; height: number }): Drawing[] => [
+  { box: true, x: 0, y: 0, width, height: height / 2, color: "surface", gradient: { to: "surface", toAlpha: 0, angle: 0 } },
+  { box: true, x: 0, y: height / 2, width, height: height / 2, color: "surface" },
+];
+
+export const Pane = ({ label, bar, dock, maxWidth, stickToBottom, children }: PaneProps) => (
+  <Surface glass color="surface" width="fill" height="fill" maxWidth={maxWidth} padding="none" radius="none" border="none" label={label}>
+    <Stack gap="none" height="fill" dock={dock && <Stack backdrop={fade}><Sides>{dock}</Sides></Stack>}>
+      {bar && (
+        <Sides>
+          <Bar>{bar}</Bar>
+        </Sides>
+      )}
+      <Scroll height="fill" gap="none" stickToBottom={stickToBottom} label={`${label} content`}>
+        <Sides>{children}</Sides>
+      </Scroll>
+    </Stack>
+  </Surface>
+);
+
+/** One line of controls, 52 high as in the sidebar next to it. A `Gap` sends what follows to the end. */
+export const Bar = ({ children, height = 52 }: { children?: Node; height?: number }) => (
+  <Stack direction="row" gap="xs" align="center">
+    <Strut height={height} width={1} />
+    {children}
+  </Stack>
+);
+export const Gap = () => (
+  <Stack width="fill">
+    <Strut />
+  </Stack>
+);
+
+export interface TabsProps<Value extends string> {
+  /** What the tabs are for. */
+  label: string;
+  value: Value;
+  tabs: readonly { value: Value; label: string; icon?: SevenYearsIcon }[];
+  onChange: (value: Value) => void;
+}
+
+export const Tabs = <Value extends string>({ label, value, tabs, onChange }: TabsProps<Value>) => (
+  <Stack direction="row" gap="xs" align="center" label={label} a11y={{ role: "tablist" }} roving="horizontal">
+    {tabs.map((tab) => (
+      <Press key={tab.value} label={tab.label} variant="ghost" compact radius="md" selected={tab.value === value} a11y={{ role: "tab" }} onPress={() => onChange(tab.value)}>
+        <Stack direction="row" gap="sm" align="center">
+          {tab.icon && <Mark name={tab.icon} color={tab.value === value ? "text" : "muted"} />}
+          <Text weight="medium" color={tab.value === value ? "text" : "muted"}>
+            {tab.label}
+          </Text>
+          <Strut width={1} height={24} />
+        </Stack>
+      </Press>
+    ))}
+  </Stack>
+);
+
+export interface TitleProps {
+  title: string;
+  hue?: Hue;
+  /** Controls at the end. */
+  children?: Node;
+}
+
+export const Title = ({ title, hue, children }: TitleProps) => (
+  <Bar height={44}>
+    <Strut width={3} />
+    {hue && <ProjectTile hue={hue} />}
+    <Strut width={3} />
+    <Stack width="fill">
+      <Text size="lg" role="heading" truncate>
+        {title}
+      </Text>
+    </Stack>
+    {children}
+  </Bar>
+);
+
+export interface SwitchProps<Value extends string> {
+  label: string;
+  value: Value;
+  options: readonly { value: Value; label: string; icon: SevenYearsIcon }[];
+  onChange: (value: Value) => void;
+}
+
+/** Two or three ways to see the same things. */
+export const ViewSwitch = <Value extends string>({ label, value, options, onChange }: SwitchProps<Value>) => (
+  <Surface color="control" border="none" radius="md" padding="none" label={label}>
+    <Stack direction="row" gap="none" align="center">
+      <Strut width={2} height={30} />
+      {options.map((option) => (
+        <Press key={option.value} label={option.label} variant={option.value === value ? "outline" : "ghost"} compact radius="sm" selected={option.value === value} onPress={() => onChange(option.value)}>
+          <Stack direction="row" gap="none">
+            <Mark name={option.icon} color={option.value === value ? "text" : "muted"} />
+          </Stack>
+        </Press>
+      ))}
+      <Strut width={2} />
+    </Stack>
+  </Surface>
+);

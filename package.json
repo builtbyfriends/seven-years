@@ -1,0 +1,13 @@
+{
+  "name": "seven-years-workspace",
+  "private": true,
+  "workspaces": ["packages/*", "examples/*", "vendor/doomed/packages/doomed"],
+  "scripts": {
+    "setup": "bun tools/setup.ts && bun install",
+    "start": "bun --cwd examples/seven-years start",
+    "web": "bun --cwd examples/seven-years web",
+    "check": "bun --cwd examples/seven-years check",
+    "test": "bun test ./packages/ ./examples/"
+  },
+  "engines": { "bun": ">=1.5.0" }
+}

@@ -1,0 +1,116 @@
+// The Seven Years tokens as a Doomed design. The values come from the design canvas, in OKLCH.
+import { type Color, type Design, oklch, oklchOver } from "doomed";
+
+/** The hues that a project, a bot or a person can have. `me` is the accent that a person picked. */
+export const hues = ["blue", "purple", "cyan", "green", "yellow", "orange", "red", "me"] as const;
+export type Hue = (typeof hues)[number];
+
+/** Every gray has this hue and this little chroma, so that it is slightly cool and never blue. */
+const [GRAY_HUE, GRAY_CHROMA] = [258, 0.003];
+const gray = (light: number, dark: number): Color => ({ light: oklch(light, GRAY_CHROMA, GRAY_HUE), dark: oklch(dark, GRAY_CHROMA, GRAY_HUE) });
+const flat = (light: number, dark: number): Color => ({ light: oklch(light, 0, 0), dark: oklch(dark, 0, 0) });
+
+const content = flat(0.985, 0.185);
+const raised = flat(0.991, 0.284);
+const sidebar = flat(0.954, 0.23);
+
+/** The fills and the lines let what is below them through. Doomed's colors are solid, so they are mixed for each surface. */
+const linesOver = (below: Color) => {
+  const over = (light: number, dark: number): Color => ({
+    light: oklchOver(0.121, GRAY_CHROMA, GRAY_HUE, light, below.light),
+    dark: oklchOver(0.93, GRAY_CHROMA, GRAY_HUE, dark, below.dark),
+  });
+  return { surface: below, control: over(0.08, 0.1), border: over(0.07, 0.08), borderStrong: over(0.15, 0.15) };
+};
+
+/** The drawer of a call. It lets more through than the composer in it. */
+const drawer = flat(1, 0.27);
+/** How much of the color of the call row shows. */
+export const CALL_TINT = 0.26;
+/** The color that has another strength in each theme at that one alpha. */
+const callTint = ([l, c, h]: readonly number[], light: number, [dl, dc, dh]: readonly number[], dark: number): Color => ({
+  light: oklchOver(l!, c!, h!, light / CALL_TINT, drawer.light),
+  dark: oklchOver(dl!, dc!, dh!, dark / CALL_TINT, drawer.dark),
+});
+const callOf = (tint: Color, accent = ink) => ({ ...linesOver(raised), ...colored(accent), control: drawer, warning: tint });
+
+const ink: Color = { light: oklch(0.28, 0.004, GRAY_HUE), dark: oklch(0.99, GRAY_CHROMA, GRAY_HUE) };
+const secondary: Color = {
+  light: oklchOver(0.28, 0.004, GRAY_HUE, 0.72, content.light),
+  dark: oklchOver(0.99, GRAY_CHROMA, GRAY_HUE, 0.72, content.dark),
+};
+
+const vivid = {
+  blue: { light: oklch(0.589, 0.209, 255.49), dark: oklch(0.619, 0.206, 255.51) },
+  purple: { light: oklch(0.549, 0.228, 294.32), dark: oklch(0.594, 0.245, 294.11) },
+  cyan: { light: oklch(0.631, 0.124, 180.66), dark: oklch(0.68, 0.134, 180.52) },
+  green: { light: oklch(0.632, 0.173, 154.34), dark: oklch(0.66, 0.179, 154.62) },
+  yellow: { light: oklch(0.8, 0.16, 90), dark: oklch(0.83, 0.169, 90) },
+  orange: { light: oklch(0.645, 0.205, 43.83), dark: oklch(0.67, 0.213, 43.73) },
+  red: { light: oklch(0.584, 0.235, 23.74), dark: oklch(0.635, 0.242, 23.73) },
+} satisfies Record<Exclude<Hue, "me">, Color>;
+
+/** Any hue at one lightness and chroma, so that every accent is equally vivid. */
+const accentOf = (hue: number): Color => ({ light: oklch(0.62, 0.19, hue), dark: oklch(0.68, 0.19, hue) });
+
+/** What is in a palette takes its color and its focus ring from it. */
+const colored = (accent: Color) => ({ accent, focusRing: accent });
+
+export interface SevenYearsOptions {
+  /** The folder with the fonts of this package, from the folder of `doomed.config.ts`. Without it, text has the computer's font. */
+  fonts?: string;
+  /** The hue that the person picked, from 0 to 360. It only colors what is theirs. */
+  accentHue?: number;
+}
+
+/** The accent is ink, so everything is neutral until a palette, or a status, gives it a color. */
+export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): Design {
+  return {
+    theme: "system",
+    page: 0,
+    // Colored text on its own tint is 3:1.
+    minContrast: 3,
+    color: {
+      background: gray(0.97, 0.177),
+      surfaceLow: sidebar,
+      surfaceHigh: raised,
+      ...linesOver(content),
+      text: ink,
+      muted: secondary,
+      contrast: ink,
+      accent: ink,
+      focusRing: ink,
+      info: secondary,
+      warning: vivid.orange,
+      danger: vivid.red,
+      success: vivid.green,
+    },
+    palettes: {
+      ...Object.fromEntries(Object.entries(vivid).map(([name, color]) => [name, colored(color)])),
+      raised: linesOver(raised),
+      sidebar: linesOver(sidebar),
+      call: callOf(callTint([0.2, 0, 0], 0.09, [1, 0, 0], 0.03)),
+      callMuted: callOf(callTint([0.8, 0.16, 90], 0.26, [0.83, 0.169, 90], 0.15), vivid.yellow),
+      callDeafened: callOf(callTint([0.584, 0.235, 23.74], 0.2, [0.635, 0.242, 23.73], 0.2), vivid.red),
+      me: colored(accentOf(accentHue)),
+    },
+    // What floats is frosted, the sidebar shows the desktop, and the content is almost solid.
+    glass: {
+      surface: { opacity: 0.96, blur: 60, saturate: { light: 0.7, dark: 0.8 } },
+      surfaceLow: { opacity: { light: 0.56, dark: 0.5 }, blur: 60, saturate: { light: 0.3, dark: 0.8 }, contrast: { light: 0.55, dark: 1 }, brightness: { light: 1.45, dark: 1 } },
+      surfaceHigh: { opacity: 0.85, blur: 48, saturate: { light: 0.7, dark: 0.8 } },
+      control: { opacity: { light: 0.72, dark: 0.74 }, blur: 48, saturate: { light: 0.7, dark: 0.8 } },
+    },
+    space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
+    text: { xs: 12, sm: 13, md: 14, lg: 15, xl: 22 },
+    radius: { sm: 6, md: 8, lg: 24, full: 999 },
+    layout: { sidebar: 248 },
+    motion: { fast: 100, normal: 200, slow: 300 },
+    ...(fonts !== undefined && {
+      fonts: {
+        sans: { regular: `${fonts}/Inter-Regular.ttf`, bold: `${fonts}/Inter-Medium.ttf` },
+        mono: { regular: `${fonts}/JetBrainsMono-Regular.ttf` },
+      },
+    }),
+  };
+}
