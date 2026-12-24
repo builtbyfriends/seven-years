@@ -32,7 +32,7 @@ const callTint = ([l, c, h]: readonly number[], light: number, [dl, dc, dh]: rea
   light: oklchOver(l!, c!, h!, light / CALL_TINT, drawer.light),
   dark: oklchOver(dl!, dc!, dh!, dark / CALL_TINT, drawer.dark),
 });
-const callOf = (tint: Color, accent = ink) => ({ ...linesOver(raised), ...colored(accent), control: drawer, warning: tint });
+const callOf = (tint: Color, accent = ink) => ({ ...linesOver(raised), ...colored(accent), control: drawer, callTint: tint });
 
 const ink: Color = { light: oklch(0.28, 0.004, GRAY_HUE), dark: oklch(0.99, GRAY_CHROMA, GRAY_HUE) };
 const secondary: Color = {

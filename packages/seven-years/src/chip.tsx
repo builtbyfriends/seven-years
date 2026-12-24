@@ -2,14 +2,11 @@
 import { type Node, Stack, Surface, Text } from "doomed";
 import type { Hue } from "./design";
 import { Bot } from "./face";
-import { Strut } from "./marks";
 
 const Pill = ({ children, label }: { children?: Node; label?: string }) => (
-  <Surface color="control" border="none" radius="full" padding="xs" label={label}>
-    <Stack direction="row" gap="none" align="center">
-      <Strut width={1} height={20} />
+  <Surface color="control" border="none" radius="full" padding={{ x: 9, y: 2 }} label={label}>
+    <Stack direction="row" gap={4} minHeight={20}>
       {children}
-      <Strut width={1} />
     </Stack>
   </Surface>
 );
@@ -30,7 +27,6 @@ export const Chip = ({ children }: { key?: string | number; children: string }) 
 export const BotChip = ({ name, hue }: { key?: string | number; name: string; hue: Hue }) => (
   <Pill label={name}>
     <Bot name="" hue={hue} on="control" />
-    <Strut width={4} />
     <Words>{name}</Words>
   </Pill>
 );
@@ -39,20 +35,17 @@ export const BotChip = ({ name, hue }: { key?: string | number; name: string; hu
 export const DiffChip = ({ added, removed }: { key?: string | number; added: number; removed: number }) => (
   <Pill>
     <Text size="xs" color="success">{`+${added}`}</Text>
-    <Strut width={4} />
     <Text size="xs" color="danger">{`-${removed}`}</Text>
   </Pill>
 );
 
 /** What someone is, next to the name. */
 export const Tag = ({ children }: { key?: string | number; children: string }) => (
-  <Surface color="control" border="none" radius="sm" padding="none">
-    <Stack direction="row" gap="none" align="center">
-      <Strut width={4} height={18} />
+  <Surface color="control" border="none" radius="sm" padding={{ x: 4, y: 0 }}>
+    <Stack direction="row" gap="none" minHeight={18}>
       <Text size="xs" color="muted" weight="medium">
         {children}
       </Text>
-      <Strut width={4} />
     </Stack>
   </Surface>
 );

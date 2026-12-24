@@ -38,8 +38,8 @@ export interface CallProps {
 
 const Field = ({ placeholder, value, onChange, onSend, onAdd, onStop }: ComposerProps) => (
   <Surface glass palette="raised" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
-    <Stack direction="row" gap="sm" align="center">
-      <Strut width={2} height={48} />
+    <Stack direction="row" gap="sm" minHeight={48}>
+      <Strut width={2} />
       <IconButton label="Add" icon="add" variant="outline" onPress={onAdd} />
       <Input variant="plain" width="fill" label={placeholder} placeholder={placeholder} value={value} onChange={onChange} onSubmit={onSend} />
       {onStop ? (
@@ -57,7 +57,7 @@ const PALETTE = { on: "call", muted: "callMuted", deafened: "callDeafened" };
 const TINT_HEIGHT = 64;
 
 const tint = ({ width, height }: { width: number; height: number }): Drawing[] => [
-  { box: true, x: 0, y: height - TINT_HEIGHT, width, height: TINT_HEIGHT, radius: 24, color: "warning", alpha: CALL_TINT },
+  { box: true, x: 0, y: height - TINT_HEIGHT, width, height: TINT_HEIGHT, radius: 24, color: "callTint", alpha: CALL_TINT },
 ];
 
 export function Composer(props: ComposerProps) {
