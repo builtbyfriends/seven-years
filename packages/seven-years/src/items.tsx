@@ -1,5 +1,5 @@
 // Things with a name and a line about them, such as files, and the small lists at the side of a page.
-import { type Ink, type Node, Press, Stack, Surface, Text } from "doomed";
+import { type Drawing, type Ink, type Node, Press, Stack, Surface, Text } from "doomed";
 import type { SevenYearsIcon } from "./icons";
 import { Mark, Strut } from "./marks";
 
@@ -62,6 +62,57 @@ export const SideRow = ({ sign, end, children }: { key?: string | number; sign: 
     {end}
   </Stack>
 );
+
+/** What is known about someone or something: a name at the start and its value at the end. */
+export const Fact = ({ name, children }: { key?: string | number; name: string; children: string }) => (
+  <Stack direction="row" gap="sm" minHeight={24}>
+    <Stack width="fill">
+      <Text size="xs" color="muted">
+        {name}
+      </Text>
+    </Stack>
+    <Text size="xs">{children}</Text>
+  </Stack>
+);
+
+export interface PictureCardProps {
+  key?: string | number;
+  label: string;
+  /** Below the picture. */
+  caption?: string;
+  selected?: boolean;
+  /** The picture itself. */
+  children?: Node;
+  onPress?: () => void;
+}
+
+/** A picture in a message. */
+export function PictureCard({ label, caption, selected, children, onPress }: PictureCardProps) {
+  const card = (
+    <Stack gap={6}>
+      {children}
+      {caption && (
+        <Text size="xs" weight="medium">
+          {caption}
+        </Text>
+      )}
+    </Stack>
+  );
+  return (
+    <Surface palette="raised" color="surfaceHigh" radius="md" padding={6} label={label} backdrop={selected ? ring : undefined}>
+      {onPress ? (
+        <Press label={label} variant="ghost" flush a11y={{ role: "radio", checked: selected === true }} onPress={onPress}>
+          {card}
+        </Press>
+      ) : (
+        card
+      )}
+    </Surface>
+  );
+}
+
+/** The one that is picked has a line of ink. */
+const ring = ({ width, height }: { width: number; height: number }): Drawing[] => [{ box: true, x: 0, y: 0, width, height, radius: 8, color: "surfaceHigh", border: "text", borderWidth: 1 }];
 
 export interface PictureTileProps {
   key?: string | number;

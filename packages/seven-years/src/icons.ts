@@ -1,10 +1,8 @@
-// The line icons of Seven Years, from the design canvas: a 24 by 24 grid with one weight.
+// The line icons of Seven Years, from the design canvas: a grid of 16, one weight and round ends.
 import { registerIcon } from "doomed";
 import { circle, linesOf, rect } from "./path";
 
-const STROKE = 1.6;
-/** Doomed's icons have a grid of 16. */
-const SCALE = 16 / 24;
+const STROKE = 1.25;
 
 /** `line` is drawn with the stroke, and `solid` is filled. */
 interface Paths {
@@ -14,49 +12,75 @@ interface Paths {
 
 /** The queued ring is 8 dashes. */
 const dashes = Array.from({ length: 8 }, (_, index) => {
-  const [from, to] = [index, index + 0.52].map((at) => (at * Math.PI) / 4) as [number, number];
-  const point = (angle: number) => `${(12 + 8 * Math.cos(angle)).toFixed(3)} ${(12 + 8 * Math.sin(angle)).toFixed(3)}`;
-  return `M${point(from)}A8 8 0 0 1 ${point(to)}`;
+  const [from, to] = [index, index + 0.43].map((at) => (at * Math.PI) / 4) as [number, number];
+  const point = (angle: number) => `${(8 + 5.375 * Math.cos(angle)).toFixed(3)} ${(8 + 5.375 * Math.sin(angle)).toFixed(3)}`;
+  return `M${point(from)}A5.375 5.375 0 0 1 ${point(to)}`;
 }).join("");
 
 const PATHS = {
-  add: { line: "M12 5v14M5 12h14" },
-  back: { line: "M19 12H5M11 6l-6 6 6 6" },
-  board: { line: `${rect(3, 4, 18, 16, 2)}M9 4v16M15 4v16` },
-  bot: { line: `${rect(4, 8, 16, 12, 2)}M12 4v4M9 13v2M15 13v2` },
-  channel: { line: "M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" },
-  check: { line: "m5 12.5 4.5 4.5L19 7.5" },
-  "chevron-down": { line: "m6 9 6 6 6-6" },
-  "chevron-left": { line: "m15 6-6 6 6 6" },
-  "chevron-right": { line: "m9 6 6 6-6 6" },
-  clock: { line: `${circle(12, 12, 9)}M12 7v5l3 2` },
-  close: { line: "M6 6l12 12M18 6 6 18" },
-  "hang-up": { line: "M3 14.5c0-1 .3-2 1-2.7C6 9.8 8.9 8.8 12 8.8s6 1 8 3c.7.7 1 1.7 1 2.7 0 .8-.7 1.5-1.5 1.4l-3-.5c-.7-.1-1.2-.7-1.2-1.4v-1.6a11 11 0 0 0-6.6 0V14c0 .7-.5 1.3-1.2 1.4l-3 .5C3.7 16 3 15.3 3 14.5z" },
-  file: { line: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9ZM14 3v6h6" },
-  filter: { line: "M4 6h16M7 12h10M10 18h4" },
-  headphones: { line: `M4 15v-3a8 8 0 0 1 16 0v3${rect(3, 14, 4, 6, 1.5)}${rect(17, 14, 4, 6, 1.5)}` },
-  "headphones-off": { line: `M4 15v-3a8 8 0 0 1 16 0v3${rect(3, 14, 4, 6, 1.5)}${rect(17, 14, 4, 6, 1.5)}M4 4l16 16` },
-  inbox: { line: "M22 12h-6l-2 3h-4l-2-3H2M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6Z" },
-  link: { line: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" },
-  list: { line: "M8 6h12M8 12h12M8 18h12", solid: circle(4, 6, 0.9) + circle(4, 12, 0.9) + circle(4, 18, 0.9) },
-  message: { line: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A1.5 1.5 0 0 1 4 15.5z" },
-  mic: { line: `${rect(9, 3, 6, 11, 3)}M5 11a7 7 0 0 0 14 0M12 18v3` },
-  "mic-off": { line: "M15 9.5V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5 2.2M5 11a7 7 0 0 0 11.5 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 4l16 16" },
-  more: { line: "", solid: circle(5, 12, 1.4) + circle(12, 12, 1.4) + circle(19, 12, 1.4) },
-  "new-chat": { line: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" },
-  "pull-request": { line: `${circle(6, 6, 2)}${circle(6, 18, 2)}${circle(18, 18, 2)}M6 8v8M18 16V9a3 3 0 0 0-3-3h-3` },
-  search: { line: `${circle(11, 11, 7)}M20 20l-3.5-3.5` },
-  send: { line: "M12 19V5M5 12l7-7 7 7" },
-  settings: { line: `${circle(12, 12, 3)}M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4` },
-  sidebar: { line: `${rect(3, 4, 18, 16, 2)}M9 4v16` },
-  "side-panel": { line: `${rect(3, 4, 18, 16, 2)}M15 4v16` },
-  stop: { line: "", solid: rect(7, 7, 10, 10, 2) },
-  voice: { line: "M11 5 6 9H3v6h3l5 4ZM15.5 8.5a5 5 0 0 1 0 7" },
-  "status-needs": { line: circle(12, 12, 8), solid: circle(12, 12, 3) },
-  "status-working": { line: circle(12, 12, 8), solid: "M12 8a4 4 0 0 1 0 8z" },
+  add: { line: "M8 2.75v10.5M2.75 8h10.5" },
+  "arrow-down": { line: "M8 2.5v10.9M3.6 9.1 8 13.5l4.4-4.4" },
+  back: { line: "M13.4 8H2.6M6.9 3.6 2.5 8l4.4 4.4" },
+  bell: { line: `M8 1.625a4.5 4.5 0 0 0-4.5 4.5v1.7c0 .5-.15.95-.45 1.35l-.75 1.05c-.5.7 0 1.65.85 1.65h9.7c.85 0 1.35-.95.85-1.65l-.75-1.05a2.3 2.3 0 0 1-.45-1.35v-1.7A4.5 4.5 0 0 0 8 1.625ZM6.5 14.375h3` },
+  board: { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}M5.9 2.75v10.5M10.1 2.75v10.5` },
+  bolt: { line: "M9 1.7 3 8.9c-.3.4 0 .9.45.9H7.3l-.6 4.5 6.1-7.2c.3-.4 0-.9-.45-.9H8.5Z" },
+  bot: { line: `${rect(1.625, 4.625, 12.75, 8.75, 2.875)}M8 4.5V2M5.75 8.25v1.5M10.25 8.25v1.5` },
+  camera: { line: `${rect(1.625, 3.625, 8.75, 8.75, 2.5)}M10.4 7.1l2.7-1.75a.8.8 0 0 1 1.25.67v3.96a.8.8 0 0 1-1.25.67L10.4 8.9` },
+  channel: { line: "M2.6 5.75h11.3M2.1 10.25h11.3M6.6 2.25 5.1 13.75M10.9 2.25 9.4 13.75" },
+  check: { line: "M3 8.6 6.4 12 13 4.4" },
+  "chevron-down": { line: "M4 6.1l4 4 4-4" },
+  "chevron-left": { line: "M9.9 4 5.9 8l4 4" },
+  "chevron-right": { line: "M6.1 4l4 4-4 4" },
+  clock: { line: `${circle(8, 8, 6.375)}M8 4.4V8l2.4 1.5` },
+  close: { line: "M3.9 3.9l8.2 8.2M12.1 3.9l-8.2 8.2" },
+  code: { line: "M5.4 4.5 1.9 8l3.5 3.5M10.6 4.5 14.1 8l-3.5 3.5" },
+  computer: { line: `${rect(1.625, 2.125, 12.75, 8.75, 2.5)}M8 11v3.2M5.2 14.375h5.6` },
+  copy: { line: `${rect(5.625, 5.625, 8.75, 8.75, 2.5)}M3.2 10.2A1.9 1.9 0 0 1 1.625 8.3V4.125a2.5 2.5 0 0 1 2.5-2.5H8.3a1.9 1.9 0 0 1 1.9 1.575` },
+  edit: { line: "M10.6 2.6a1.6 1.6 0 0 1 2.26 0l.54.54a1.6 1.6 0 0 1 0 2.26L5.9 12.9c-.2.2-.46.34-.74.4l-2.6.56a.35.35 0 0 1-.42-.42l.56-2.6c.06-.28.2-.54.4-.74ZM9.1 4.1l2.8 2.8" },
+  file: { line: `M8.5 1.625H5.75A2.625 2.625 0 0 0 3.125 4.25v7.5a2.625 2.625 0 0 0 2.625 2.625h4.5a2.625 2.625 0 0 0 2.625-2.625V6c0-.45-.18-.88-.5-1.2L9.7 2.125a1.7 1.7 0 0 0-1.2-.5ZM8.625 1.75V4.5c0 .76.61 1.375 1.375 1.375h2.75` },
+  filter: { line: "M2 4.5h12M4.25 8h7.5M6.5 11.5h3" },
+  folder: { line: "M1.625 4.625a2.25 2.25 0 0 1 2.25-2.25h2.25c.5 0 .97.2 1.33.55l.9.9c.35.35.83.55 1.33.55h1.815a2.875 2.875 0 0 1 2.875 2.875v3.25a2.875 2.875 0 0 1-2.875 2.875h-7A2.875 2.875 0 0 1 1.625 10.5Z" },
+  forward: { line: "M2.6 8h10.8M9.1 3.6 13.5 8l-4.4 4.4" },
+  globe: { line: `${circle(8, 8, 6.375)}M1.75 8h12.5M8 1.7C4.9 5.3 4.9 10.7 8 14.3M8 1.7c3.1 3.6 3.1 9 0 12.6` },
+  "hang-up": { line: "M1.7 7.7c3.6-3.3 9-3.3 12.6 0 .5.5.5 1.2.1 1.7l-.9 1.1c-.4.5-1 .5-1.5.2l-1.6-1a1.2 1.2 0 0 1-.6-1.2l.1-.8a7.6 7.6 0 0 0-3.8 0l.1.8a1.2 1.2 0 0 1-.6 1.2l-1.6 1c-.5.3-1.1.3-1.5-.2l-.9-1.1c-.4-.5-.4-1.2.1-1.7Z" },
+  headphones: { line: `M2.25 10.5V8a5.75 5.75 0 0 1 11.5 0v2.5${rect(2.25, 8.875, 2.75, 4.75, 1.375)}${rect(11, 8.875, 2.75, 4.75, 1.375)}` },
+  "headphones-off": { line: `M2.25 10.5V8c0-1.15.34-2.22.92-3.12M5.6 2.77A5.75 5.75 0 0 1 13.75 8v3.4M2.25 2.25l11.5 11.5M11 8.9${rect(2.25, 8.875, 2.75, 4.75, 1.375)}` },
+  help: { line: `${circle(8, 8, 6.375)}M6.15 6.3A1.85 1.85 0 1 1 8.9 7.9c-.55.3-.9.65-.9 1.2`, solid: circle(8, 11.3, 0.9) },
+  image: { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}${circle(5.4, 6.1, 1.2)}M2 11.6l2.5-2.3a1.6 1.6 0 0 1 2.1 0l1.2 1.05 2.1-2.1a1.6 1.6 0 0 1 2.25 0l2.15 2.15` },
+  inbox: { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}M1.625 8.625L3.8 8.625Q4.6 8.625 5.08 9.265L5.62 9.985Q6.1 10.625 6.9 10.625L9.1 10.625Q9.9 10.625 10.38 9.985L10.92 9.265Q11.4 8.625 12.2 8.625L14.375 8.625` },
+  link: { line: "M6.6 9.4a2.9 2.9 0 0 0 4.1 0l2.2-2.2a2.9 2.9 0 0 0-4.1-4.1l-.9.9M9.4 6.6a2.9 2.9 0 0 0-4.1 0L3.1 8.8a2.9 2.9 0 0 0 4.1 4.1l.9-.9" },
+  list: { line: "M5.75 4h8M5.75 8h8M5.75 12h8", solid: `${circle(2.5, 4, 0.95)}${circle(2.5, 8, 0.95)}${circle(2.5, 12, 0.95)}` },
+  message: { line: "M5.375 2.125h5.25a3.75 3.75 0 0 1 3.75 3.75v2.5a3.75 3.75 0 0 1-3.75 3.75H8.6L5.55 14.2c-.42.28-.98-.02-.98-.52v-1.65A3.75 3.75 0 0 1 1.625 8.375v-2.5a3.75 3.75 0 0 1 3.75-3.75Z" },
+  mic: { line: `${rect(5.625, 1.625, 4.75, 7.75, 2.375)}M3 7.5a5 5 0 0 0 10 0M8 12.5v1.875` },
+  "mic-off": { line: "M10.375 7.4V4a2.375 2.375 0 0 0-4.5-1.05M3 7.5a5 5 0 0 0 6.6 4.73M13 7.5c0 .75-.15 1.45-.45 2.1M8 12.5v1.875M2.25 2.25l11.5 11.5" },
+  moon: { line: "M13.9 9.6A6.2 6.2 0 1 1 6.4 2.1a5 5 0 0 0 7.5 7.5Z" },
+  more: { line: "", solid: `${circle(3, 8, 1.15)}${circle(8, 8, 1.15)}${circle(13, 8, 1.15)}` },
+  "new-chat": { line: "M7.2 2.625H5.5A2.875 2.875 0 0 0 2.625 5.5v5A2.875 2.875 0 0 0 5.5 13.375h5a2.875 2.875 0 0 0 2.875-2.875V8.8M11.9 2.1a1.4 1.4 0 0 1 2 2L9.2 8.8 6.6 9.4l.6-2.6Z" },
+  paperclip: { line: "M13.4 7.4 7.7 13.1a3.4 3.4 0 0 1-4.8-4.8L8.7 2.5a2.33 2.33 0 0 1 3.3 3.3L6.3 11.5a1.24 1.24 0 0 1-1.75-1.75L9.7 4.6" },
+  person: { line: `${circle(8, 4.5, 2.875)}M2.2 14.2c.5-2.6 2.8-4.2 5.8-4.2s5.3 1.6 5.8 4.2` },
+  "person-add": { line: `${circle(6.1, 4.75, 2.6)}M1.625 13.9c.35-2.4 2.1-3.9 4.475-3.9s4.125 1.5 4.475 3.9M12.4 4.4v4M10.4 6.4h4` },
+  phone: { line: `${rect(3.875, 1.625, 8.25, 12.75, 2.5)}M7 11.75h2` },
+  "pull-request": { line: `${circle(3.5, 3.5, 1.875)}${circle(3.5, 12.5, 1.875)}${circle(12.5, 12.5, 1.875)}M3.5 5.375v5.25M12.5 10.625V6a2.5 2.5 0 0 0-2.5-2.5H8M9.7 1.7 7.9 3.5l1.8 1.8` },
+  react: { line: `${circle(8, 8, 6.375)}M5.3 9.4c.6.95 1.55 1.5 2.7 1.5s2.1-.55 2.7-1.5`, solid: `${circle(5.9, 6.3, 0.9)}${circle(10.1, 6.3, 0.9)}` },
+  reload: { line: "M13.375 8A5.375 5.375 0 1 1 11.8 4.2l1.55 1.55M13.5 2.3v3.6H9.9" },
+  reply: { line: "M5.6 3.2 2.4 6.4l3.2 3.2M2.6 6.4h7.15a3.9 3.9 0 0 1 3.9 3.9v2.5" },
+  "screen-share": { line: `${rect(1.625, 2.125, 12.75, 8.75, 2.5)}M8 8.7V4.7M6.2 6.3 8 4.5l1.8 1.8M5.2 14.375h5.6` },
+  search: { line: `${circle(7, 7, 5.375)}M10.9 10.9 14.2 14.2` },
+  send: { line: "M8 13.5V2.6M3.6 6.9 8 2.5l4.4 4.4" },
+  settings: { line: `M6.844 3.187L7.058 1.695A6.375 6.375 0 0 1 8.942 1.695L9.156 3.187A4.95 4.95 0 0 1 10.586 3.779L11.792 2.875A6.375 6.375 0 0 1 13.125 4.208L12.221 5.414A4.95 4.95 0 0 1 12.813 6.844L14.305 7.058A6.375 6.375 0 0 1 14.305 8.942L12.813 9.156A4.95 4.95 0 0 1 12.221 10.586L13.125 11.792A6.375 6.375 0 0 1 11.792 13.125L10.586 12.221A4.95 4.95 0 0 1 9.156 12.813L8.942 14.305A6.375 6.375 0 0 1 7.058 14.305L6.844 12.813A4.95 4.95 0 0 1 5.414 12.221L4.208 13.125A6.375 6.375 0 0 1 2.875 11.792L3.779 10.586A4.95 4.95 0 0 1 3.187 9.156L1.695 8.942A6.375 6.375 0 0 1 1.695 7.058L3.187 6.844A4.95 4.95 0 0 1 3.779 5.414L2.875 4.208A6.375 6.375 0 0 1 4.208 2.875L5.414 3.779A4.95 4.95 0 0 1 6.844 3.187Z${circle(8, 8, 2.125)}` },
+  "side-panel": { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}M10 2.75v10.5` },
+  sidebar: { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}M6 2.75v10.5` },
+  "sign-out": { line: "M9 2.625h1.875a2.5 2.5 0 0 1 2.5 2.5v5.75a2.5 2.5 0 0 1-2.5 2.5H9M5.2 5 2.2 8l3 3M2.4 8h7.1" },
+  star: { line: "M7.436 2.671Q8.0 1.5 8.564 2.671L9.83 5.299Q10.028 5.709 10.479 5.77L13.369 6.162Q14.657 6.337 13.718 7.235L11.61 9.252Q11.281 9.566 11.362 10.014L11.883 12.884Q12.114 14.163 10.97 13.547L8.401 12.166Q8.0 11.95 7.599 12.166L5.03 13.547Q3.886 14.163 4.117 12.884L4.638 10.014Q4.719 9.566 4.39 9.252L2.282 7.235Q1.343 6.337 2.631 6.162L5.521 5.77Q5.972 5.709 6.17 5.299Z" },
+  stop: { line: "", solid: rect(3, 3, 10, 10, 2.75) },
+  transcript: { line: `${rect(1.625, 2.625, 12.75, 10.75, 2.875)}M4.6 6.5h3M9.9 6.5h1.5M4.6 9.5h1.5M8.4 9.5h3` },
+  trash: { line: "M2.25 4h11.5M5.75 4V3a1.375 1.375 0 0 1 1.375-1.375h1.75A1.375 1.375 0 0 1 10.25 3v1M3.5 4l.6 8a2.5 2.5 0 0 0 2.5 2.375h2.8a2.5 2.5 0 0 0 2.5-2.375l.6-8M6.6 7v4M9.4 7v4" },
+  voice: { line: "M8 3.4v9.2c0 .55-.64.85-1.06.5L4.5 11H3.1a1.475 1.475 0 0 1-1.475-1.475v-3.05A1.475 1.475 0 0 1 3.1 5h1.4l2.44-2.1C7.36 2.55 8 2.85 8 3.4ZM10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.5a6.3 6.3 0 0 1 0 9" },
+  "status-done": { line: `${circle(8, 8, 5.375)}M5.7 8.2 7.3 9.8 10.3 6.3` },
+  "status-failed": { line: `${circle(8, 8, 5.375)}M6.3 6.3l3.4 3.4M9.7 6.3 6.3 9.7` },
+  "status-needs": { line: circle(8, 8, 5.375), solid: circle(8, 8, 2) },
   "status-queued": { line: dashes },
-  "status-done": { line: `${circle(12, 12, 8)}M8.5 12l2.5 2.5 4.5-5` },
-  "status-failed": { line: `${circle(12, 12, 8)}M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6` },
+  "status-working": { line: circle(8, 8, 5.375), solid: "M8 5.375a2.625 2.625 0 0 1 0 5.25Z" },
 } satisfies Record<string, Paths>;
 
 export type SevenYearsIcon = keyof typeof PATHS;
@@ -65,10 +89,9 @@ export const iconNames = Object.keys(PATHS) as SevenYearsIcon[];
 /** The name in Doomed, which has icons of its own with some of the same names. */
 export const icon = (name: SevenYearsIcon): string => `sy-${name}`;
 
-const scaled = (path: string) => linesOf(path).map((line) => line.map((value) => value * SCALE));
 for (const [name, { line, solid = "" }] of Object.entries(PATHS) as [SevenYearsIcon, Paths][]) {
   registerIcon(icon(name), [
-    ...scaled(line).map((points) => ({ kind: "line" as const, points, stroke: STROKE * SCALE })),
-    ...scaled(solid).map((points) => ({ kind: "line" as const, points, stroke: 0.2, fill: true })),
+    ...linesOf(line).map((points) => ({ kind: "line" as const, points, stroke: STROKE })),
+    ...linesOf(solid).map((points) => ({ kind: "line" as const, points, stroke: 0.2, fill: true })),
   ]);
 }

@@ -92,6 +92,149 @@ interface Happened {
   what: string;
 }
 
+/** The person who uses the app. */
+export const ME = { name: "Nora", hue: "me" } as const;
+
+export const DIRECT = [
+  {
+    name: "Maya",
+    hue: "cyan",
+    about: "Designer · Away, in Standup",
+    facts: [
+      ["Role", "Admin"],
+      ["Local time", "2:16 PM"],
+      ["Email", "maya@acme.studio"],
+      ["Joined", "March 2026"],
+    ],
+    projects: [
+      { title: "Launch Pad", detail: "8 threads" },
+      { title: "Site refresh", detail: "3 threads" },
+    ],
+    threads: ["LP-15", "LP-16"],
+    talk: [
+      { from: "Maya", time: "2:10 PM", text: "I put three empty states for the board in #design. Can you pick one today so Juno can finish the reminder?" },
+      { from: "Nora", time: "2:12 PM", text: "Yes, right after Standup." },
+      { from: "Maya", time: "2:14 PM", text: "Thanks. I gave LP-15 to Juno." },
+    ],
+  },
+  {
+    name: "Sam",
+    hue: "red",
+    about: "Engineer · Online, in Standup",
+    facts: [
+      ["Role", "Member"],
+      ["Local time", "3:16 PM"],
+      ["Email", "sam@acme.studio"],
+      ["Joined", "June 2026"],
+    ],
+    projects: [{ title: "Launch Pad", detail: "8 threads" }],
+    threads: ["LP-12"],
+    talk: [
+      { from: "Sam", time: "11:20 AM", text: "Reload keeps the thread open on my phone too." },
+      { from: "Nora", time: "11:31 AM", text: "Good. Can you try it signed out?" },
+    ],
+  },
+] as const;
+export type Person = (typeof DIRECT)[number];
+
+export const CHANNELS = ["general", "design"] as const;
+export const GENERAL = [
+  { from: "Maya", hue: "cyan", time: "9:02 AM", text: "Streaks go out Friday. The plan is in the library of Launch Pad." },
+  { from: "Sam", hue: "red", time: "9:05 AM", text: "I’m on support until noon, then I look at the email links." },
+  { from: "Maya", hue: "cyan", time: "11:04 AM", text: "Main is failing since 11:02. It’s the API cards, and Sam is on it." },
+] as const;
+
+interface InboxItem {
+  id: string;
+  title: string;
+  detail: string;
+  icon?: SevenYearsIcon;
+  person?: string;
+  day: "Today" | "Earlier";
+  /** The place that it is about. A reply goes there too. */
+  place: string;
+  open: string;
+  from: { name: string; hue: Hue; when: string; isBot?: boolean };
+  heading: string;
+  text: string;
+}
+
+/** What waits, and what is good to know, the newest first. */
+export const INBOX: readonly InboxItem[] = [
+  {
+    id: "deep-link",
+    title: "Merge the deep link fix",
+    detail: "Scout in Launch Pad",
+    icon: "status-needs",
+    day: "Today",
+    place: "LP-14",
+    open: "Open the thread",
+    from: { ...BOTS.scout, when: "Worked 1h 27m", isBot: true },
+    heading: "LP-14 Merge the deep link fix into main",
+    text: "Links in the streak email open the right thread again. Every check passed. Approve when you’re ready.",
+  },
+  {
+    id: "empty-state",
+    title: "Pick an empty state",
+    detail: "Pixel in Launch Pad",
+    icon: "status-needs",
+    day: "Today",
+    place: "LP-9",
+    open: "Open the thread",
+    from: { ...BOTS.pixel, when: "Worked 2m 10s", isBot: true },
+    heading: "LP-9 Pick an empty state for the board",
+    text: "Which empty state should the board use? I’d go with B.",
+  },
+  {
+    id: "mention",
+    title: "Maya mentioned you",
+    detail: "#design in Acme Studio",
+    person: "Maya",
+    day: "Today",
+    place: "design",
+    open: "Open #design",
+    from: { name: "Maya", hue: "cyan", when: "2h ago" },
+    heading: "Maya mentioned you in #design",
+    text: "Nora, can you pick one of these today?",
+  },
+  {
+    id: "reply",
+    title: "Sam replied in a thread",
+    detail: "LP-12 in Launch Pad",
+    person: "Sam",
+    day: "Today",
+    place: "LP-12",
+    open: "Open the thread",
+    from: { name: "Sam", hue: "red", when: "1h ago" },
+    heading: "LP-12 Keep threads open after reload",
+    text: "Works on my phone too. Reload keeps the thread.",
+  },
+  {
+    id: "landed",
+    title: "Streak counter is on main",
+    detail: "PR Steward in Launch Pad",
+    icon: "pull-request",
+    day: "Today",
+    place: "LP-3",
+    open: "Open the thread",
+    from: { ...BOTS.steward, when: "2h ago", isBot: true },
+    heading: "LP-3 Streak counter on the habit row",
+    text: "The streak counter is on main. Every check passed and nothing else is waiting on it.",
+  },
+  {
+    id: "summary",
+    title: "Weekly summary",
+    detail: "Ledger in Launch Pad",
+    icon: "board",
+    day: "Earlier",
+    place: "Threads",
+    open: "Open the threads",
+    from: { ...BOTS.ledger, when: "Monday", isBot: true },
+    heading: "Weekly summary",
+    text: "Launch Pad finished 3 threads this week. 2 are waiting on you.",
+  },
+];
+
 /** The thread that has a pull request to approve. */
 export const DEEP_LINK = {
   id: "LP-14",

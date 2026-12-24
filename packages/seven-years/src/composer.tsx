@@ -1,5 +1,5 @@
 // Where the person writes, with the call that goes on in a drawer around it.
-import { type Drawing, Input, Press, Scroll, Stack, Surface, Text } from "doomed";
+import { type Drawing, Input, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
 import { IconButton } from "./button";
 import { CALL_TINT, type Hue } from "./design";
 import { Avatars } from "./face";
@@ -14,6 +14,8 @@ export interface ComposerProps {
   onAdd: () => void;
   /** Send becomes Stop while a bot replies. */
   onStop?: () => void;
+  /** What goes on in this place, such as a bot that works, on the paper above the field. */
+  note?: Node;
   /** The call that the person is in. */
   call?: CallProps;
 }
@@ -60,18 +62,29 @@ const tint = ({ width, height }: { width: number; height: number }): Drawing[] =
   { box: true, x: 0, y: height - TINT_HEIGHT, width, height: TINT_HEIGHT, radius: 24, color: "callTint", alpha: CALL_TINT },
 ];
 
-export function Composer(props: ComposerProps) {
-  const { call } = props;
-  if (!call) return <Field {...props} />;
-  const content = [
+/** It is a little wider than the messages, and stays in the middle below them. */
+export const Composer = (props: ComposerProps) => (
+  <Stack align="center">
+    <Stack width="fill" maxWidth={640} gap="none">
+      <InPlace {...props} />
+    </Stack>
+  </Stack>
+);
+
+function InPlace(props: ComposerProps) {
+  const { call, note } = props;
+  if (!call && !note) return <Field {...props} />;
+  const paper = (
     <Surface key="paper" glass palette="raised" color="surfaceHigh" border="none" radius="lg" padding="none">
       <Stack gap="none">
-        {call.isTranscriptOpen && <Transcript {...call} />}
+        {note && <Note>{note}</Note>}
+        {call?.isTranscriptOpen && <Transcript {...call} />}
         <Field {...props} />
       </Stack>
-    </Surface>,
-    <CallRow key="call" {...call} />,
-  ];
+    </Surface>
+  );
+  if (!call) return paper;
+  const content = [paper, <CallRow key="call" {...call} />];
   return (
     <Stack gap="none" align="center" onHoverChange={call.onHover}>
       {call.isPillShown && !call.isTranscriptOpen ? <TranscriptPill onPress={call.onToggleTranscript} /> : <Strut height={34} />}
@@ -83,6 +96,14 @@ export function Composer(props: ComposerProps) {
     </Stack>
   );
 }
+
+const Note = ({ children }: { children?: Node }) => (
+  <Stack direction="row" gap="sm" minHeight={40}>
+    <Strut width={8} />
+    {children}
+    <Strut width={8} />
+  </Stack>
+);
 
 const TranscriptPill = ({ onPress }: { onPress: () => void }) => (
   <Stack gap="none">

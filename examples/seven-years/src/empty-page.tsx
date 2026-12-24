@@ -1,9 +1,9 @@
 import { Pane } from "@doomed/seven-years";
-import { Stack, Text } from "doomed";
+import { type Node, Stack, Text } from "doomed";
 
 /** A place in the sidebar that has no page yet. It says so, instead of a press that does nothing. */
-export const EmptyPage = ({ title }: { title: string }) => (
-  <Pane label={title} isFilled>
+export const EmptyPage = ({ title, start }: { key?: string; title: string; start?: Node }) => (
+  <Pane label={title} start={start} isFilled>
     <Stack height="fill" justify="center" align="center" gap="xs">
       <Text size="lg" weight="medium" role="heading">
         {title}

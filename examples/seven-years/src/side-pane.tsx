@@ -11,10 +11,11 @@ export interface SidePaneProps extends ThreadGroupsProps {
   onTab: (tab: "Threads" | "Library") => void;
   onView: (view: View) => void;
   onFoldLibrary: (group: string) => void;
+  onHide: () => void;
   onOther: () => void;
 }
 
-export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onOther, ...groups }: SidePaneProps) {
+export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, onOther, ...groups }: SidePaneProps) {
   const group = (title: string) => ({ title, open: !folded.includes(title), onToggle: () => onFoldLibrary(title) });
   return (
     <Pane
@@ -24,7 +25,7 @@ export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onOther, .
         <Tabs key="tabs" label="Project panel" value={tab} tabs={[PROJECT_TABS[1], PROJECT_TABS[2]]} onChange={onTab} />,
         <IconButton key="add" label="Add a tab" icon="add" onPress={onOther} />,
         <Gap key="gap" />,
-        <IconButton key="hide" label="Hide panel" icon="side-panel" onPress={onOther} />,
+        <IconButton key="hide" label="Hide panel" icon="side-panel" onPress={onHide} />,
       ]}
     >
       <Title title="Launch Pad" hue="blue">

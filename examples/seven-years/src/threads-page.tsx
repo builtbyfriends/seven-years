@@ -1,4 +1,5 @@
 import { Board, BoardColumn, Gap, HiddenColumn, HiddenColumns, IconButton, Pane, type Status, Tabs, type Thread, ThreadCard, ThreadGroup, ThreadList, Title, ViewSwitch } from "@doomed/seven-years";
+import type { Node } from "doomed";
 import { flatThreads, GROUPS } from "./project-data";
 
 export type View = "list" | "board";
@@ -41,6 +42,8 @@ export const VIEWS = [
 ] as const;
 
 export interface ThreadsPageProps extends ThreadGroupsProps {
+  /** Brings the sidebar back. */
+  start?: Node;
   view: View;
   isDoneShown: boolean;
   onView: (view: View) => void;
@@ -49,12 +52,13 @@ export interface ThreadsPageProps extends ThreadGroupsProps {
   onOther: () => void;
 }
 
-export function ThreadsPage({ view, isDoneShown, onView, onShowDone, onGo, onOther, ...groups }: ThreadsPageProps) {
+export function ThreadsPage({ start, view, isDoneShown, onView, onShowDone, onGo, onOther, ...groups }: ThreadsPageProps) {
   const cards = flatThreads(groups.threads);
   const inState = (status: Status) => cards.filter(({ thread }) => thread.status === status);
   return (
     <Pane
       label="Threads"
+      start={start}
       isFilled={view === "board"}
       bar={[<Tabs key="tabs" label="Launch Pad" value="Threads" tabs={PROJECT_TABS} onChange={onGo} />, <IconButton key="add" label="Add a tab" icon="add" onPress={onOther} />, <Gap key="gap" />]}
     >

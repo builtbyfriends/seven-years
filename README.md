@@ -5,7 +5,7 @@ The Seven Years design system in code, built with [Doomed](https://github.com/bu
 | | |
 | :--- | :--- |
 | [`packages/seven-years`](packages/seven-years/) | The design (colors, type, spacing, glass) and the components |
-| [`examples/seven-years`](examples/seven-years/) | An app made of them: the project chat, its threads as a list and a board, one thread, and the library |
+| [`examples/seven-years`](examples/seven-years/) | An app made of them: the project chat, its threads as a list and a board, one thread, the library, channels, direct messages, the inbox and the settings |
 
 ## Start
 
@@ -22,4 +22,4 @@ bun run test
 
 ## Licenses
 
-Inter and JetBrains Mono are under the SIL Open Font License, which is beside them in `packages/seven-years/fonts`. The `inbox` and `new-chat` icons follow [Feather](https://github.com/feathericons/feather) (MIT, © 2013-2023 Cole Bemis).
+Inter and JetBrains Mono are under the SIL Open Font License, which is beside them in `packages/seven-years/fonts`. The icons are our own.

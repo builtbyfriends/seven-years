@@ -1,8 +1,13 @@
-import { BotMessage, Button, Buttons, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, Gap, IconButton, Pane, Paragraph, Question, Since, Strut, Tabs, YourMessage } from "@doomed/seven-years";
-import { Stack } from "doomed";
+import { BotMessage, Button, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, Gap, IconButton, Pane, Paragraph, Since, Strut, Tabs, YourMessage } from "@doomed/seven-years";
+import { type Node, Stack } from "doomed";
+import { EmptyStateQuestion } from "./empty-state";
 import { BOTS, CREW, EMPTY_STATES } from "./project-data";
 
 export interface ChatPaneProps {
+  /** Brings the sidebar back. */
+  start?: Node;
+  /** Brings the panel next to the chat back. */
+  end?: Node;
   composer: ComposerProps;
   isCrewOpen: boolean;
   isPicking: boolean;
@@ -23,11 +28,12 @@ export interface ChatPaneProps {
   onOther: () => void;
 }
 
-export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, isApproved, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onShow, onOther }: ChatPaneProps) {
+export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, answer, isApproved, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onShow, onOther }: ChatPaneProps) {
   const answered = EMPTY_STATES.find(({ id }) => id === answer);
   return (
     <Pane
       label="Coordinator"
+      start={start}
       stickToBottom={sent.length > 0}
       bar={[
         <Tabs key="tabs" label="Open tabs" value="chat" tabs={[{ value: "chat", label: "Coordinator", icon: "message" }]} onChange={onOther} />,
@@ -35,6 +41,7 @@ export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, isAp
         <Gap key="gap" />,
         <Button key="invite" label="Invite" variant="ghost" onPress={onOther} />,
         <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+        end,
       ]}
       dock={
         <Stack gap="none">
@@ -64,15 +71,7 @@ export function ChatPane({ composer, isCrewOpen, isPicking, picked, answer, isAp
               thread={{ id: "LP-9", title: "Pick an empty state for the board", status: answered ? "working" : "needs" }}
               action={!answered && <Button label="Pick" size="sm" onPress={onTogglePicking} />}
             >
-              {isPicking && !answered && (
-                <Stack gap="sm">
-                  <Question label="Which empty state should the board use?" answers={EMPTY_STATES} picked={picked} onPick={onPick} />
-                  <Buttons>
-                    <Button label={`Use ${picked}`} variant="solid" onPress={onAnswer} />
-                    <Button label="Decide later" variant="ghost" onPress={onTogglePicking} />
-                  </Buttons>
-                </Stack>
-              )}
+              {isPicking && !answered && <EmptyStateQuestion picked={picked} answer={answer} onPick={onPick} onAnswer={onAnswer} onLater={onTogglePicking} />}
             </CatchUpItem>
             <CatchUpItem bot={BOTS.steward} what="landed #208 Streak counter" action={<Button label="Show" size="sm" variant="ghost" onPress={onShow} />} />
           </CatchUp>

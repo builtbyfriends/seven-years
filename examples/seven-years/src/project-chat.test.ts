@@ -70,3 +70,58 @@ test("the call can be muted, deafened and left", (t) => {
   t.press("Leave call");
   t.seesNo("Standup", "In a call");
 });
+
+test("the inbox answers the bot's question, and what is done goes away", (t) => {
+  t.press("Inbox, Needs you");
+  t.sees("LP-14 Merge the deep link fix into main", "Messages");
+  t.press("Pick an empty state");
+  t.press("Use B");
+  t.sees("You picked B, Waving robots. Pixel builds it now.");
+  t.press("Mark done");
+  t.seesNo("Pick an empty state");
+  t.sees("Maya mentioned you in #design");
+});
+
+test("a reply in the inbox goes to the thread", (t) => {
+  t.press("Inbox, Needs you");
+  t.type("Reply to Scout in LP-14", "Does it work on a phone?");
+  t.press("Send");
+  t.press("Open the thread");
+  t.sees("Does it work on a phone?", "Messages");
+});
+
+test("each channel and each person has their own messages", (t) => {
+  t.press("general");
+  t.type("Message #general", "Thanks, Sam");
+  t.press("Send");
+  t.sees("Thanks, Sam", "Messages");
+  t.press("design");
+  t.seesNo("Thanks, Sam");
+  t.press("Direct messages");
+  t.sees("maya@acme.studio");
+  t.press("Sam");
+  t.seesNo("Thanks, Sam");
+  t.press("Hide profile");
+  t.seesNo("sam@acme.studio");
+});
+
+test("the settings change the theme and the accent", (t) => {
+  t.press("Settings");
+  t.press("Dark");
+  if (t.theme !== "dark") throw new Error(`The theme is ${t.theme}`);
+  t.press("Shuffle");
+  if (!t.palettes.me) throw new Error("The accent didn't change");
+  t.press("Account");
+  t.sees("This page isn’t built yet.");
+});
+
+test("the sidebar and the panel hide and come back", (t) => {
+  t.press("Hide sidebar");
+  t.seesNo("Acme Studio");
+  t.press("Show sidebar");
+  t.sees("Acme Studio");
+  t.press("Hide panel");
+  t.seesNo("LP-7 Import habits from a CSV");
+  t.press("Library");
+  t.sees("Habit streaks spec");
+});

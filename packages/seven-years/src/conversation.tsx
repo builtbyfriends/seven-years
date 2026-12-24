@@ -2,7 +2,7 @@
 import { Divider, type Node, Press, Stack, Surface, Text } from "doomed";
 import { Tag } from "./chip";
 import type { Hue } from "./design";
-import { Bot } from "./face";
+import { Avatar, Bot } from "./face";
 import { Branches, Mark, type Status, StatusMark, statusLabel, Strut } from "./marks";
 
 /** The widest a line of text gets. */
@@ -48,6 +48,16 @@ export const BotLine = ({ name, hue, when }: { key?: string | number; name: stri
       {name}
     </Text>
     <Tag>BOT</Tag>
+    <Text color="muted">{when}</Text>
+  </Stack>
+);
+/** A person says it. In a channel everyone is on the same side, also the person who reads it. */
+export const PersonLine = ({ name, hue, when }: { key?: string | number; name: string; hue: Hue; when: string }) => (
+  <Stack direction="row" gap="sm" align="center">
+    <Avatar name={name} hue={hue} />
+    <Text size="lg" weight="medium">
+      {name}
+    </Text>
     <Text color="muted">{when}</Text>
   </Stack>
 );
@@ -207,7 +217,8 @@ export const CatchUpItem = ({ bot, what, thread, action, children }: CatchUpItem
 
 export interface QuestionProps {
   label: string;
-  answers: readonly { id: string; title: string; detail: string }[];
+  /** `picture` is a small sketch of what the answer means. */
+  answers: readonly { id: string; title: string; detail: string; picture?: Node }[];
   picked: string;
   onPick: (id: string) => void;
 }
@@ -215,7 +226,7 @@ export interface QuestionProps {
 /** A bot asks, and the person answers without leaving the chat. */
 export const Question = ({ label, answers, picked, onPick }: QuestionProps) => (
   <Stack gap="xs" label={label} roving="vertical">
-    {answers.map(({ id, title, detail }) => (
+    {answers.map(({ id, title, detail, picture }) => (
       <Press key={id} label={title} variant={id === picked ? "outline" : "ghost"} compact radius="md" selected={id === picked} a11y={{ role: "radio", checked: id === picked }} onPress={() => onPick(id)}>
         <Stack direction="row" gap="sm" align="center">
           <Strut height={36} />
@@ -227,6 +238,7 @@ export const Question = ({ label, answers, picked, onPick }: QuestionProps) => (
             </Text>
           </Stack>
           {id === picked && <Mark name="check" />}
+          {picture}
         </Stack>
       </Press>
     ))}

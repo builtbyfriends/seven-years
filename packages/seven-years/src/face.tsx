@@ -7,23 +7,27 @@ export interface AvatarProps {
   key?: string | number;
   name: string;
   hue: Hue;
-  size?: 24 | 32;
+  /** 64 is for a page about the person. */
+  size?: 24 | 32 | 64;
   /** A line in its hue, for when what is below it is also a tint. */
   hasLine?: boolean;
 }
 
 /** A person: the first letter in a round tint. */
-export const Avatar = ({ name, hue, size = 24, hasLine }: AvatarProps) => (
-  <Surface palette={hue} color="accent" border={hasLine ? "default" : "none"} radius="full" padding="none" label={name}>
-    <Stack gap="none" align="center">
-      <Strut width={size} height={(size - 18) / 2} />
-      <Text size="xs" weight="medium">
-        {name.slice(0, 1).toUpperCase()}
-      </Text>
-      <Strut width={size} height={size - 17 - (size - 18) / 2} />
-    </Stack>
-  </Surface>
-);
+export const Avatar = ({ name, hue, size = 24, hasLine }: AvatarProps) => {
+  const line = size === 64 ? 28 : 18;
+  return (
+    <Surface palette={hue} color="accent" border={hasLine ? "default" : "none"} radius="full" padding="none" label={name}>
+      <Stack gap="none" align="center">
+        <Strut width={size} height={(size - line) / 2} />
+        <Text size={size === 64 ? "xl" : "xs"} weight="medium">
+          {name.slice(0, 1).toUpperCase()}
+        </Text>
+        <Strut width={size} height={size - line + 1 - (size - line) / 2} />
+      </Stack>
+    </Surface>
+  );
+};
 
 export const Avatars = ({ people, ...look }: { people: readonly { name: string; hue: Hue }[] } & Pick<AvatarProps, "size" | "hasLine">) => (
   <Stack direction="row" gap="xs" align="center" label={people.map(({ name }) => name).join(", ")}>

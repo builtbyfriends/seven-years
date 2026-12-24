@@ -1,10 +1,10 @@
 // Turns the path of an SVG icon into points, because Doomed draws lines and not curves.
 
-const LENGTHS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, A: 7, Z: 0 };
+const LENGTHS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0 };
 /** Enough for an icon of 20 pixels at 2x. */
 const STEPS = 8;
 
-/** The lines of a path, each as x, y, x, y. Knows every command except Q and T. */
+/** The lines of a path, each as x, y, x, y. Knows every command except T. */
 export function linesOf(path: string): number[][] {
   const tokens = path.match(/[a-z]|-?(?:\d+\.?\d*|\.\d+)/gi) ?? [];
   const lines: number[][] = [];
@@ -37,6 +37,14 @@ export function linesOf(path: string): number[][] {
     } else if (kind === "A") {
       const [radiusX, , , large, sweep, toX, toY] = values as [number, number, number, number, number, number, number];
       for (const point of arc(x, y, radiusX, large === 1, sweep === 1, toX + dx, toY + dy)) go(...point);
+    } else if (kind === "Q") {
+      const [bendX, bendY, toX, toY] = values.map((value, index) => value + (index % 2 ? dy : dx)) as [number, number, number, number];
+      const [fromX, fromY] = [x, y];
+      for (let step = 1; step <= STEPS; step++) {
+        const t = step / STEPS;
+        const [a, b, c] = [(1 - t) ** 2, 2 * (1 - t) * t, t ** 2];
+        go(a * fromX + b * bendX + c * toX, a * fromY + b * bendY + c * toY);
+      }
     } else {
       const points = values.map((value, index) => value + (index % 2 ? dy : dx));
       const [ax, ay] = kind === "S" ? [2 * x - controlX, 2 * y - controlY] : (points.splice(0, 2) as [number, number]);

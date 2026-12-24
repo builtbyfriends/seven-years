@@ -1,5 +1,5 @@
 // The Seven Years tokens as a Doomed design. The values come from the design canvas, in OKLCH.
-import { type Color, type Design, oklch, oklchOver } from "doomed";
+import { type Color, type Colors, type Design, oklch, oklchOver } from "doomed";
 
 /** The hues that a project, a bot or a person can have. `me` is the accent that a person picked. */
 export const hues = ["blue", "purple", "cyan", "green", "yellow", "orange", "red", "me"] as const;
@@ -53,8 +53,14 @@ const vivid = {
 /** Any hue at one lightness and chroma, so that every accent is equally vivid. */
 const accentOf = (hue: number): Color => ({ light: oklch(0.62, 0.19, hue), dark: oklch(0.68, 0.19, hue) });
 
+/** The hue of the accent goes from 0 to 360, and every one of them is as vivid. */
+export const accentStrip = (hue: number): number => oklch(0.66, 0.17, hue);
+
 /** What is in a palette takes its color and its focus ring from it. */
 const colored = (accent: Color) => ({ accent, focusRing: accent });
+
+/** The palette `me` for another hue. With `ui.setPalette("me", accentPalette(hue))` it changes while the app runs. */
+export const accentPalette = (hue: number): Colors => colored(accentOf(hue));
 
 export interface SevenYearsOptions {
   /** The folder with the fonts of this package, from the folder of `doomed.config.ts`. Without it, text has the computer's font. */
@@ -95,7 +101,7 @@ export function sevenYears({ fonts, accentHue = 300 }: SevenYearsOptions = {}): 
       call: callOf(callTint([0.2, 0, 0], 0.09, [1, 0, 0], 0.03)),
       callMuted: callOf(callTint([0.8, 0.16, 90], 0.26, [0.83, 0.169, 90], 0.15), vivid.yellow),
       callDeafened: callOf(callTint([0.584, 0.235, 23.74], 0.2, [0.635, 0.242, 23.73], 0.2), vivid.red),
-      me: colored(accentOf(accentHue)),
+      me: accentPalette(accentHue),
     },
     // What floats is frosted, the sidebar shows the desktop, and the content is almost solid.
     glass: {

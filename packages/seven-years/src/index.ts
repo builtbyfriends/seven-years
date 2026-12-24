@@ -2,12 +2,13 @@ export { Board, BoardColumn, type BoardColumnProps, HiddenColumn, HiddenColumns,
 export { Button, type ButtonProps, Buttons, IconButton, type IconButtonProps } from "./button";
 export { BotChip, Chip, DiffChip, DiffStat, FactChip, PriorityChip, Tag } from "./chip";
 export { type CallProps, Composer, type ComposerProps } from "./composer";
-export { BotLine, BotMessage, CatchUp, CatchUpItem, type CatchUpItemProps, Conversation, Crew, type CrewMember, type CrewProps, Paragraph, Points, Question, type QuestionProps, Since, YourMessage } from "./conversation";
-export { type Hue, hues, sevenYears, type SevenYearsOptions } from "./design";
+export { BotLine, BotMessage, CatchUp, CatchUpItem, type CatchUpItemProps, Conversation, Crew, type CrewMember, type CrewProps, Paragraph, PersonLine, Points, Question, type QuestionProps, Since, YourMessage } from "./conversation";
+export { accentPalette, type Hue, hues, sevenYears, type SevenYearsOptions } from "./design";
 export { Avatar, type AvatarProps, Avatars, Bot, type BotProps, ProjectTile } from "./face";
 export { icon, iconNames, type SevenYearsIcon } from "./icons";
-export { Item, type ItemProps, PictureTile, type PictureTileProps, SideList, SideRow } from "./items";
+export { Fact, Item, type ItemProps, PictureCard, type PictureCardProps, PictureTile, type PictureTileProps, SideList, SideRow } from "./items";
 export { Branches, Mark, type MarkProps, type News, NewsDot, type Priority, priorityLabel, PriorityMark, Spinner, SPINNER_LOOP, type SpinnerProps, type Status, statusLabel, StatusMark, Strut } from "./marks";
 export { Bar, Crumbs, type CrumbsProps, Gap, Pane, type PaneProps, Tabs, type TabsProps, Title, type TitleProps, ViewSwitch } from "./pane";
-export { NavGroup, type NavGroupProps, NavRow, type NavRowProps, RailLine, RailPerson, RailTile, type RailTileProps, Sidebar, SidebarAlert, type SidebarProps, SidebarTitle } from "./sidebar";
+export { HueSlider, type HueSliderProps, Setting, SettingList } from "./settings";
+export { NavGroup, type NavGroupProps, NavRow, type NavRowProps, NewsRow, type NewsRowProps, RailLine, RailPerson, RailTile, type RailTileProps, Sidebar, SidebarAlert, type SidebarProps, SidebarTitle } from "./sidebar";
 export { type Thread, ThreadGroup, type ThreadGroupProps, ThreadList, type ThreadListProps, ThreadRow, type ThreadRowProps } from "./threads";

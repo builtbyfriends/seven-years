@@ -54,7 +54,7 @@ describe("icons", () => {
       [1, 1, 2, 2],
       [5, 5, 6, 5],
     ]);
-    expect(() => linesOf("M1 1q1 1 2 2")).toThrow('"q"');
+    expect(() => linesOf("M1 1t2 2")).toThrow('"t"');
   });
 
   test("arcs stay on their circle, and corners in their rectangle", () => {

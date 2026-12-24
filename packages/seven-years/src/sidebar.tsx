@@ -12,13 +12,15 @@ export interface SidebarProps {
   rail: Node;
   /** What stays at the bottom of the rail. */
   railEnd?: Node;
+  /** With rows of two lines it needs more room, 300. */
+  isWide?: boolean;
   /** Stays at the bottom of the list. */
   footer?: Node;
   children?: Node;
 }
 
-export const Sidebar = ({ bar, rail, railEnd, footer, children }: SidebarProps) => (
-  <Surface glass palette="sidebar" width="sidebar" height="fill" color="surfaceLow" padding="none" label="Sidebar">
+export const Sidebar = ({ bar, rail, railEnd, isWide, footer, children }: SidebarProps) => (
+  <Surface glass palette="sidebar" width="sidebar" maxWidth={isWide ? 300 : undefined} height="fill" color="surfaceLow" padding="none" label="Sidebar">
     <Stack gap="none" height="fill">
       <Bar>
         <Gap />
@@ -114,7 +116,8 @@ export const SidebarTitle = ({ title, children }: { title: string; children?: No
 export interface NavRowProps {
   key?: string | number;
   label: string;
-  icon: SevenYearsIcon;
+  /** A person has none, and shows the first letter of the name. */
+  icon?: SevenYearsIcon;
   /** The project's own color. It shows while the project is open. */
   hue?: Hue;
   selected?: boolean;
@@ -135,7 +138,7 @@ export function NavRow({ label, icon: name, hue, selected, holdsPlace, news, not
     <Press label={label} variant="ghost" compact selected={selected} color={isColored ? "accent" : undefined} onPress={onPress}>
       <Stack direction="row" gap="sm" align="center">
         {isNested && <Strut width={8} />}
-        <Mark name={name} color={isColored ? "accent" : ink} />
+        {name ? <Mark name={name} color={isColored ? "accent" : ink} /> : <Initial name={label} />}
         <Stack width="fill">
           <Text truncate weight={selected || news === "unread" ? "medium" : "regular"} color={isColored ? "accent" : ink}>
             {label}
@@ -157,6 +160,65 @@ export function NavRow({ label, icon: name, hue, selected, holdsPlace, news, not
     </Surface>
   );
 }
+
+/** A person in gray, as small as an icon. */
+const Initial = ({ name }: { name: string }) => (
+  <Canvas
+    plain
+    label=""
+    width={16}
+    height={16}
+    shapes={[
+      { circle: true, x: 8, y: 8, radius: 8, color: "text", alpha: 0.12 },
+      { x: 8, y: 1, text: name.slice(0, 1).toUpperCase(), size: "xs", bold: true, align: "center", color: "muted" },
+    ]}
+  />
+);
+
+export interface NewsRowProps {
+  key?: string | number;
+  title: string;
+  detail: string;
+  /** What it is, or else the person that it's from. */
+  icon?: SevenYearsIcon;
+  person?: string;
+  news?: News;
+  selected?: boolean;
+  onPress: () => void;
+}
+
+const NEWS_TILE = 30;
+
+/** One thing in the inbox. Its tile is as high as its two lines. */
+export const NewsRow = ({ title, detail, icon: name, person = "", news, selected, onPress }: NewsRowProps) => (
+  <Press label={title} variant="ghost" compact radius="md" selected={selected} onPress={onPress}>
+    <Stack direction="row" gap="sm" minHeight={38}>
+      <Canvas
+        plain
+        label=""
+        width={NEWS_TILE}
+        height={NEWS_TILE}
+        shapes={
+          name
+            ? [{ box: true, x: 0, y: 0, width: NEWS_TILE, height: NEWS_TILE, radius: 8, color: "text", alpha: 0.08 }, ...iconDrawing(icon(name), 7, 7, 16, name === "status-needs" ? "warning" : "muted")]
+            : [
+                { circle: true, x: NEWS_TILE / 2, y: NEWS_TILE / 2, radius: NEWS_TILE / 2, color: "text", alpha: 0.08 },
+                { x: NEWS_TILE / 2, y: 8, text: person.slice(0, 1).toUpperCase(), size: "xs", bold: true, align: "center", color: "muted" },
+              ]
+        }
+      />
+      <Stack width="fill" gap="none">
+        <Text size="sm" weight="medium" truncate>
+          {title}
+        </Text>
+        <Text size="xs" color="muted" truncate>
+          {detail}
+        </Text>
+      </Stack>
+      {news && <NewsDot news={news} />}
+    </Stack>
+  </Press>
+);
 
 export interface NavGroupProps {
   key?: string | number;

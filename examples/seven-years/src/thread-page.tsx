@@ -27,10 +27,13 @@ import {
   type Thread,
   YourMessage,
 } from "@doomed/seven-years";
-import { Stack, Text } from "doomed";
-import { DEEP_LINK } from "./project-data";
+import { type Node, Stack, Text } from "doomed";
+import { EmptyStateQuestion, type EmptyStateProps } from "./empty-state";
+import { BOTS, DEEP_LINK } from "./project-data";
 
-export interface ThreadPageProps {
+export interface ThreadPageProps extends EmptyStateProps {
+  /** Brings the sidebar back. */
+  start?: Node;
   thread: Thread;
   parent?: Thread;
   /** Which of all threads it is, from 0. */
@@ -47,12 +50,13 @@ export interface ThreadPageProps {
   onOther: () => void;
 }
 
-export function ThreadPage({ thread, parent, index, total, composer, sent, isApproved, seconds, onGo, onStep, onApprove, onOther }: ThreadPageProps) {
+export function ThreadPage({ start, thread, parent, index, total, composer, sent, isApproved, seconds, onGo, onStep, onApprove, onOther, ...question }: ThreadPageProps) {
   const isDeepLink = thread.id === DEEP_LINK.id;
   const main = (
     <Pane
       key="main"
       label="Thread"
+      start={start}
       stickToBottom={sent.length > 0}
       bar={[
         <Crumbs
@@ -90,7 +94,14 @@ export function ThreadPage({ thread, parent, index, total, composer, sent, isApp
           </Stack>
         </Stack>
         {isDeepLink && <DeepLinkTalk />}
-        {!isDeepLink && sent.length === 0 && <Text color="muted">No messages yet.</Text>}
+        {thread.id === "LP-9" && (
+          <BotMessage name="Pixel">
+            <BotLine {...BOTS.pixel} when="Worked 2m 10s" />
+            <Paragraph>Which empty state should the board use? I’d go with B: the robots wave you in and the first thread is already typed.</Paragraph>
+            <EmptyStateQuestion {...question} />
+          </BotMessage>
+        )}
+        {!isDeepLink && thread.id !== "LP-9" && sent.length === 0 && <Text color="muted">No messages yet.</Text>}
         {sent.map((message, at) => (
           <YourMessage key={at}>{message}</YourMessage>
         ))}
