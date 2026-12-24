@@ -1,7 +1,9 @@
 // The whole app: the project with its chat, threads and library, the channels, direct messages, the inbox and the settings.
 import { type ComposerProps, IconButton, SPINNER_LOOP } from "@doomed/seven-years";
-import { choice, feature, flag, list, number, record, Stack, text } from "doomed";
+import { feature, flag, list, number, record, Stack, text } from "doomed";
 import { Appearance, type Theme } from "./appearance";
+import { Bots } from "./bots";
+import { BotsPage } from "./bots-page";
 import { Call, callRow } from "./call";
 import { ChannelPage } from "./channel-page";
 import { ChatPane } from "./chat-pane";
@@ -9,14 +11,18 @@ import { DirectPage } from "./direct-page";
 import { EmptyPage } from "./empty-page";
 import { InboxPage } from "./inbox-page";
 import { DEEP_LINK, flatThreads } from "./project-data";
-import { Lists, openGroups, type State, toggled } from "./lists";
+import { Layout } from "./layout";
+import { Lists, openGroups, type State } from "./lists";
 import { Notice } from "./notice";
+import { MakeBotPage } from "./make-bot-page";
 import { AccountMenu, addEntries, FilterMenu } from "./menus";
-import { channelAt, inboxOf, isAnswered, personAt, placeholderOf, roomOf, sectionOf, threadsNow } from "./places";
+import { channelAt, inboxOf, isAnswered, MAKE_A_BOT, personAt, placeholderOf, roomOf, sectionOf, threadsNow } from "./places";
+import { Schedules } from "./schedules";
+import { SchedulesPage } from "./schedules-page";
 import { SearchWindow } from "./search-window";
 import { SidePane } from "./side-pane";
 import { SettingsPage } from "./settings-page";
-import { FOLDS, WorkspaceSidebar } from "./sidebar";
+import { WorkspaceSidebar } from "./sidebar";
 import { ThreadPage } from "./thread-page";
 import { ThreadsPage } from "./threads-page";
 
@@ -24,25 +30,20 @@ import { ThreadsPage } from "./threads-page";
 const FRAMES_PER_SECOND = 30;
 
 export const ProjectChat = feature("projectChat", {
-  uses: { Call, Lists, Appearance, Notice },
+  uses: { Call, Lists, Appearance, Notice, Layout, Bots, Schedules },
   state: {
     /** A name in the sidebar, or the id of the thread that is open. */
     place: text("Launch Pad"),
     /** Where the person was before, the last one at the end. */
     past: list(text()),
-    isSidebarHidden: flag(false),
     /** The threads or the library next to the chat. */
     isPanelHidden: flag(false),
-    isProfileOpen: flag(true),
-    /** Groups of the sidebar that are folded. */
-    sidebarFolded: list(choice(FOLDS)),
     /** The open item of the inbox, and the ones that the person is done with. */
     item: text("deep-link"),
     done: list(text()),
     setting: text("Appearance"),
     isSearchOpen: flag(false),
     isApproved: flag(false),
-    isCrewOpen: flag(true),
     isPicking: flag(false),
     picked: text("B"),
     answer: text(""),
@@ -69,11 +70,6 @@ export const ProjectChat = feature("projectChat", {
         s.draft = "";
       },
     },
-    fold: {
-      input: { group: choice(FOLDS) },
-      run: (s, { group }) => void (s.sidebarFolded = toggled(s.sidebarFolded, group)),
-    },
-    toggleSidebar: { run: (s) => void (s.isSidebarHidden = !s.isSidebarHidden) },
     togglePanel: {
       run(s) {
         s.isPanelHidden = !s.isPanelHidden;
@@ -81,7 +77,6 @@ export const ProjectChat = feature("projectChat", {
         if (s.isPanelHidden && s.place === "Library") s.place = "Launch Pad";
       },
     },
-    toggleProfile: { run: (s) => void (s.isProfileOpen = !s.isProfileOpen) },
     openItem: {
       input: { id: text() },
       run: (s, { id }) => void (id !== s.item && ([s.item, s.draft] = [id, ""])),
@@ -100,7 +95,6 @@ export const ProjectChat = feature("projectChat", {
     showSetting: { input: { setting: text() }, run: (s, { setting }) => void (s.setting = setting) },
     search: { input: { isOpen: flag() }, run: (s, { isOpen }) => void (s.isSearchOpen = isOpen) },
     approve: { input: { isApproved: flag() }, run: (s, { isApproved }) => void (s.isApproved = isApproved) },
-    toggleCrew: { run: (s) => void (s.isCrewOpen = !s.isCrewOpen) },
     togglePicking: { run: (s) => void (s.isPicking = !s.isPicking) },
     pick: { input: { id: text() }, run: (s, { id }) => void (s.picked = id) },
     answer: { run: (s) => void ([s.answer, s.isPicking] = [s.picked, false]) },
@@ -126,6 +120,7 @@ export const ProjectChat = feature("projectChat", {
   },
   view(s, a, _db, uses) {
     const { state: look, actions: lists } = uses.Lists;
+    const { state: open, actions: layout } = uses.Layout;
     const threads = threadsNow(s);
     const all = flatThreads(threads);
     const at = all.findIndex(({ thread }) => thread.id === s.place);
@@ -150,13 +145,13 @@ export const ProjectChat = feature("projectChat", {
     };
     return (
       <Stack direction="row" gap="none" divided height="fill" label={s.place}>
-        {!s.isSidebarHidden && (
+        {!open.isSidebarHidden && (
           <WorkspaceSidebar
             place={s.place}
             isInThread={opened !== undefined}
             needsYou={threads.some(({ status }) => status === "needs")}
             section={sectionOf(s.place)}
-            folded={s.sidebarFolded}
+            folded={open.sidebarFolded}
             inbox={inbox.items}
             waiting={waiting}
             openItem={inbox.open?.id}
@@ -164,8 +159,8 @@ export const ProjectChat = feature("projectChat", {
             onGo={go}
             canGoBack={s.past.length > 0}
             onBack={() => a.back()}
-            onHide={() => a.toggleSidebar()}
-            onFold={(group) => a.fold({ group })}
+            onHide={() => layout.toggleSidebar()}
+            onFold={(group) => layout.fold({ group })}
             onOpenItem={(id) => a.openItem({ id })}
             onSetting={(setting) => a.showSetting({ setting })}
             onSearch={search}
@@ -180,7 +175,7 @@ export const ProjectChat = feature("projectChat", {
     );
 
     function page() {
-      const start = s.isSidebarHidden && <IconButton key="sidebar" label="Show sidebar" icon="sidebar" onPress={() => a.toggleSidebar()} />;
+      const start = open.isSidebarHidden && <IconButton key="sidebar" label="Show sidebar" icon="sidebar" onPress={() => layout.toggleSidebar()} />;
       const question = { picked: s.picked, answer: s.answer, onPick: (id: string) => a.pick({ id }), onAnswer: () => a.answer() };
       const groups = {
         threads,
@@ -224,8 +219,8 @@ export const ProjectChat = feature("projectChat", {
             composer={composer}
             sent={sent}
             seconds={s.seconds}
-            isProfileOpen={s.isProfileOpen}
-            onToggleProfile={() => a.toggleProfile()}
+            isProfileOpen={open.isProfileOpen}
+            onToggleProfile={() => layout.toggleProfile()}
             onGo={go}
             onCopy={copy} onOther={unbuilt}
           />
@@ -249,6 +244,9 @@ export const ProjectChat = feature("projectChat", {
           />
         );
       }
+      if (s.place === "Bots") return <BotsPage key="bots" start={start} {...uses.Bots} seconds={s.seconds} onGo={go} onOther={unbuilt} />;
+      if (s.place === MAKE_A_BOT) return <MakeBotPage key="make" start={start} {...uses.Bots} composer={composer} onGo={go} />;
+      if (s.place === "Schedules") return <SchedulesPage key="schedules" start={start} {...uses.Schedules} onGo={go} onCopy={copy} />;
       if (s.place === "Settings") {
         if (s.setting !== "Appearance") return <EmptyPage key={s.setting} start={start} title={s.setting} />;
         return <SettingsPage key="settings" start={start} />;
@@ -263,13 +261,13 @@ export const ProjectChat = feature("projectChat", {
           start={start}
           end={s.isPanelHidden && <IconButton key="panel" label="Show panel" icon="side-panel" onPress={() => a.togglePanel()} />}
           composer={composer}
-          isCrewOpen={s.isCrewOpen}
+          isCrewOpen={open.isCrewOpen}
           isPicking={s.isPicking}
           isApproved={s.isApproved}
           sent={sent}
           seconds={s.seconds}
           {...question}
-          onToggleCrew={() => a.toggleCrew()}
+          onToggleCrew={() => layout.toggleCrew()}
           onTogglePicking={() => a.togglePicking()}
           onReview={() => go(DEEP_LINK.id)}
           onShow={() => go("LP-3")}

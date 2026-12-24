@@ -7,6 +7,9 @@ const isThread = (place: string) => ALL_THREADS.some(({ thread }) => thread.id =
 export const personAt = (place: string) => DIRECT.find(({ name }) => name === place);
 export const channelAt = (place: string) => CHANNELS.find((name) => name === place);
 
+/** The page where a bot is made. It belongs to Bots. */
+export const MAKE_A_BOT = "Make a bot";
+
 /** What is left in the inbox, and the one that is open. */
 export function inboxOf({ done, item }: { done: readonly string[]; item: string }) {
   const items = INBOX.filter(({ id }) => !done.includes(id));

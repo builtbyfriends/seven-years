@@ -13,3 +13,5 @@ export { Bar, Crumbs, type CrumbsProps, Gap, Pane, type PaneProps, Tabs, type Ta
 export { HueSlider, type HueSliderProps, Setting, SettingList } from "./settings";
 export { NavGroup, type NavGroupProps, NavRow, type NavRowProps, NewsRow, type NewsRowProps, RailLine, RailPerson, RailTile, type RailTileProps, Sidebar, SidebarAlert, type SidebarProps, SidebarTitle } from "./sidebar";
 export { type Thread, ThreadGroup, type ThreadGroupProps, ThreadList, type ThreadListProps, ThreadRow, type ThreadRowProps } from "./threads";
+export { About, type AboutProps, Detail, DoingRow, type DoingRowProps, EventRow, Face, Quote, type Who } from "./agents";
+export { AreaChart, BarChart, type ChartProps, ChartTitle, Figures, type FiguresProps, FigureTable, Legend, type Series, Shares, type SharesProps } from "./charts";

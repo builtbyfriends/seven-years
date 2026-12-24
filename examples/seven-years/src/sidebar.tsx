@@ -2,6 +2,7 @@
 import { IconButton, NavGroup, NavRow, NewsRow, RailLine, RailTile, type SevenYearsIcon, Sidebar, SidebarAlert, SidebarTitle } from "@doomed/seven-years";
 import { type Node, Stack } from "doomed";
 import { CHANNELS, DIRECT, type INBOX } from "./project-data";
+import { MAKE_A_BOT } from "./places";
 
 export type Section = "server" | "messages" | "inbox" | "settings";
 /** Groups that can fold. */
@@ -86,7 +87,7 @@ function Server({ place, isInThread, needsYou, folded, isInCall, onGo, onFold, o
       <IconButton label="New chat" icon="new-chat" variant="outline" onPress={() => onGo("New chat")} />
     </SidebarTitle>,
     <NavRow key="changes" icon="pull-request" {...row("Changes")} />,
-    <NavRow key="bots" icon="bot" {...row("Bots")} />,
+    <NavRow key="bots" icon="bot" {...row("Bots")} selected={place === "Bots" || place === MAKE_A_BOT} />,
     <NavRow key="schedules" icon="clock" {...row("Schedules")} />,
     <NavGroup key="projects" label="Projects" open={!folded.includes("projects")} onToggle={() => onFold("projects")}>
       <NavRow icon="board" hue="blue" holdsPlace={isInProject} news={isInProject ? undefined : news} {...row("Launch Pad")} />
