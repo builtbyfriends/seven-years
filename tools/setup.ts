@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { $ } from "bun";
 
 const REPO = "https://github.com/builtbyfriends/doomed";
-const COMMIT = "77513b3";
+const COMMIT = "268341f";
 
 const root = join(import.meta.dir, "..");
 const doomed = join(root, "vendor/doomed");
@@ -17,8 +17,12 @@ if (existsSync(doomed)) {
   rmSync(doomed, { recursive: true });
 }
 
+// Git keeps no empty folder, so `patches/` is gone when we have none.
+const folder = join(root, "patches");
+const patches = existsSync(folder) ? readdirSync(folder).sort() : [];
+
 await $`git clone --quiet ${REPO} ${doomed}`;
 await $`git -C ${doomed} checkout --quiet -B seven-years ${COMMIT}`;
-for (const patch of readdirSync(join(root, "patches")).sort()) await $`git -C ${doomed} am --quiet ${join(root, "patches", patch)}`;
+for (const patch of patches) await $`git -C ${doomed} am --quiet ${join(folder, patch)}`;
 await $`git -C ${doomed} tag patched`;
-console.log(`Doomed ${COMMIT} is in vendor/doomed, with ${readdirSync(join(root, "patches")).length} patch.`);
+console.log(`Doomed ${COMMIT} is in vendor/doomed, with ${patches.length} of our patches.`);
