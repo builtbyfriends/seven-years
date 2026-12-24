@@ -7,6 +7,7 @@ export { accentPalette, type Hue, hues, sevenYears, type SevenYearsOptions } fro
 export { Avatar, type AvatarProps, Avatars, Bot, type BotProps, ProjectTile } from "./face";
 export { icon, iconNames, type SevenYearsIcon } from "./icons";
 export { Fact, Item, type ItemProps, PictureCard, type PictureCardProps, PictureTile, type PictureTileProps, SideList, SideRow } from "./items";
+export { MenuButton, type MenuButtonProps, type MenuEntry, PersonMenu, type PersonMenuProps } from "./menu";
 export { Branches, Mark, type MarkProps, type News, NewsDot, type Priority, priorityLabel, PriorityMark, Spinner, SPINNER_LOOP, type SpinnerProps, type Status, statusLabel, StatusMark, Strut } from "./marks";
 export { Bar, Crumbs, type CrumbsProps, Gap, Pane, type PaneProps, Tabs, type TabsProps, Title, type TitleProps, ViewSwitch } from "./pane";
 export { HueSlider, type HueSliderProps, Setting, SettingList } from "./settings";

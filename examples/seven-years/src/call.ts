@@ -12,6 +12,13 @@ export const Call = feature("call", {
     isPillShown: flag(false),
   },
   actions: {
+    /** Goes into the call. If the person is in it, it shows or hides what was said. */
+    open: {
+      run(s) {
+        if (s.is === "left") s.is = "on";
+        else s.isTranscriptOpen = !s.isTranscriptOpen;
+      },
+    },
     mute: { run: (s) => void (s.is = s.is === "on" ? "muted" : "on") },
     deafen: { run: (s) => void (s.is = s.is === "deafened" ? "on" : "deafened") },
     leave: { run: (s) => void ([s.is, s.isTranscriptOpen] = ["left", false]) },

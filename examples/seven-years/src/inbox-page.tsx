@@ -1,5 +1,5 @@
 // The open item of the inbox. The list itself is in the sidebar.
-import { BotLine, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Gap, IconButton, Pane, Paragraph, PersonLine, Strut, YourMessage } from "@doomed/seven-years";
+import { BotLine, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Gap, IconButton, MenuButton, Pane, Paragraph, PersonLine, Strut, YourMessage } from "@doomed/seven-years";
 import { type Node, Stack, Text } from "doomed";
 import { EmptyStateQuestion, type EmptyStateProps } from "./empty-state";
 import { DEEP_LINK, type INBOX } from "./project-data";
@@ -41,7 +41,16 @@ export function InboxPage({ start, item, composer, sent, isApproved, onApprove, 
         <Gap key="gap" />,
         <IconButton key="done" label="Mark done" icon="check" onPress={onDone} />,
         <IconButton key="later" label="Remind me later" icon="clock" onPress={onOther} />,
-        <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+        <MenuButton
+          key="more"
+          id="inbox-more"
+          label="More"
+          icon="more"
+          entries={[
+            { label: open, icon: "forward", onPress: () => onGo(place) },
+            { label: "Mark done", icon: "check", onPress: onDone },
+          ]}
+        />,
       ]}
       dock={
         <Stack gap="none">

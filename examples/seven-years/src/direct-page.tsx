@@ -1,5 +1,5 @@
 // Direct messages with one person, and next to it what is known about them.
-import { Avatar, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Fact, Gap, IconButton, Item, Pane, Paragraph, PersonLine, SideList, Strut, type Thread, ThreadList, YourMessage } from "@doomed/seven-years";
+import { Avatar, BotMessage, Button, Buttons, Composer, type ComposerProps, Conversation, Fact, Gap, IconButton, Item, MenuButton, Pane, Paragraph, PersonLine, SideList, Strut, type Thread, ThreadList, YourMessage } from "@doomed/seven-years";
 import { type Node, Stack, Text } from "doomed";
 import { ME, type Person } from "./project-data";
 
@@ -14,10 +14,11 @@ export interface DirectPageProps {
   isProfileOpen: boolean;
   onToggleProfile: () => void;
   onGo: (place: string) => void;
+  onCopy: (text: string) => void;
   onOther: () => void;
 }
 
-export function DirectPage({ start, person, threads, composer, sent, seconds, isProfileOpen, onToggleProfile, onGo, onOther }: DirectPageProps) {
+export function DirectPage({ start, person, threads, composer, sent, seconds, isProfileOpen, onToggleProfile, onGo, onCopy, onOther }: DirectPageProps) {
   return (
     <Stack direction="row" gap="none" divided width="fill" height="fill">
       <Pane
@@ -34,7 +35,16 @@ export function DirectPage({ start, person, threads, composer, sent, seconds, is
           <Gap key="gap" />,
           <IconButton key="profile" label={isProfileOpen ? "Hide profile" : "Show profile"} icon="person" selected={isProfileOpen} onPress={onToggleProfile} />,
           <IconButton key="call" label="Start a call" icon="voice" onPress={onOther} />,
-          <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+          <MenuButton
+          key="more"
+          id="direct-more"
+          label="More"
+          icon="more"
+          entries={[
+            { label: isProfileOpen ? "Hide the profile" : "Show the profile", icon: "person", onPress: onToggleProfile },
+            { label: "Copy the email address", icon: "link", onPress: () => onCopy(person.facts[2][1]) },
+          ]}
+        />,
         ]}
         dock={
           <Stack gap="none">

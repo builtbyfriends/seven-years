@@ -14,7 +14,7 @@ import {
   IconButton,
   Item,
   Mark,
-  Pane,
+  MenuButton, Pane,
   Paragraph,
   Points,
   priorityLabel,
@@ -47,10 +47,11 @@ export interface ThreadPageProps extends EmptyStateProps {
   /** To the thread before (-1) or after (1). */
   onStep: (by: number) => void;
   onApprove: (isApproved: boolean) => void;
+  onCopy: (text: string) => void;
   onOther: () => void;
 }
 
-export function ThreadPage({ start, thread, parent, index, total, composer, sent, isApproved, seconds, onGo, onStep, onApprove, onOther, ...question }: ThreadPageProps) {
+export function ThreadPage({ start, thread, parent, index, total, composer, sent, isApproved, seconds, onGo, onStep, onApprove, onCopy, onOther, ...question }: ThreadPageProps) {
   const isDeepLink = thread.id === DEEP_LINK.id;
   const main = (
     <Pane
@@ -71,7 +72,18 @@ export function ThreadPage({ start, thread, parent, index, total, composer, sent
         <Text key="count" size="xs" color="muted">{`${index + 1} / ${total}`}</Text>,
         <IconButton key="before" label="Previous thread" icon="chevron-left" disabled={index === 0} onPress={() => onStep(-1)} />,
         <IconButton key="after" label="Next thread" icon="chevron-right" disabled={index === total - 1} onPress={() => onStep(1)} />,
-        <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+        <MenuButton
+          key="more"
+          id="thread-more"
+          label="More"
+          icon="more"
+          entries={[
+            { label: "Copy the number", icon: "link", onPress: () => onCopy(thread.id) },
+            { label: "Copy the title", icon: "edit", onPress: () => onCopy(thread.title) },
+            parent && "line",
+            parent && { label: `Open ${parent.id}`, icon: "list", detail: parent.title, onPress: () => onGo(parent.id) },
+          ]}
+        />,
       ]}
       dock={
         <Stack gap="none">

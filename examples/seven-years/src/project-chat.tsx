@@ -1,14 +1,19 @@
 // The whole app: the project with its chat, threads and library, the channels, direct messages, the inbox and the settings.
 import { type ComposerProps, IconButton, SPINNER_LOOP } from "@doomed/seven-years";
 import { choice, feature, flag, list, number, record, Stack, text } from "doomed";
+import { Appearance, type Theme } from "./appearance";
 import { Call, callRow } from "./call";
 import { ChannelPage } from "./channel-page";
 import { ChatPane } from "./chat-pane";
 import { DirectPage } from "./direct-page";
 import { EmptyPage } from "./empty-page";
 import { InboxPage } from "./inbox-page";
-import { DEEP_LINK, flatThreads, GROUPS, THREADS } from "./project-data";
-import { channelAt, inboxOf, personAt, placeholderOf, roomOf, sectionOf } from "./places";
+import { DEEP_LINK, flatThreads } from "./project-data";
+import { Lists, openGroups, type State, toggled } from "./lists";
+import { Notice } from "./notice";
+import { AccountMenu, addEntries, FilterMenu } from "./menus";
+import { channelAt, inboxOf, isAnswered, personAt, placeholderOf, roomOf, sectionOf, threadsNow } from "./places";
+import { SearchWindow } from "./search-window";
 import { SidePane } from "./side-pane";
 import { SettingsPage } from "./settings-page";
 import { FOLDS, WorkspaceSidebar } from "./sidebar";
@@ -18,11 +23,8 @@ import { ThreadsPage } from "./threads-page";
 /** The spinner's own rate. More would only draw the same picture again. */
 const FRAMES_PER_SECOND = 30;
 
-/** The list without the item, or with it when it wasn't there. */
-const toggled = <Item,>(list: readonly Item[], item: Item): Item[] => (list.includes(item) ? list.filter((other) => other !== item) : [...list, item]);
-
 export const ProjectChat = feature("projectChat", {
-  uses: { Call },
+  uses: { Call, Lists, Appearance, Notice },
   state: {
     /** A name in the sidebar, or the id of the thread that is open. */
     place: text("Launch Pad"),
@@ -38,13 +40,7 @@ export const ProjectChat = feature("projectChat", {
     item: text("deep-link"),
     done: list(text()),
     setting: text("Appearance"),
-    /** How the Threads page shows them. Next to the chat they are always a list. */
-    view: choice(["list", "board"] as const, "board"),
-    /** Done starts folded, and the others start open. */
-    toggled: list(text()),
-    /** Groups of the library that are folded. */
-    folded: list(text()),
-    isDoneShown: flag(false),
+    isSearchOpen: flag(false),
     isApproved: flag(false),
     isCrewOpen: flag(true),
     isPicking: flag(false),
@@ -88,11 +84,7 @@ export const ProjectChat = feature("projectChat", {
     toggleProfile: { run: (s) => void (s.isProfileOpen = !s.isProfileOpen) },
     openItem: {
       input: { id: text() },
-      run(s, { id }) {
-        if (id === s.item) return;
-        s.item = id;
-        s.draft = "";
-      },
+      run: (s, { id }) => void (id !== s.item && ([s.item, s.draft] = [id, ""])),
     },
     /** Takes the open item out of the inbox and opens the one below it. */
     finishItem: {
@@ -106,21 +98,13 @@ export const ProjectChat = feature("projectChat", {
       },
     },
     showSetting: { input: { setting: text() }, run: (s, { setting }) => void (s.setting = setting) },
-    showView: { input: { view: choice(["list", "board"] as const) }, run: (s, { view }) => void (s.view = view) },
-    foldThreads: {
-      input: { status: text() },
-      run: (s, { status }) => void (s.toggled = toggled(s.toggled, status)),
-    },
-    foldLibrary: {
-      input: { group: text() },
-      run: (s, { group }) => void (s.folded = toggled(s.folded, group)),
-    },
-    showDone: { run: (s) => void (s.isDoneShown = true) },
+    search: { input: { isOpen: flag() }, run: (s, { isOpen }) => void (s.isSearchOpen = isOpen) },
     approve: { input: { isApproved: flag() }, run: (s, { isApproved }) => void (s.isApproved = isApproved) },
     toggleCrew: { run: (s) => void (s.isCrewOpen = !s.isCrewOpen) },
     togglePicking: { run: (s) => void (s.isPicking = !s.isPicking) },
     pick: { input: { id: text() }, run: (s, { id }) => void (s.picked = id) },
     answer: { run: (s) => void ([s.answer, s.isPicking] = [s.picked, false]) },
+    mention: { input: { name: text() }, run: (s, { name }) => void (s.draft = `${s.draft.trimEnd()} @${name} `.trimStart()) },
     write: { input: { draft: text() }, run: (s, { draft }) => void (s.draft = draft) },
     send: {
       run(s) {
@@ -131,16 +115,18 @@ export const ProjectChat = feature("projectChat", {
       },
     },
   },
+  shortcuts: {
+    "mod+k": (s, a) => a.search({ isOpen: !s.isSearchOpen }),
+  },
   timers: {
-    spin: { every: () => 1 / FRAMES_PER_SECOND, run: (s) => void (s.seconds = (s.seconds + 1 / FRAMES_PER_SECOND) % SPINNER_LOOP) },
+    spin: { every: () => 1000 / FRAMES_PER_SECOND, run: (s) => void (s.seconds = (s.seconds + 1 / FRAMES_PER_SECOND) % SPINNER_LOOP) },
   },
   checks: {
     noBlankMessages: (s) => s.sent.every(({ message }) => message.trim() !== ""),
   },
   view(s, a, _db, uses) {
-    // Both wait for the person. After that, the bot has work to do again.
-    const isAnswered = (id: string) => (id === "LP-9" && s.answer !== "") || (id === DEEP_LINK.id && s.isApproved);
-    const threads = THREADS.map((thread) => (isAnswered(thread.id) ? { ...thread, status: "working" as const } : thread));
+    const { state: look, actions: lists } = uses.Lists;
+    const threads = threadsNow(s);
     const all = flatThreads(threads);
     const at = all.findIndex(({ thread }) => thread.id === s.place);
     const opened = all[at];
@@ -148,15 +134,18 @@ export const ProjectChat = feature("projectChat", {
     const room = roomOf(s);
     const sent = s.sent.filter(({ place }) => place === room).map(({ message }) => message);
     /** The inbox shows orange only for what the person still has to answer. */
-    const waiting = inbox.items.filter(({ icon, place }) => icon === "status-needs" && !isAnswered(place)).map(({ id }) => id);
+    const waiting = inbox.items.filter(({ icon, place }) => icon === "status-needs" && !isAnswered(s, place)).map(({ id }) => id);
     const go = (place: string) => a.go({ place });
-    const nothing = () => go(s.place);
+    const search = () => a.search({ isOpen: true });
+    const copy = (copied: string) => uses.Notice.actions.copy({ copied });
+    const onTheme = (theme: Theme) => uses.Appearance.actions.pickTheme({ theme });
+    const unbuilt = () => uses.Notice.actions.say({ message: "This isn't built yet" });
     const composer: ComposerProps = {
       placeholder: placeholderOf(room, s.place === "Inbox"),
       value: s.draft,
       onChange: (draft) => a.write({ draft }),
       onSend: () => a.send(),
-      onAdd: nothing,
+      add: addEntries((name) => a.mention({ name })),
       call: callRow(uses.Call),
     };
     return (
@@ -173,14 +162,20 @@ export const ProjectChat = feature("projectChat", {
             openItem={inbox.open?.id}
             setting={s.setting}
             onGo={go}
+            canGoBack={s.past.length > 0}
             onBack={() => a.back()}
             onHide={() => a.toggleSidebar()}
             onFold={(group) => a.fold({ group })}
             onOpenItem={(id) => a.openItem({ id })}
             onSetting={(setting) => a.showSetting({ setting })}
+            onSearch={search}
+            isInCall={uses.Call.state.is !== "left"}
+            onCall={() => uses.Call.actions.open()}
+            account={<AccountMenu theme={uses.Appearance.state.theme} onTheme={onTheme} onSettings={() => go("Settings")} />}
           />
         )}
         {page()}
+        <SearchWindow open={s.isSearchOpen} threads={all.map(({ thread }) => thread)} onGo={go} onTheme={onTheme} onClose={() => a.search({ isOpen: false })} />
       </Stack>
     );
 
@@ -189,9 +184,12 @@ export const ProjectChat = feature("projectChat", {
       const question = { picked: s.picked, answer: s.answer, onPick: (id: string) => a.pick({ id }), onAnswer: () => a.answer() };
       const groups = {
         threads,
-        open: GROUPS.map(({ status }) => status).filter((status) => (status === "done") === s.toggled.includes(status)),
+        open: openGroups(look),
+        states: look.states,
+        filter: <FilterMenu states={look.states} onFilter={(status) => lists.filter({ status })} onClear={() => lists.clearFilter()} />,
+        onSearch: search,
         seconds: s.seconds,
-        onFold: (status: string) => a.foldThreads({ status }),
+        onFold: (status: State) => lists.fold({ status }),
         onOpen: go,
       };
       if (opened) {
@@ -211,7 +209,7 @@ export const ProjectChat = feature("projectChat", {
             onGo={go}
             onStep={(by) => go(all[at + by]?.thread.id ?? s.place)}
             onApprove={(isApproved) => a.approve({ isApproved })}
-            onOther={nothing}
+            onCopy={copy} onOther={unbuilt}
           />
         );
       }
@@ -229,11 +227,11 @@ export const ProjectChat = feature("projectChat", {
             isProfileOpen={s.isProfileOpen}
             onToggleProfile={() => a.toggleProfile()}
             onGo={go}
-            onOther={nothing}
+            onCopy={copy} onOther={unbuilt}
           />
         );
       }
-      if (channelAt(s.place)) return <ChannelPage key={s.place} start={start} {...question} name={s.place} composer={composer} sent={sent} onGo={go} onOther={nothing} />;
+      if (channelAt(s.place)) return <ChannelPage key={s.place} start={start} {...question} name={s.place} composer={composer} sent={sent} onGo={go} onCopy={copy} onOther={unbuilt} />;
       if (s.place === "Inbox") {
         return (
           <InboxPage
@@ -247,7 +245,7 @@ export const ProjectChat = feature("projectChat", {
             onApprove={(isApproved) => a.approve({ isApproved })}
             onDone={() => a.finishItem()}
             onGo={go}
-            onOther={nothing}
+            onOther={unbuilt}
           />
         );
       }
@@ -256,7 +254,7 @@ export const ProjectChat = feature("projectChat", {
         return <SettingsPage key="settings" start={start} />;
       }
       if (s.place === "Threads") {
-        return <ThreadsPage key="threads" start={start} {...groups} view={s.view} isDoneShown={s.isDoneShown} onView={(view) => a.showView({ view })} onShowDone={() => a.showDone()} onGo={go} onOther={nothing} />;
+        return <ThreadsPage key="threads" start={start} {...groups} view={look.view} isDoneShown={look.isDoneShown} onView={(view) => lists.showView({ view })} onShowDone={() => lists.showDone()} onGo={go} onOther={unbuilt} />;
       }
       if (s.place !== "Launch Pad" && s.place !== "Library") return <EmptyPage key={s.place} start={start} title={s.place} />;
       return [
@@ -275,23 +273,24 @@ export const ProjectChat = feature("projectChat", {
           onTogglePicking={() => a.togglePicking()}
           onReview={() => go(DEEP_LINK.id)}
           onShow={() => go("LP-3")}
-          onOther={nothing}
+          onTogglePanel={() => a.togglePanel()}
+          onCopy={copy} onOther={unbuilt}
         />,
         !s.isPanelHidden && (
           <SidePane
             key="side"
             {...groups}
             tab={s.place === "Library" ? "Library" : "Threads"}
-            folded={s.folded}
+            folded={look.libraryFolded}
             onTab={(tab) => go(tab === "Library" ? tab : "Launch Pad")}
             onView={(view) => {
               if (view === "list") return;
-              a.showView({ view });
+              lists.showView({ view });
               go("Threads");
             }}
-            onFoldLibrary={(group) => a.foldLibrary({ group })}
+            onFoldLibrary={(group) => lists.foldLibrary({ group })}
             onHide={() => a.togglePanel()}
-            onOther={nothing}
+            onOther={unbuilt}
           />
         ),
       ];

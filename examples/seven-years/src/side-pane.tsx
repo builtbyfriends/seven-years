@@ -1,6 +1,6 @@
 // What is next to the chat: the project's threads, or its library.
 import { Button, Gap, IconButton, Item, Pane, PictureTile, Strut, Tabs, ThreadGroup, Title, ViewSwitch } from "@doomed/seven-years";
-import { Grid } from "doomed";
+import { Grid, type Node } from "doomed";
 import { DOCS, IMAGES, LINKS } from "./project-data";
 import { PROJECT_TABS, ThreadGroups, type ThreadGroupsProps, type View, VIEWS } from "./threads-page";
 
@@ -12,10 +12,13 @@ export interface SidePaneProps extends ThreadGroupsProps {
   onView: (view: View) => void;
   onFoldLibrary: (group: string) => void;
   onHide: () => void;
+  onSearch: () => void;
+  /** The button that picks the states. */
+  filter?: Node;
   onOther: () => void;
 }
 
-export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, onOther, ...groups }: SidePaneProps) {
+export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, onSearch, filter, onOther, ...groups }: SidePaneProps) {
   const group = (title: string) => ({ title, open: !folded.includes(title), onToggle: () => onFoldLibrary(title) });
   return (
     <Pane
@@ -29,8 +32,8 @@ export function SidePane({ tab, folded, onTab, onView, onFoldLibrary, onHide, on
       ]}
     >
       <Title title="Launch Pad" hue="blue">
-        <IconButton label={tab === "Threads" ? "Search threads" : "Search the library"} icon="search" onPress={onOther} />
-        {tab === "Threads" && <IconButton label="Filter" icon="filter" onPress={onOther} />}
+        <IconButton label={tab === "Threads" ? "Search threads" : "Search the library"} icon="search" onPress={onSearch} />
+        {tab === "Threads" && filter}
         {tab === "Threads" ? <ViewSwitch label="View" value="list" options={VIEWS} onChange={onView} /> : <Button label="Add" icon="add" onPress={onOther} />}
       </Title>
       {tab === "Threads" ? (

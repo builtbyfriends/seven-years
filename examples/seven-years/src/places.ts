@@ -1,5 +1,5 @@
 // What each place in the sidebar is, and where a message goes that is written there.
-import { CHANNELS, DIRECT, flatThreads, INBOX, THREADS } from "./project-data";
+import { CHANNELS, DEEP_LINK, DIRECT, flatThreads, INBOX, THREADS } from "./project-data";
 import type { Section } from "./sidebar";
 
 const ALL_THREADS = flatThreads(THREADS);
@@ -28,3 +28,14 @@ export function placeholderOf(room: string, isInInbox: boolean): string {
   if (channelAt(room)) return `Message #${room}`;
   return personAt(room) ? `Message ${room}` : "Ask Launch Pad or start a thread";
 }
+
+interface Answers {
+  /** The empty state that the person picked. */
+  answer: string;
+  /** The person approved the deep link fix. */
+  isApproved: boolean;
+}
+
+/** Two threads wait for the person. After an answer, the bot has work to do again. */
+export const isAnswered = ({ answer, isApproved }: Answers, id: string): boolean => (id === "LP-9" && answer !== "") || (id === DEEP_LINK.id && isApproved);
+export const threadsNow = (answers: Answers) => THREADS.map((thread) => (isAnswered(answers, thread.id) ? { ...thread, status: "working" as const } : thread));

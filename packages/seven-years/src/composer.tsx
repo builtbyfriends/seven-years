@@ -1,6 +1,7 @@
 // Where the person writes, with the call that goes on in a drawer around it.
 import { type Drawing, Input, type Node, Press, Scroll, Stack, Surface, Text } from "doomed";
 import { IconButton } from "./button";
+import { MenuButton, type MenuEntry } from "./menu";
 import { CALL_TINT, type Hue } from "./design";
 import { Avatars } from "./face";
 import { Mark, Strut } from "./marks";
@@ -11,7 +12,8 @@ export interface ComposerProps {
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
-  onAdd: () => void;
+  /** What is behind the + button. */
+  add: readonly MenuEntry[];
   /** Send becomes Stop while a bot replies. */
   onStop?: () => void;
   /** What goes on in this place, such as a bot that works, on the paper above the field. */
@@ -38,12 +40,12 @@ export interface CallProps {
   onHover: (isOver: boolean) => void;
 }
 
-const Field = ({ placeholder, value, onChange, onSend, onAdd, onStop }: ComposerProps) => (
+const Field = ({ placeholder, value, onChange, onSend, add, onStop }: ComposerProps) => (
   <Surface glass palette="raised" color="surfaceHigh" border="strong" radius="lg" padding="none" label="Composer">
     <Stack direction="row" gap="sm" minHeight={48}>
       <Strut width={2} />
-      <IconButton label="Add" icon="add" variant="outline" onPress={onAdd} />
-      <Input variant="plain" width="fill" label={placeholder} placeholder={placeholder} value={value} onChange={onChange} onSubmit={onSend} />
+      <MenuButton id="composer-add" label="Add" icon="add" variant="outline" placement="top-start" entries={add} />
+      <Input variant="plain" width="fill" label={placeholder} placeholder={placeholder} value={value} onChange={onChange} onSubmit={value.trim() === "" ? undefined : onSend} />
       {onStop ? (
         <IconButton label="Stop" icon="stop" variant="solid" onPress={onStop} />
       ) : (

@@ -1,5 +1,5 @@
 // A channel: people and bots talk, and everyone in the server can read it.
-import { Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, Gap, IconButton, Pane, Paragraph, PersonLine, PictureCard, Strut, Tabs } from "@doomed/seven-years";
+import { Bot, BotLine, BotMessage, Button, Composer, type ComposerProps, Conversation, Gap, IconButton, MenuButton, Pane, Paragraph, PersonLine, PictureCard, Strut, Tabs } from "@doomed/seven-years";
 import { Canvas, Stack, Text, type Node } from "doomed";
 import { EmptyStatePictures, type EmptyStateProps } from "./empty-state";
 import { BOTS, GENERAL, ME } from "./project-data";
@@ -11,10 +11,11 @@ export interface ChannelPageProps extends EmptyStateProps {
   composer: ComposerProps;
   sent: readonly string[];
   onGo: (place: string) => void;
+  onCopy: (text: string) => void;
   onOther: () => void;
 }
 
-export function ChannelPage({ start, name, composer, sent, onGo, onOther, ...question }: ChannelPageProps) {
+export function ChannelPage({ start, name, composer, sent, onGo, onCopy, onOther, ...question }: ChannelPageProps) {
   const isDesign = name === "design";
   const tabs = [{ value: name, label: name, icon: "channel" as const }, ...(isDesign ? [{ value: "LP-9", label: "Pick an empty state", icon: "board" as const }] : [])];
   return (
@@ -28,7 +29,16 @@ export function ChannelPage({ start, name, composer, sent, onGo, onOther, ...que
         <Gap key="gap" />,
         <IconButton key="members" label="Members" icon="person" onPress={onOther} />,
         <IconButton key="call" label="Start a call" icon="voice" onPress={onOther} />,
-        <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+        <MenuButton
+          key="more"
+          id="channel-more"
+          label="More"
+          icon="more"
+          entries={[
+            { label: "Copy the name", icon: "link", onPress: () => onCopy(`#${name}`) },
+            isDesign && { label: "Open LP-9", icon: "list", onPress: () => onGo("LP-9") },
+          ]}
+        />,
       ]}
       dock={
         <Stack gap="none">

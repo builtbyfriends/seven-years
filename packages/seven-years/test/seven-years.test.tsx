@@ -90,7 +90,7 @@ const Calls = feature("calls", {
         value={s.draft}
         onChange={(draft) => a.write({ draft })}
         onSend={() => a.send()}
-        onAdd={() => a.toggle()}
+        add={[{ label: "Attach a file", onPress: () => a.toggle() }]}
         call={{ name: "Standup", time: "1:00", people: [{ name: "Maya", hue: "cyan" }], state: s.state, onMute: () => a.mute(), onDeafen: () => {}, onLeave: () => {}, transcript: [{ id: "1", name: "Maya", text: "Hello" }], isTranscriptOpen: s.isOpen, onToggleTranscript: () => a.toggle(), isPillShown: true, onHover: () => {} }}
       />
     </Stack>

@@ -1,8 +1,9 @@
 // The theme and the person's own color, and the part of the settings that changes them.
-import { accentPalette, Avatar, Button, HueSlider, Setting, SettingList, ViewSwitch } from "@doomed/seven-years";
+import { Avatar, Button, HueSlider, Setting, SettingList, ViewSwitch } from "@doomed/seven-years";
 import { choice, feature, number, Press, Surface } from "doomed";
 import { ME } from "./project-data";
 
+export type Theme = "light" | "dark" | "system";
 const THEMES = ["light", "dark", "system"] as const;
 const THEME_LABELS = [
   { value: "light", label: "Light" },
@@ -19,23 +20,14 @@ export const Appearance = feature("appearance", {
   actions: {
     pickTheme: {
       input: { theme: choice(THEMES) },
-      run(s, { theme }, { ui }) {
-        s.theme = theme;
-        ui.setTheme(theme);
-      },
+      run: (s, { theme }) => void (s.theme = theme),
     },
     pickAccent: {
       input: { hue: number() },
-      run(s, { hue }, { ui }) {
-        s.accent = hue;
-        ui.setPalette("me", accentPalette(hue));
-      },
+      run: (s, { hue }) => void (s.accent = hue),
     },
     shuffleAccent: {
-      run(s, _, { ui, random }) {
-        s.accent = Math.floor(random() * 360);
-        ui.setPalette("me", accentPalette(s.accent));
-      },
+      run: (s, _, { random }) => void (s.accent = Math.floor(random() * 360)),
     },
   },
   view: (s, a) => (

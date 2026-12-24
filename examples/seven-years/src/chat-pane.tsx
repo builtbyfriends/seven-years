@@ -1,4 +1,4 @@
-import { BotMessage, Button, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, Gap, IconButton, Pane, Paragraph, Since, Strut, Tabs, YourMessage } from "@doomed/seven-years";
+import { BotMessage, Button, CatchUp, CatchUpItem, Composer, type ComposerProps, Conversation, Crew, Gap, IconButton, MenuButton, Pane, Paragraph, Since, Strut, Tabs, YourMessage } from "@doomed/seven-years";
 import { type Node, Stack } from "doomed";
 import { EmptyStateQuestion } from "./empty-state";
 import { BOTS, CREW, EMPTY_STATES } from "./project-data";
@@ -25,10 +25,12 @@ export interface ChatPaneProps {
   onReview: () => void;
   /** Opens the thread that landed. */
   onShow: () => void;
+  onTogglePanel: () => void;
+  onCopy: (text: string) => void;
   onOther: () => void;
 }
 
-export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, answer, isApproved, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onShow, onOther }: ChatPaneProps) {
+export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, answer, isApproved, sent, seconds, onToggleCrew, onTogglePicking, onPick, onAnswer, onReview, onShow, onTogglePanel, onCopy, onOther }: ChatPaneProps) {
   const answered = EMPTY_STATES.find(({ id }) => id === answer);
   return (
     <Pane
@@ -40,7 +42,18 @@ export function ChatPane({ start, end, composer, isCrewOpen, isPicking, picked, 
         <IconButton key="new" label="New tab" icon="add" onPress={onOther} />,
         <Gap key="gap" />,
         <Button key="invite" label="Invite" variant="ghost" onPress={onOther} />,
-        <IconButton key="more" label="More" icon="more" onPress={onOther} />,
+        <MenuButton
+          key="more"
+          id="chat-more"
+          label="More"
+          icon="more"
+          entries={[
+            { label: isCrewOpen ? "Fold the crew" : "Show the crew", icon: "bot", onPress: onToggleCrew },
+            { label: end ? "Show the panel" : "Hide the panel", icon: "side-panel", onPress: onTogglePanel },
+            "line",
+            { label: "Copy the chat’s name", icon: "link", onPress: () => onCopy("Launch Pad") },
+          ]}
+        />,
         end,
       ]}
       dock={
