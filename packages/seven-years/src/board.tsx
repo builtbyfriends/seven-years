@@ -28,7 +28,7 @@ export interface BoardColumnProps {
 }
 
 export const BoardColumn = ({ title, status, count, onAdd, seconds, children }: BoardColumnProps) => (
-  <Surface color="surfaceLow" border="none" radius="md" padding={{ x: 6, y: 4 }} width="fill" maxWidth={COLUMN_WIDTH} height="fill" label={title}>
+  <Surface color="surfaceLow" border="none" radius="md" padding={{ x: 6, y: "xs" }} width="fill" maxWidth={COLUMN_WIDTH} height="fill" label={title}>
     <Stack gap={6} height="fill">
       <Stack direction="row" gap={6} minHeight={28} padding={{ left: 7 }}>
         <StatusMark status={status} seconds={seconds} />

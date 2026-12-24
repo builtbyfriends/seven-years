@@ -6,7 +6,7 @@ import { type Priority, PriorityMark } from "./marks";
 
 const Pill = ({ children, label }: { children?: Node; label?: string }) => (
   <Surface color="control" border="none" radius="full" padding={{ x: 9, y: 2 }} label={label}>
-    <Stack direction="row" gap={4} minHeight={20}>
+    <Stack direction="row" gap="xs" minHeight={20}>
       {children}
     </Stack>
   </Surface>
@@ -26,7 +26,7 @@ export const Chip = ({ children }: { key?: string | number; children: string }) 
 
 /** How much it matters, without words. */
 export const PriorityChip = ({ priority }: { key?: string | number; priority: Priority }) => (
-  <Surface color="control" border="none" radius="full" padding={{ x: 4, y: 2 }}>
+  <Surface color="control" border="none" radius="full" padding={{ x: "xs", y: 2 }}>
     <Stack direction="row" gap="none" minHeight={20}>
       <PriorityMark priority={priority} />
     </Stack>
@@ -35,7 +35,7 @@ export const PriorityChip = ({ priority }: { key?: string | number; priority: Pr
 
 /** A fact with a sign in front, on a line instead of a fill. */
 export const FactChip = ({ sign, children }: { key?: string | number; sign?: Node; children: string }) => (
-  <Surface color="surface" radius="full" padding={{ x: 8, y: 3 }}>
+  <Surface color="surface" radius="full" padding={{ x: "sm", y: 3 }}>
     <Stack direction="row" gap={6} minHeight={20}>
       {sign}
       <Words>{children}</Words>
@@ -68,7 +68,7 @@ export const DiffStat = ({ added, removed }: { key?: string | number; added: num
 
 /** What someone is, next to the name. */
 export const Tag = ({ children }: { key?: string | number; children: string }) => (
-  <Surface color="control" border="none" radius="sm" padding={{ x: 4, y: 0 }}>
+  <Surface color="control" border="none" radius="sm" padding={{ x: "xs", y: "none" }}>
     <Stack direction="row" gap="none" minHeight={18}>
       <Text size="xs" color="muted" weight="medium">
         {children}
