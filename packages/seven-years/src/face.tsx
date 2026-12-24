@@ -1,6 +1,7 @@
 // People, bots and projects: a face or an icon in the hue that is theirs.
-import { Canvas, type Drawing, Stack, Surface, Text } from "doomed";
-import { type BotHue, type Hue, paints } from "./design";
+import { Image, Stack, Surface, Text } from "doomed";
+import type { BotHue, Hue } from "./design";
+import { type BotState, glim } from "./glim";
 import { Mark, Strut } from "./marks";
 
 export interface AvatarProps {
@@ -37,50 +38,16 @@ export const Avatars = ({ people, ...look }: { people: readonly { name: string; 
   </Stack>
 );
 
-/** The robot on a grid of 12, until the new bots are there: x, y, width, height, and what it is. */
-const ROBOT = [
-  [5, 0, 2, 1, "body"],
-  [5.5, 0, 1, 2, "body"],
-  [1, 4, 1, 2, "side"],
-  [10, 4, 1, 2, "side"],
-  [2, 2, 8, 6, "body"],
-  [3, 3, 6, 4, "visor"],
-  [4, 4, 1, 2, "body"],
-  [7, 4, 1, 2, "body"],
-  [5, 8, 2, 1, "side"],
-  [3, 9, 6, 3, "body"],
-] as const;
-
 export interface BotProps {
   key?: string | number;
   name: string;
   hue: BotHue;
-  /** 16 is the face alone, for a row of text. Larger ones have a tile. */
   size?: 16 | 24 | 32;
-  /** It hasn't started. */
-  isWaiting?: boolean;
+  state?: BotState;
 }
 
-export function Bot({ name, hue, size = 16, isWaiting }: BotProps) {
-  const face = size === 16 ? 14 : size * 0.6;
-  const start = (size - face) / 2;
-  const shapes = ROBOT.map(([x, y, width, height, part]): Drawing => ({
-    box: true,
-    x: start + (x / 12) * face,
-    y: start + (y / 12) * face,
-    width: (width / 12) * face,
-    height: (height / 12) * face,
-    color: part === "visor" ? 0x16181c : paints[hue],
-    alpha: (part === "side" ? 0.65 : 1) * (isWaiting ? 0.5 : 1),
-  }));
-  const drawing = <Canvas plain label={name} width={size} height={size} shapes={shapes} />;
-  if (size === 16) return drawing;
-  return (
-    <Surface palette={hue} color="accent" border="none" radius="sm" padding="none">
-      {drawing}
-    </Surface>
-  );
-}
+/** A bot: a character that takes another shape for what it does. */
+export const Bot = ({ name, hue, size = 16, state = "idle" }: BotProps) => <Image label={name} src={glim[hue][state]} width={size} height={size} fit="contain" />;
 
 /** A project's icon in its tile. */
 export const ProjectTile = ({ hue }: { key?: string | number; hue: Hue }) => (

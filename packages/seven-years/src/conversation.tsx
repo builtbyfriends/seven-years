@@ -3,6 +3,7 @@ import { Divider, type Node, Press, Stack, Surface, Text } from "doomed";
 import { Tag } from "./chip";
 import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
+import type { BotState } from "./glim";
 import { Branches, Mark, type Status, StatusMark, statusLabel, Strut } from "./marks";
 
 /** The widest a line of text gets. */
@@ -132,10 +133,11 @@ export function Crew({ name, hue, time, members, open, onToggle, seconds }: Crew
   );
 }
 
+const BOT_STATE: Record<Status, BotState> = { needs: "needs-you", working: "working", queued: "asleep", done: "done", failed: "idle" };
 const CrewRow = ({ member: { name, hue, task, status }, seconds }: { key?: string | number; member: CrewMember; seconds?: number }) => (
   <Stack direction="row" gap="sm" align="center" label={`${name}, ${statusLabel[status]}`}>
     <Strut height={CREW_ROW_HEIGHT} />
-    <Bot name="" hue={hue} isWaiting={status === "queued"} />
+    <Bot name="" hue={hue} state={BOT_STATE[status]} />
     <Text weight="medium" color={status === "queued" ? "muted" : "text"}>
       {name}
     </Text>

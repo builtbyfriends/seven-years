@@ -5,6 +5,7 @@ export { type CallProps, Composer, type ComposerProps } from "./composer";
 export { BotLine, BotMessage, CatchUp, CatchUpItem, type CatchUpItemProps, Conversation, Crew, type CrewMember, type CrewProps, Paragraph, PersonLine, Points, Question, type QuestionProps, Since, YourMessage } from "./conversation";
 export { accentPalette, type BotHue, type Hue, hues, sevenYears, type SevenYearsOptions } from "./design";
 export { Avatar, type AvatarProps, Avatars, Bot, type BotProps, ProjectTile } from "./face";
+export type { BotState } from "./glim";
 export { icon, iconNames, type SevenYearsIcon } from "./icons";
 export { Fact, Item, type ItemProps, PictureCard, type PictureCardProps, PictureTile, type PictureTileProps, SideList, SideRow } from "./items";
 export { MenuButton, type MenuButtonProps, type MenuEntry, PersonMenu, type PersonMenuProps } from "./menu";

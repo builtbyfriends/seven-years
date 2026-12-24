@@ -22,4 +22,4 @@ bun run test
 
 ## Licenses
 
-Inter and JetBrains Mono are under the SIL Open Font License, which is beside them in `packages/seven-years/fonts`. The icons are our own.
+Inter and JetBrains Mono are under the SIL Open Font License, which is beside them in `packages/seven-years/fonts`. The bots are from [Glim](https://github.com/builtbyfriends/glim), under the MIT License, which is beside them in `packages/seven-years/bots`. The icons are our own.

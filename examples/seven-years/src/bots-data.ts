@@ -1,5 +1,5 @@
 // The bots of the server, what they spend and what they did, the same as on the design canvas.
-import type { BotHue, SevenYearsIcon } from "@doomed/seven-years";
+import type { BotHue, BotState, SevenYearsIcon } from "@doomed/seven-years";
 import { BOTS } from "./project-data";
 
 export interface BotFacts {
@@ -7,6 +7,7 @@ export interface BotFacts {
   hue: BotHue;
   does: string;
   now: string;
+  state?: BotState;
   /** The icon of a thread's state, or of what it did last. */
   sign: SevenYearsIcon | "working";
   when: string;
@@ -20,14 +21,14 @@ export interface BotFacts {
 const usual = { projects: ["Launch Pad"], connectors: ["GitHub"], tools: ["Web"] } as const;
 
 export const ALL_BOTS: readonly BotFacts[] = [
-  { ...BOTS.scout, does: "fixes bugs and opens pull requests", now: "Needs you · LP-14 Merge the deep link fix into main", sign: "status-needs", when: "now", spent: 18.4, projects: ["Launch Pad", "Habit tracker", "Site refresh"], connectors: ["GitHub", "Linear", "Sentry", "Vercel"], tools: ["Web", "Computer", "Terminal"] },
-  { ...BOTS.pixel, does: "designs screens and empty states", now: "Replying to Maya in #design", sign: "reply", when: "now", spent: 25.31, ...usual, projects: ["Launch Pad", "Site refresh"] },
-  { ...BOTS.juno, does: "handles reminders and emails", now: "LP-15 Streak reminder at 8 PM", sign: "working", when: "now", spent: 14.36, ...usual },
-  { ...BOTS.steward, does: "lands pull requests on main", now: "Reviewing #214 Keep threads open", sign: "pull-request", when: "2m", spent: 4.1, ...usual },
+  { ...BOTS.scout, state: "needs-you", does: "fixes bugs and opens pull requests", now: "Needs you · LP-14 Merge the deep link fix into main", sign: "status-needs", when: "now", spent: 18.4, projects: ["Launch Pad", "Habit tracker", "Site refresh"], connectors: ["GitHub", "Linear", "Sentry", "Vercel"], tools: ["Web", "Computer", "Terminal"] },
+  { ...BOTS.pixel, state: "working", does: "designs screens and empty states", now: "Replying to Maya in #design", sign: "reply", when: "now", spent: 25.31, ...usual, projects: ["Launch Pad", "Site refresh"] },
+  { ...BOTS.juno, state: "working", does: "handles reminders and emails", now: "LP-15 Streak reminder at 8 PM", sign: "working", when: "now", spent: 14.36, ...usual },
+  { ...BOTS.steward, state: "working", does: "lands pull requests on main", now: "Reviewing #214 Keep threads open", sign: "pull-request", when: "2m", spent: 4.1, ...usual },
   { name: "Echo", hue: "cyan", does: "answers questions about the app", now: "Answered Sam in #help", sign: "channel", when: "18m", spent: 2.63, ...usual },
   { name: "Conflict Mediator", hue: "green", does: "settles merge conflicts", now: "Resolved #211", sign: "status-done", when: "2h", spent: 1.8, ...usual },
-  { ...BOTS.ledger, does: "writes summaries", now: "Idle · next run Fri 9 AM", sign: "clock", when: "Mon", spent: 1.2, ...usual },
-  { name: "Atlas", hue: "red", does: "sorts new threads", now: "Idle", sign: "moon", when: "3d", spent: 0.6, ...usual },
+  { ...BOTS.ledger, state: "asleep", does: "writes summaries", now: "Idle · next run Fri 9 AM", sign: "clock", when: "Mon", spent: 1.2, ...usual },
+  { name: "Atlas", hue: "red", state: "asleep", does: "sorts new threads", now: "Idle", sign: "moon", when: "3d", spent: 0.6, ...usual },
 ];
 
 export interface Happening {

@@ -2,12 +2,13 @@
 import { type Node, Press, Stack, Surface, Text } from "doomed";
 import type { BotHue, Hue } from "./design";
 import { Avatar, Bot } from "./face";
+import type { BotState } from "./glim";
 import type { SevenYearsIcon } from "./icons";
 import { Mark, Strut } from "./marks";
 
-export type Who = { name: string } & ({ hue: Hue; isPerson: true } | { hue: BotHue; isPerson?: false });
+export type Who = { name: string } & ({ hue: Hue; isPerson: true } | { hue: BotHue; state?: BotState; isPerson?: false });
 
-export const Face = ({ size = 32, ...who }: Who & { size?: 24 | 32 }) => (who.isPerson ? <Avatar name={who.name} hue={who.hue} size={size} /> : <Bot name={who.name} hue={who.hue} size={size} />);
+export const Face = ({ size = 32, ...who }: Who & { size?: 24 | 32 }) => (who.isPerson ? <Avatar name={who.name} hue={who.hue} size={size} /> : <Bot name={who.name} hue={who.hue} state={who.state} size={size} />);
 
 export interface DoingRowProps {
   key?: string | number;
