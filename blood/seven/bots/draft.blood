@@ -18,12 +18,13 @@ pub fn face_picker<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, f
     }
 }
 
-/// The value of a choice that opens a menu, at the end of a row.
-pub fn select_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, value: str, open: bool, move msg: Option<Msg>) {
+/// The value of a choice that opens a menu, at the end of a row. A model has its maker's `logo`, or the icon `plain`.
+pub fn select_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, value: str, open: bool, move msg: Option<Msg>, plain: Option<Icon> = .None, logo: Option<Logo> = .None) {
     let shape = Press { fill: if open { on.pressed } else { ui.Color.clear() }, hover: if open { on.pressed } else { on.hover }, pressed: on.pressed, ring: on.ink, shrink: 0.97 }
     press(mut v, look, key, value, shape, .Hug, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(13.0, 13.0) }, move msg) { v, _ =>
+        if logo is .Some(_) || plain is .Some(_) { logo_or_icon(mut v, look, logo, plain ?? .Bot, on.second, 14.0) }
         words(mut v, "value", value, .BodyStrong, on.ink)
-        icon(mut v, "chevron", .ChevronDown, on.second)
+        icon(mut v, "chevron", .ChevronDown, on.ink)
     }
     v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
 }

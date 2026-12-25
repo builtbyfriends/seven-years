@@ -22,7 +22,7 @@ fn buttons(mut v: ui.View<Msg>, look: seven.Look) {
     }
 }
 
-fn small_parts(mut v: ui.View<Msg>, look: seven.Look, fields: Fields) {
+fn small_parts(mut v: ui.View<Msg>, look: seven.Look, fields: Fields, logos: [seven.Logo]) {
     let page = look.page
     let who = [seven.Face.person("Maya", .Cyan), seven.Face.person("Remy", .Red), seven.Face.person("Olu", .Orange), seven.Face.person("Kit", .Gray)]
     v.row("pills", ui.Box { gap: 8.0, align: .Center }) { v =>
@@ -49,6 +49,9 @@ fn small_parts(mut v: ui.View<Msg>, look: seven.Look, fields: Fields) {
         for status in [seven.Status.Needs, .Working, .Queued, .Done, .Failed] { seven.status_icon(mut v, look, page, status.name(), status) }
         for i in 0u64..5u64 { seven.priority(mut v, look, page, "l${i}", [seven.Priority.None, .Low, .Medium, .High, .Urgent][i]) }
         seven.file_chip(mut v, look, "file", "spec.md", "4 kB", .Some(.Nothing))
+        seven.icon_chip(mut v, look, "tool", "Orbit", .Bolt, .None, .Some(logos[0]))
+        seven.icon_chip(mut v, look, "plain", "Terminal", .Code)
+        seven.select_button(mut v, look, page, "model", "Tally 2", false, .Some(.Nothing), .None, .Some(logos[1]))
     }
     v.row("choices", ui.Box { gap: 16.0, align: .Center }) { v =>
         seven.segmented(mut v, look, page, "a", [seven.Segment { label: "List" }, seven.Segment { label: "Board" }], 0) { _ => .Nothing }

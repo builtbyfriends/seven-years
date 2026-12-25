@@ -28,10 +28,10 @@ pub fn diff_chip_width<Msg>(mut v: ui.View<Msg>, look: Look, added: u64, removed
     std.f32.ceil(v.measure_text("+${added}", Type.Code.font()) + second) + 2.0 * look.fit(9.0, 8.0)
 }
 
-/// A place or a tool, with its icon. A `hue` colors only the icon.
-pub fn icon_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, which: Icon, hue: Option<Hue> = .None) {
+/// A place or a tool, with its logo, or its icon when it has none. A `hue` colors only the icon.
+pub fn icon_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, which: Icon, hue: Option<Hue> = .None, logo: Option<Logo> = .None) {
     v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(9.0, 9.0)) }) { v =>
-        icon(mut v, "icon", which, if hue is .Some(own) { look.tone(own).mark } else { look.card.second })
+        logo_or_icon(mut v, look, logo, which, if hue is .Some(own) { look.tone(own).mark } else { look.card.second })
         words(mut v, "text", text, .Figures, look.card.second)
     }
 }

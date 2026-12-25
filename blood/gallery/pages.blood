@@ -246,7 +246,7 @@ fn bot_draft(mut v: ui.View<Msg>, s: App) {
         seven.text_field(mut v, look, on, "tone", seven.Field { label: "Tone" }, s.fields.tone) { move _ => .Nothing }
         seven.settings_list(mut v, look, "with", "Works with") { v =>
             v.col("rows", ui.Box { pad: ui.Insets.xy(0.0, 2.0) }) { v =>
-                seven.choices(mut v, look, "model", "Model", .None) { v => seven.select_button(mut v, look, look.card, "pick", "Sonnet 5.5", false, .Some(.Nothing)) }
+                seven.choices(mut v, look, "model", "Model", .None) { v => seven.select_button(mut v, look, look.card, "pick", "Sonnet 5.5", false, .Some(.Nothing), .Some(.Bot)) }
                 seven.choices(mut v, look, "projects", "Projects", .Some(.Nothing)) { v => seven.chip(mut v, look, "pad", "Launch Pad") }
                 seven.choices(mut v, look, "connectors", "Connectors", .Some(.Nothing)) { v =>
                     seven.icon_chip(mut v, look, "a", "Sentry", .Bolt)

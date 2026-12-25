@@ -61,7 +61,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                     match s.page {
                         0 => {
                             buttons(mut v, look)
-                            small_parts(mut v, look, s.fields)
+                            small_parts(mut v, look, s.fields, s.cast.logos)
                         }
                         1 => floating(mut v, look)
                         2 => messages(mut v, s)
