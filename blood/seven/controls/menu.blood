@@ -1,0 +1,88 @@
+/// What floats: menus, popovers and tooltips.
+namespace seven
+
+/// The frame of a menu or a popover: a light base with white panels in it.
+@inline
+pub fn base<Msg>(mut v: ui.View<Msg>, look: Look, key: str, width: f32, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(floating(look, look.menu_shadow))
+    v.col(key, ui.Box { style, w: .Fixed(width), gap: GAP, pad: ui.Insets.all(GAP + 1.0) }) { v => body(mut v) }
+}
+
+/// On a Mac, `ui` blurs what lies under it. Elsewhere it is nearly solid, as in the canvas.
+fn floating(look: Look, shadow: Shadow) -> ui.Style {
+    ui.Style {
+        bg: .Some(look.base.fill.with_alpha(if look.dark { 0.92 } else { 0.96 }))
+        frost: 1.0
+        radius: BASE_RADIUS
+        border_w: 1.0
+        border: .Some(ui.Color.over_srgb(look.base.fill, look.page.ink, 0.09))
+        shadow_blur: shadow.blur
+        shadow_dy: shadow.dy
+        shadow_alpha: shadow.alpha
+    }
+}
+
+/// Puts something that floats over the window at a place, and closes it when the person clicks next to it.
+@inline
+pub fn float_over<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, x: f32, y: f32, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
+    v.stack(key, ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: true, fade_enter: true }), ..ui.Box.fill() }) { v =>
+        v.key(.Escape, ui.Mods {}, close.clone())
+        v.rect("beside", ui.Box.fill())
+        v.on_click(move close)
+        v.col("place", ui.Box { pad: insets(x, y, 0.0, 0.0) }) { v => body(mut v) }
+    }
+}
+
+/// The name of the group that follows, on the base.
+pub fn menu_label<Msg>(mut v: ui.View<Msg>, look: Look, text: str) {
+    v.row("label", bar(24.0, 0.0, sides(8.0, 8.0))) { v => words(mut v, "text", text, .MetaStrong, look.base.third) }
+}
+
+/// The rows that belong together.
+@inline
+pub fn menu_panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap: 2.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
+}
+
+pub struct MenuItem {
+    icon: Option<Icon> = .None
+    /// The keys that do the same.
+    keys: str = ""
+    /// It is the one that is picked.
+    checked: bool = false
+    destructive: bool = false
+    /// It opens another menu.
+    more: bool = false
+}
+
+pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: MenuItem, move msg: Option<Msg>) {
+    let card = look.card
+    let can = msg is .Some(_)
+    let red = look.tone(.Red)
+    let ink = if shape.destructive { red.text } else if can { card.ink } else { card.fourth }
+    // What floats has a stronger veil than a card on the page, which shows in the dark.
+    let lit = ui.Color.over_srgb(card.fill, card.ink, if look.dark { 0.1 } else { 0.06 })
+    let row = Press { fill: if shape.checked { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: if shape.destructive { red.mark } else { card.ink }, packed: true }
+    row_of(mut v, look, key, label, row, 28.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
+        if shape.icon is .Some(which) { icon(mut v, "icon", which, if shape.destructive { red.text } else if can { card.second } else { card.fourth }) }
+        cut_words(mut v, "label", label, .Body, ink)
+        if shape.keys.len() > 0 { shortcut(mut v, shape.keys, if can { card.third } else { card.fourth }) }
+        if shape.checked { icon(mut v, "check", .Check, card.ink) }
+        if shape.more { icon(mut v, "more", .ChevronRight, card.third) }
+    }
+}
+
+/// White, on the base of a popover.
+@inline
+pub fn panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap: 4.0, pad: ui.Insets.all(12.0) }) { v => body(mut v) }
+}
+
+/// What an icon does, in a word or two, and the keys for it.
+pub fn tooltip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, keys: str = "") {
+    let style = v.style(ui.Style { bg: .Some(look.page.ink), radius: 6.0, shadow_blur: 2.0, shadow_dy: 1.0, shadow_alpha: 0.12, fade_enter: true })
+    v.row(key, ui.Box { style, ..tight(24.0, 8.0, sides(8.0, 8.0)) }) { v =>
+        words(mut v, "text", text, .MetaStrong, look.page.fill)
+        if keys.len() > 0 { shortcut(mut v, keys, ui.Color.over_srgb(look.page.ink, look.page.fill, 0.58)) }
+    }
+}

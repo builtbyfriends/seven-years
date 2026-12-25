@@ -1,0 +1,54 @@
+/// What asks for an answer before anything else.
+namespace seven
+
+/// The frame of a dialog in the middle of the window, over a scrim. `close` is for Escape and a click next to it.
+/// Draw it last in a stack that fills the window. Give it a title on the base, a `panel`, and `dialog_actions` below that.
+@inline
+pub fn dialog<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, width: f32, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
+    v.stack(key, ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: true, fade_enter: true }), ..ui.Box.fill() }) { v =>
+        v.key(.Escape, ui.Mods {}, close.clone())
+        v.rect("scrim", ui.Box { style: v.style(ui.Style { bg: .Some(look.scrim) }), ..ui.Box.fill() })
+        v.on_click(move close)
+        v.col("place", ui.Box { h: .Fill, ..middle() }) { v => dialog_frame(mut v, look, "frame", width) { v => body(mut v) } }
+    }
+}
+
+/// Only the frame, for a place where there is already an overlay.
+@inline
+pub fn dialog_frame<Msg>(mut v: ui.View<Msg>, look: Look, key: str, width: f32, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(floating(look, look.dialog_shadow)), w: .Fixed(width), gap: GAP, pad: ui.Insets.all(GAP + 1.0) }) { v => body(mut v) }
+}
+
+pub fn dialog_title<Msg>(mut v: ui.View<Msg>, look: Look, text: str) {
+    v.row("title", bar(32.0, 0.0, sides(12.0, 12.0))) { v => cut_words(mut v, "text", text, .DialogTitle, look.base.ink) }
+}
+
+/// The buttons of a dialog, at the end of its base.
+@inline
+pub fn dialog_actions<Msg>(mut v: ui.View<Msg>, body: |mut ui.View<Msg>| -> ()) {
+    v.row("actions", ui.Box { justify: .End, ..bar(36.0, 8.0, sides(GAP, GAP)) }) { v => body(mut v) }
+}
+
+pub struct Question {
+    title: str
+    /// What happens, in one sentence.
+    text: str
+    /// The words on the button that does it.
+    act: str
+}
+
+/// One short question. Its title and its sentence share the panel, because one sentence gets no panel of its own.
+pub fn confirm<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, ask: Question, move close: Msg, move yes: Msg) {
+    dialog(mut v, look, key, 308.0, close.clone()) { v => confirm_body(mut v, look, ask, close.clone(), yes.clone()) }
+}
+
+pub fn confirm_body<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, ask: Question, move close: Msg, move yes: Msg) {
+    panel(mut v, look, "panel") { v =>
+        paragraph(mut v, "title", ask.title, .DialogTitle, look.card.ink)
+        paragraph(mut v, "text", ask.text, .Body, look.card.second)
+    }
+    dialog_actions(mut v) { v =>
+        button(mut v, look, look.base, "no", "Cancel", Button {}, .Some(move close))
+        button(mut v, look, look.base, "yes", ask.act, Button { kind: .Destructive }, .Some(move yes))
+    }
+}

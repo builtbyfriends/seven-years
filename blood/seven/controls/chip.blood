@@ -1,0 +1,71 @@
+/// Chips, pills, tags and dots: small facts next to something.
+namespace seven
+
+fn disc<Msg>(mut v: ui.View<Msg>, key: str, ink: ui.Color, size: f32) {
+    v.rect(key, ui.Box { style: v.style(ui.Style { bg: .Some(ink), radius: size / 2.0 }), w: .Fixed(size), h: .Fixed(size) })
+}
+
+/// Unread, or `Orange` when it needs the person. It is never a number.
+pub fn dot<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hue: Hue = .Gray) {
+    disc(mut v, key, if hue is .Gray { on.third } else { look.tone(hue).mark }, 6.0)
+}
+
+/// A state in words, with its color in the dot.
+pub fn pill<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, hue: Option<Hue> = .None) {
+    let style = v.style(control(look, 10.0))
+    v.row(key, ui.Box { style, ..tight(20.0, 6.0, sides(if hue is .Some(_) { 7.0 } else { 9.0 }, 9.0)) }) { v =>
+        if hue is .Some(which) { dot(mut v, look, look.card, "dot", which) }
+        words(mut v, "text", text, .Meta, look.card.second)
+    }
+}
+
+/// One fact, such as a pull request or a date.
+pub fn chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, face: Option<Face> = .None) {
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(if face is .Some(_) { 5.0 } else { 9.0 }, 9.0)) }) { v =>
+        if face is .Some(who) { avatar(mut v, look, look.card, "face", who, 16.0) }
+        words(mut v, "text", text, .Figures, look.card.second)
+    }
+}
+
+/// Lines added and removed.
+pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(9.0, 9.0)) }) { v =>
+        words(mut v, "added", "+${added}", .Code, look.tone(.Green).text)
+        if removed > 0 { words(mut v, "removed", "−${removed}", .Code, look.tone(.Red).text) }
+    }
+}
+
+/// A file that will go with a message, and a button that takes it out again.
+pub fn file_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, size: str, move remove: Option<Msg>, on_base: bool = false) {
+    let style = v.style(if on_base { raised(look, PANEL_RADIUS) } else { control(look, CONTROL_RADIUS) })
+    v.row(key, ui.Box { style, ..tight(32.0, 4.0, sides(9.0, 5.0)) }) { v =>
+        icon(mut v, "icon", .File, look.card.second)
+        words(mut v, "name", name, .Meta, look.card.ink)
+        words(mut v, "size", size, .Meta, look.card.third)
+        icon_button(mut v, look, look.card, "remove", "Remove ${name}", .Close, move remove, .Ghost, .Small)
+    }
+}
+
+/// A reaction to a message. `mine` when the person is one of them.
+pub fn reaction<Msg>(mut v: ui.View<Msg>, look: Look, key: str, emoji: str, count: u64, mine: bool, move msg: Option<Msg>) {
+    let shape = if mine {
+        Press { fill: look.card.hover, hover: look.card.pressed, pressed: look.card.pressed, line: look.card.strong_line, radius: 12.0, ring: look.card.ink }
+    } else {
+        Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, radius: 12.0, shadow: look.card_shadow, ring: look.card.ink }
+    }
+    press(mut v, look, key, "${emoji} ${count}", shape, .Hug, .Fixed(24.0), ui.Box { gap: 6.0, align: .Center, pad: sides(9.0, 9.0) }, move msg) { v, _ =>
+        // Text has no colors in `ui`, but an icon can be an emoji.
+        v.icon("emoji", emoji, ui.Size { w: 16.0, h: 16.0 }, ui.IconSpec { kind: .Emoji, tint: .Native {} })
+        v.decorative()
+        words(mut v, "count", "${count}", if mine { .MetaStrong } else { .Figures }, if mine { look.card.ink } else { look.card.second })
+    }
+}
+
+/// What someone is, next to the name, or another word that has to stand apart.
+pub fn tag<Msg>(mut v: ui.View<Msg>, on: Ground, text: str) {
+    let style = v.style(ui.Style { radius: 4.0, border_w: HAIRLINE, border: .Some(on.strong_line) })
+    v.row("tag", ui.Box { style, ..tight(16.0, 0.0, sides(4.0, 4.0)) }) { v => words(mut v, "text", text, .Label, on.third) }
+}
+
+/// Keys that do the same, as in a menu or a tooltip. It is text without a box.
+pub fn shortcut<Msg>(mut v: ui.View<Msg>, keys: str, ink: ui.Color) { words(mut v, "keys", keys, .Meta, ink) }

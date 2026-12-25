@@ -1,0 +1,246 @@
+/// The colors of Seven Years, in light and dark. The values are the ones in tokens.css of the canvas.
+namespace seven
+
+/// A color that means something. `Accent` is the one that the person picked, and `Gray` is the ink.
+@derive(Copy, Eq, Show)
+pub enum Hue { Green, Cyan, Blue, Purple, Magenta, Orange, Yellow, Red, Accent, Gray }
+
+/// `mark` is for dots, icons and charts. `text` reads well as words.
+@derive(Copy, Eq)
+pub struct Tone { mark: ui.Color, text: ui.Color }
+
+/// A surface, and everything that lies on it. Each color is already mixed with the surface, because `ui` blends light
+/// where the canvas blends color values, and the same see-through ink comes out different there.
+pub struct Ground {
+    fill: ui.Color
+    ink: ui.Color
+    /// Labels, names of other people, icons.
+    second: ui.Color
+    /// Times, ids and descriptions.
+    third: ui.Color
+    /// What can't be used now.
+    fourth: ui.Color
+    hover: ui.Color
+    pressed: ui.Color
+    line: ui.Color
+    strong_line: ui.Color
+    /// The groove of a segmented control.
+    track: ui.Color
+}
+
+/// The one shadow that `ui` draws for a box.
+@derive(Copy)
+pub struct Shadow { blur: f32, dy: f32, alpha: f32 }
+
+/// What only the loop of the app can tell: read it with `Live.read` after each step.
+@derive(Copy)
+pub struct Live {
+    /// What shows that it has the keyboard, and how large it is. It is none after a click.
+    focus: ui.Id = ui.Id.none()
+    w: f32 = 0.0
+    h: f32 = 0.0
+    /// What is held down.
+    pressed: ui.Id = ui.Id.none()
+    /// Moves the spinners. The rest of the time comes from the springs of `ui`.
+    seconds: f32 = 0.0
+}
+
+pub struct Look {
+    dark: bool
+    page: Ground
+    card: Ground
+    /// The frame around cards on the page.
+    tray: Ground
+    /// The frame of a menu or a dialog, which floats.
+    base: Ground
+    sidebar: Ground
+    /// The solid button, a tooltip and the switch that is on.
+    solid: Ground
+    /// The end of a card where its chips are.
+    foot: ui.Color
+    /// Around a button or a chip. It lies on its own fill, so it shows in the dark too.
+    card_line: ui.Color
+    /// Around a card and what is picked. It lies on what is behind them, so in the dark it is as light as they are.
+    card_edge: ui.Color
+    tray_line: ui.Color
+    /// Darkens the window behind a dialog.
+    scrim: ui.Color
+    card_shadow: Shadow
+    menu_shadow: Shadow
+    dialog_shadow: Shadow
+    accent_hue: f32
+    /// The sidebar shows the blurred desktop, which only a Mac has.
+    glass: bool
+    /// What lies on the sidebar in white, or in a lighter veil in the dark.
+    chip: ui.Color
+    live: Live = Live {}
+}
+
+/// `accent` is the hue of the color that the person picked, from 0 to 360.
+pub fn Look.new(dark: bool, accent: f32) -> Look {
+    if dark {
+        let line = oklch(0.93, 0.003, 258.0)
+        let ink = oklch(0.96, 0.002, 258.0)
+        let veils = Veils { ink, line, second: 0.66, third: 0.5, hover: 0.028, pressed: 0.06, thin: 0.07, strong: 0.11, track: 0.0 }
+        let page = veils.on(oklch(0.195, 0.003, 258.0))
+        let black = ui.Color.from_rgb(0u32, 1.0)
+        let page = Ground { track: ui.Color.over_srgb(page.fill, black, 0.24), ..page }
+        let card = veils.on(oklch(0.28, 0.003, 258.0))
+        let tray = veils.on(ui.Color.over_srgb(page.fill, black, 0.14))
+        let base = Veils { hover: 0.04, pressed: 0.1, ..veils }.on(oklch(0.2, 0.003, 258.0))
+        let solid = oklch(0.96, 0.002, 258.0)
+        let on_solid = oklch(0.18, 0.003, 258.0)
+        Look {
+            dark, page, card, tray, base
+            sidebar: Veils { ink: oklch(0.96, 0.0, 0.0), second: 0.76, third: 0.6, ..veils }.on(oklch(0.23, 0.0, 0.0))
+            solid: Ground { hover: ui.Color.over_srgb(solid, page.fill, 0.145), pressed: ui.Color.over_srgb(solid, page.fill, 0.264), ..Veils { ink: on_solid, line: on_solid, ..veils }.on(solid) }
+            foot: oklch(0.242, 0.003, 258.0)
+            card_line: ui.Color.over_srgb(card.fill, line, 0.1)
+            card_edge: ui.Color.over_srgb(tray.fill, line, 0.1)
+            tray_line: ui.Color.over_srgb(tray.fill, line, 0.06)
+            scrim: oklch(0.12, 0.003, 258.0).with_alpha(0.3)
+            card_shadow: Shadow { blur: 2.0, dy: 1.0, alpha: 0.24 }
+            menu_shadow: Shadow { blur: 26.0, dy: 9.0, alpha: 0.4 }
+            dialog_shadow: Shadow { blur: 48.0, dy: 18.0, alpha: 0.5 }
+            accent_hue: accent
+            glass: std.os.target() is .MacOs
+            chip: ui.Color.over_srgb(oklch(0.23, 0.0, 0.0), ui.Color.from_rgb(0xffffffu32, 1.0), 0.075)
+        }
+    } else {
+        let line = oklch(0.121, 0.003, 258.0)
+        let ink = oklch(0.21, 0.004, 258.0)
+        let veils = Veils { ink, line, second: 0.66, third: 0.5, hover: 0.03, pressed: 0.055, thin: 0.08, strong: 0.12, track: 0.05 }
+        let page = veils.on(oklch(0.985, 0.002, 258.0))
+        let card = veils.on(oklch(1.0, 0.0, 0.0))
+        let tray = veils.on(ui.Color.over_srgb(page.fill, line, 0.014))
+        let white = card.fill
+        let solid = oklch(0.2, 0.004, 258.0)
+        Look {
+            dark, page, card, tray
+            base: Veils { hover: 0.04, pressed: 0.06, ..veils }.on(oklch(0.965, 0.003, 258.0))
+            sidebar: Veils { ink: oklch(0.281, 0.0, 0.0), second: 0.76, third: 0.66, ..veils }.on(oklch(0.954, 0.0, 0.0))
+            solid: Ground { hover: ui.Color.over_srgb(solid, white, 0.117), pressed: ui.Color.over_srgb(solid, white, 0.222), ..Veils { ink: white, line: white, ..veils }.on(solid) }
+            foot: oklch(0.982, 0.002, 258.0)
+            card_line: ui.Color.over_srgb(white, line, 0.09)
+            card_edge: ui.Color.over_srgb(tray.fill, line, 0.09)
+            tray_line: ui.Color.over_srgb(tray.fill, line, 0.07)
+            scrim: oklch(0.121, 0.004, 245.47).with_alpha(0.2)
+            card_shadow: Shadow { blur: 6.0, dy: 1.5, alpha: 0.1 }
+            menu_shadow: Shadow { blur: 22.0, dy: 7.0, alpha: 0.16 }
+            dialog_shadow: Shadow { blur: 46.0, dy: 18.0, alpha: 0.24 }
+            accent_hue: accent
+            glass: std.os.target() is .MacOs
+            chip: white
+        }
+    }
+}
+
+pub fn Look.tone(look: Look, hue: Hue) -> Tone {
+    if hue is .Gray { return Tone { mark: look.page.third, text: look.page.second } }
+    let (light, chroma, turn) = look.recipe(hue)
+    let mark = oklch(light, chroma, turn)
+    if look.dark { return Tone { mark, text: mark } }
+    // On white, words need more contrast than a dot does.
+    let (light, chroma): (f32, f32) = match hue {
+        .Green => (0.542, 0.088)
+        .Cyan => (0.546, 0.064)
+        .Blue => (0.554, 0.12)
+        .Magenta => (0.565, 0.15)
+        .Orange => (0.57, 0.108)
+        .Yellow => (0.585, 0.077)
+        .Red => (0.559, 0.147)
+        .Accent => (0.55, 0.19)
+        .Purple | .Gray => (light, chroma)
+    }
+    Tone { mark, text: oklch(light, chroma, turn) }
+}
+
+/// The accent as it is when a person picks this hue.
+fn Look.accent_at(look: Look, turn: f32) -> ui.Color {
+    let (light, chroma, _) = look.recipe(.Accent)
+    oklch(light, chroma, turn)
+}
+
+/// Lightness, chroma and hue.
+priv fn Look.recipe(look: Look, hue: Hue) -> (f32, f32, f32) {
+    if look.dark {
+        match hue {
+            .Green => (0.66, 0.116, 154.62)
+            .Cyan => (0.68, 0.087, 180.52)
+            .Blue => (0.619, 0.134, 255.51)
+            .Purple => (0.594, 0.159, 294.11)
+            .Magenta => (0.653, 0.168, 355.57)
+            .Orange => (0.67, 0.138, 43.73)
+            .Yellow => (0.83, 0.11, 90.0)
+            .Red => (0.635, 0.157, 23.73)
+            .Accent => (0.68, 0.19, look.accent_hue)
+            .Gray => (0.96, 0.002, 258.0)
+        }
+    } else {
+        match hue {
+            .Green => (0.632, 0.112, 154.34)
+            .Cyan => (0.631, 0.081, 180.66)
+            .Blue => (0.589, 0.136, 255.49)
+            .Purple => (0.549, 0.148, 294.32)
+            .Magenta => (0.6, 0.159, 355.79)
+            .Orange => (0.645, 0.133, 43.83)
+            .Yellow => (0.8, 0.104, 90.0)
+            .Red => (0.584, 0.153, 23.74)
+            .Accent => (0.62, 0.19, look.accent_hue)
+            .Gray => (0.21, 0.004, 258.0)
+        }
+    }
+}
+
+/// The fill of a tinted button. The canvas mixes the hue into a surface that lets a tenth of the page through.
+fn Look.wash(look: Look, on: Ground, hue: Hue, part: f32) -> ui.Color {
+    let (light, chroma, turn) = look.recipe(hue)
+    let surface: f32 = if look.dark { 0.255 } else { 1.0 }
+    let solid = 0.9 * (1.0 - part)
+    let whole = solid + part
+    let mixed = oklch((surface * solid + light * part) / whole, chroma * part / whole, turn)
+    ui.Color.over_srgb(on.fill, mixed, whole)
+}
+
+/// The soft fill of an avatar or a mark, in its own color.
+pub fn Look.tint(look: Look, on: Ground, hue: Hue) -> ui.Color {
+    ui.Color.over_srgb(on.fill, if hue is .Gray { on.ink } else { look.tone(hue).mark }, 0.09)
+}
+
+/// Reads what the look needs from the last step. Draw again when `differs` says so.
+pub fn Live.read<Msg>(scene: ui.Scene<Msg>, seconds: f32) -> Live {
+    let focus = if scene.focus_visible() { scene.focused() } else { ui.Id.none() }
+    let at = scene.rect_of(focus) ?? ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    Live { focus, w: at.w, h: at.h, pressed: scene.eph.press, seconds }
+}
+
+pub fn Live.differs(live: Live, other: Live) -> bool {
+    live.focus != other.focus || live.w != other.w || live.h != other.h || live.pressed != other.pressed
+}
+
+/// How see-through each ink is.
+@derive(Copy)
+priv struct Veils { ink: ui.Color, line: ui.Color, second: f32, third: f32, hover: f32, pressed: f32, thin: f32, strong: f32, track: f32 }
+
+priv fn Veils.on(veils: Veils, fill: ui.Color) -> Ground {
+    Ground {
+        fill
+        ink: veils.ink
+        second: ui.Color.over_srgb(fill, veils.ink, veils.second)
+        third: ui.Color.over_srgb(fill, veils.ink, veils.third)
+        fourth: ui.Color.over_srgb(fill, veils.ink, 0.3)
+        hover: ui.Color.over_srgb(fill, veils.line, veils.hover)
+        pressed: ui.Color.over_srgb(fill, veils.line, veils.pressed)
+        line: ui.Color.over_srgb(fill, veils.line, veils.thin)
+        strong_line: ui.Color.over_srgb(fill, veils.line, veils.strong)
+        track: ui.Color.over_srgb(fill, veils.line, veils.track)
+    }
+}
+
+/// Gray when the color doesn't exist, which no token does.
+fn oklch(light: f32, chroma: f32, hue: f32) -> ui.Color {
+    match ui.tokens.oklch_to_srgba8(light.to_f64(), chroma.to_f64(), hue.to_f64(), 1.0) {
+        .Ok(rgba) => ui.Color.from_rgb(rgba >> 8, 1.0)
+        .Err(_) => ui.Color.from_rgb(0x808080u32, 1.0)
+    }
+}

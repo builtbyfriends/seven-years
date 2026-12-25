@@ -1,0 +1,72 @@
+namespace seven
+
+@derive(Copy, Eq, Show)
+priv enum Did { Save, Pick(u64), Flip }
+
+priv struct Desk { look: Look, saves: u64 = 0, picked: u64 = 0, on: bool = false }
+
+priv fn draw_desk(s: Desk, mut v: ui.View<Did>) {
+    let look = s.look
+    let page = look.page
+    v.col("desk", ui.Box { gap: 12.0, pad: ui.Insets.all(20.0) }) { v =>
+        button(mut v, look, page, "save", "Save", Button { kind: .Solid }, .Some(.Save))
+        button(mut v, look, page, "off", "Save", Button {}, .None)
+        button(mut v, look, page, "busy", "Saving", Button { loading: true }, .Some(.Save))
+        segmented(mut v, look, page, "view", [Segment { label: "List" }, Segment { label: "Board" }], s.picked) { i => .Pick(i) }
+        switch(mut v, look, page, "switch", "Search the web", s.on, .Some(.Flip))
+    }
+}
+
+priv fn work(mut s: Desk, move msg: Did, move cmds: ui.Cmds<Did>) -> ui.Cmds<Did> {
+    match msg {
+        .Save => s.saves += 1
+        .Pick(at) => s.picked = at
+        .Flip => s.on = !s.on
+    }
+    cmds
+}
+
+priv fn open_desk(state: Desk) -> ui.Scene<Did> {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Did>(400.0, 300.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_desk)
+    scene
+}
+
+priv fn click(mut scene: ui.Scene<Did>, mut state: Desk, id: ui.Id) {
+    let .Some(at) = scene.rect_of(id) else { return }
+    let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0)
+    scene.input_with(mut state, .Down { x, y }, draw_desk, work)
+    scene.input_with(mut state, .Up { x, y }, draw_desk, work)
+}
+
+test "a button works, and one that is off or busy doesn't" {
+    let state = Desk { look: Look.new(false, 300.0) }
+    let scene = open_desk(state)
+    let desk = ui.key("desk")
+    for name in ["off", "busy", "save"] { click(mut scene, mut state, desk.child(name).child("press")) }
+    assert state.saves == 1
+}
+
+test "a segment and a switch change with a click" {
+    let state = Desk { look: Look.new(false, 300.0) }
+    let scene = open_desk(state)
+    let desk = ui.key("desk")
+    click(mut scene, mut state, desk.child("view").child("parts").index(1).child("part").child("press"))
+    click(mut scene, mut state, desk.child("switch").child("press"))
+    assert state.picked == 1 && state.on
+}
+
+test "the ring shows for the keyboard and never after a click" {
+    let state = Desk { look: Look.new(false, 300.0) }
+    let scene = open_desk(state)
+    let save = ui.key("desk").child("save").child("press")
+    click(mut scene, mut state, save)
+    assert Live.read(scene, 0.0).focus.is_none()
+    let fresh = open_desk(state)
+    fresh.input_with(mut state, .Key { key: .Tab }, draw_desk, work)
+    let live = Live.read(fresh, 0.0)
+    assert live.focus == save
+    assert live.h == Size.Regular.height()
+}

@@ -1,0 +1,77 @@
+/// Who it is: a person, a bot, a server or a project.
+namespace seven
+
+@derive(Copy)
+pub enum Face {
+    /// Round, with the first letter of the name.
+    Person { letter: u32, hue: Hue }
+    /// Square with round corners, with the first letter of the name.
+    Server { letter: u32, hue: Hue }
+    Project { icon: Icon, hue: Hue }
+    /// A picture, with its own corners: the live character of a bot, which Glorb draws, or the mark of a server.
+    Picture { image: ui.ImageId }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Presence { Online, Away, Busy }
+
+pub fn Face.person(name: str, hue: Hue) -> Face { .Person { letter: first(name), hue } }
+
+pub fn Face.server(name: str, hue: Hue) -> Face { .Server { letter: first(name), hue } }
+
+priv fn first(name: str) -> u32 { if name.len() == 0 { ' ' } else { std.text.decode_char(name, 0).c } }
+
+/// `size` is 16, 24, 32 or 40, or 30 next to two lines of text.
+pub fn avatar<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, face: Face, size: f32, presence: Option<Presence> = .None) {
+    v.stack(key, ui.Box { w: .Fixed(size), h: .Fixed(size) }) { v =>
+        match face {
+            .Picture { image } => v.image("picture", ui.Size { w: size, h: size }, image)
+            .Person { letter, hue } => plate(mut v, look, on, hue, size, size / 2.0) { v => initial(mut v, look, letter, hue, size) }
+            .Server { letter, hue } => plate(mut v, look, on, hue, size, if size < 24.0 { 4.0 } else { CONTROL_RADIUS }) { v => initial(mut v, look, letter, hue, size) }
+            .Project { icon: which, hue } => plate(mut v, look, on, hue, size, if size < 24.0 { 4.0 } else { CONTROL_RADIUS }) { v =>
+                icon(mut v, "icon", which, look.tone(hue).text)
+            }
+        }
+        if presence is .Some(state) {
+            v.row("presence", ui.Box { h: .Fill, align: .End, justify: .End }) { v =>
+                v.stack("dot", ui.Box { w: .Fixed(8.0), h: .Fixed(8.0) }) { v =>
+                    // The gap between the face and the dot is a ring in the color of the ground.
+                    v.canvas_static("gap", ui.Size { w: 8.0, h: 8.0 }) { c =>
+                        c.arc(ui.canvas.Pt.new(4.0, 4.0), 4.5, 0.0, ui.motion.TAU, ui.canvas.StrokeStyle { width: 3.0, ink: on.fill })
+                    }
+                    disc(mut v, "state", look.tone(match state { .Online => Hue.Green, .Away => Hue.Yellow, .Busy => Hue.Red }).mark, 8.0)
+                }
+            }
+        }
+    }
+    v.decorative()
+}
+
+@inline
+priv fn plate<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, hue: Hue, size: f32, radius: f32, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(look.tint(on, hue)), radius })
+    v.row("plate", ui.Box { style, w: .Fixed(size), h: .Fixed(size), ..middle() }) { v => body(mut v) }
+}
+
+priv fn initial<Msg>(mut v: ui.View<Msg>, look: Look, letter: u32, hue: Hue, size: f32) {
+    let kind: Type = if size >= 40.0 { .MessageStrong } else if size >= 30.0 { .BodyTitle } else if size >= 24.0 { .Letter } else { .TinyLetter }
+    words(mut v, "letter", std.text.from_scalar(letter), kind, look.tone(hue).text)
+}
+
+/// Faces that overlap by 4, with a gap of 2 around each one.
+pub fn avatar_group<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, faces: [Face], size: f32) {
+    let step = size - 4.0
+    v.stack(key, ui.Box { w: .Fixed(step * faces.len().to_f32() + 4.0), h: .Fixed(size) }) { v =>
+        for i in 0..faces.len() {
+            let left = step * i.to_f32()
+            v.stack_at("face", i, ui.Box { h: .Fill, pad: sides(left, 0.0) }) { v =>
+                if i > 0 {
+                    v.canvas_static("gap", ui.Size { w: size, h: size }) { c =>
+                        c.arc(ui.canvas.Pt.new(size / 2.0, size / 2.0), size / 2.0 + 0.5, 0.0, ui.motion.TAU, ui.canvas.StrokeStyle { width: 3.0, ink: on.fill })
+                    }
+                }
+                avatar(mut v, look, on, "who", faces[i], size)
+            }
+        }
+    }
+}

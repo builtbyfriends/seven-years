@@ -1,0 +1,35 @@
+namespace seven
+
+priv struct Page { width: f32, spans: Vec<Span> }
+
+priv fn draw_page(s: Page, mut v: ui.View<u8>) {
+    let look = Look.new(false, 300.0)
+    v.col("page", ui.Box { h: .Fill }) { v => prose(mut v, look, look.page, "text", s.spans, .Body, look.page.ink, s.width) }
+}
+
+/// How many lines the text takes.
+priv fn lines_of(move page: Page) -> u64 {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<u8>(800.0, 600.0)
+    let _ = scene.step_with(page, mut window, ui.OutlineText {}, draw_page)
+    let .Some(at) = scene.rect_of(ui.key("page").child("text")) else { return 0 }
+    (at.h / Type.Body.line()).to_u64()
+}
+
+test "text that fits stays on one line, with strong words and code in it" {
+    assert lines_of(Page { width: 700.0, spans: [plain("Back under "), code("/c/:key"), plain(", with a "), strong("test"), plain(".")] }) == 1
+}
+
+test "text breaks where the room ends, and never in a word" {
+    let words = "one two three four five six seven eight nine ten"
+    let wide = lines_of(Page { width: 160.0, spans: [plain(words.clone())] })
+    assert wide > 1
+    assert lines_of(Page { width: 80.0, spans: [plain(words.clone())] }) > wide
+    assert lines_of(Page { width: 10.0, spans: [plain("unbreakable")] }) == 1
+}
+
+test "a line in the text starts a new line" {
+    assert lines_of(Page { width: 700.0, spans: [plain("first\nsecond\n\nfourth")] }) == 4
+}
+
+test "nothing takes no room" { assert lines_of(Page { width: 700.0, spans: [] }) == 0 }

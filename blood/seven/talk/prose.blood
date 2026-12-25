@@ -1,0 +1,126 @@
+/// Text with strong words and code in it. `ui` gives a text one font, so the lines are broken here.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum Mark { Plain, Strong, Code }
+
+pub struct Span { text: str, mark: Mark = .Plain }
+
+pub fn plain(move text: str) -> Span { Span { text } }
+
+pub fn strong(move text: str) -> Span { Span { text, mark: .Strong } }
+
+pub fn code(move text: str) -> Span { Span { text, mark: .Code } }
+
+/// Around code, on each side.
+priv const CODE_PAD: f32 = 4.0
+
+/// Some of the words of one span, on one line. `from` and `to` count bytes of its text.
+@derive(Copy)
+struct Piece { span: u64, from: u64, to: u64, x: f32, w: f32 }
+
+/// The font of a mark, next to text of `kind`.
+priv fn Mark.font(mark: Mark, kind: Type) -> ui.Font {
+    match mark {
+        .Plain => kind.font()
+        .Strong => match kind { .Message => Type.MessageStrong.font(), _ => Type.BodyStrong.font() }
+        .Code => ui.Font { line_height: 16.0, trim_line_height: false, ..ui.Font.sized(if kind.line() > 20.0 { 12.6 } else { 11.7 }, Type.Code.font().face) }
+    }
+}
+
+/// Text that breaks into lines at `width`. A line in a span breaks too, and every word stays whole.
+pub fn prose<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], kind: Type, ink: ui.Color, width: f32) {
+    let lines = break_lines(mut v, spans, kind, width)
+    let height = kind.line()
+    v.col(key, ui.Box { w: .Fixed(width) }) { v =>
+        for i in 0..lines.len() {
+            v.stack_ix(i, ui.Box { h: .Fixed(height) }) { v =>
+                for n in 0..lines[i].len() { write_piece(mut v, look, on, n, spans, lines[i][n], kind, ink) }
+            }
+        }
+    }
+}
+
+priv fn write_piece<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, n: u64, spans: [Span], piece: Piece, kind: Type, ink: ui.Color) {
+    let span = spans[piece.span]
+    let height = kind.line()
+    let font = span.mark.font(kind)
+    let text = span.text[piece.from..piece.to]
+    v.row_at("piece", n, ui.Box { h: .Fill, align: .Center, pad: sides(piece.x, 0.0) }) { v =>
+        if span.mark is .Code {
+            let style = v.style(ui.Style { bg: .Some(on.pressed), radius: 4.0 })
+            v.row("code", ui.Box { style, ..tight(18.0, 0.0, sides(CODE_PAD, CODE_PAD)) }) { v =>
+                v.text_box("text", text, .Hug, .Fixed(16.0), v.style(ui.Style { color: .Some(look.card.ink), font }))
+            }
+        } else {
+            v.text_box("text", text, .Hug, .Fixed(height), v.style(ui.Style { color: .Some(ink), font: ui.Font { line_height: height, ..font } }))
+        }
+    }
+}
+
+/// Where each piece goes. Words that follow each other in a span and on a line are one piece.
+fn break_lines<Msg>(mut v: ui.View<Msg>, spans: [Span], kind: Type, width: f32) -> Vec<Vec<Piece>> {
+    let lines: Vec<Vec<Piece>> = []
+    let line: Vec<Piece> = []
+    let x: f32 = 0.0
+    // A space that waits for the next word, which may go to the next line.
+    let gap: f32 = 0.0
+    for s in 0..spans.len() {
+        let span = spans[s]
+        let font = span.mark.font(kind)
+        let pad = if span.mark is .Code { CODE_PAD } else { 0.0 }
+        let space = v.measure_text("a a", font) - v.measure_text("aa", font)
+        let at = 0u64
+        while at < span.text.len() {
+            let c = span.text.byte(at)
+            if c == '\n' {
+                lines.push(std.mem.replace(mut line, []))
+                x = 0.0
+                gap = 0.0
+                at += 1
+                continue
+            }
+            if c == ' ' {
+                gap = space
+                at += 1
+                continue
+            }
+            let end = at
+            while end < span.text.len() && span.text.byte(end) != ' ' && span.text.byte(end) != '\n' { end += 1 }
+            let w = v.measure_text(span.text[at..end], font)
+            let joins = line.len() > 0 && line[line.len() - 1].span == s
+            // Words that touch the span before them belong to its word, unless they are too long for the line.
+            if x > 0.0 && x + gap + w > width + 0.5 {
+                lines.push(std.mem.replace(mut line, []))
+                x = 0.0
+                gap = 0.0
+                joins = false
+            }
+            if joins {
+                let last = line.len() - 1
+                line[last].to = end
+                line[last].w = v.measure_text(span.text[line[last].from..end], font) + 2.0 * pad
+                x = line[last].x + line[last].w
+            } else {
+                line.push(Piece { span: s, from: at, to: end, x: x + gap, w: w + 2.0 * pad })
+                x += gap + w + 2.0 * pad
+            }
+            gap = 0.0
+            at = end
+        }
+    }
+    if line.len() > 0 { lines.push(move line) }
+    lines
+}
+
+/// One line with strong words in it: what stands out is `on.ink` and the rest is `on.second`. The last span is cut when there is no room.
+fn phrase<Msg>(mut v: ui.View<Msg>, on: Ground, key: str, spans: [Span]) {
+    v.row(key, ui.Box { h: .Fixed(20.0), gap: 3.5 }) { v =>
+        for i in 0..spans.len() {
+            let (kind, ink): (Type, ui.Color) = if spans[i].mark is .Strong { (.BodyStrong, on.ink) } else { (.Body, on.second) }
+            v.row_ix(i, ui.Box { w: if i + 1 == spans.len() { .Fill } else { .Hug } }) { v =>
+                if i + 1 == spans.len() { cut_words(mut v, "text", spans[i].text, kind, ink) } else { words(mut v, "text", spans[i].text, kind, ink) }
+            }
+        }
+    }
+}

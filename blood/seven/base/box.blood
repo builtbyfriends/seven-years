@@ -1,0 +1,50 @@
+/// Small helpers for the boxes that every component uses.
+namespace seven
+
+/// Half a point, so one pixel on a dense screen.
+pub const HAIRLINE: f32 = 0.5
+
+/// The gap around and between the panels of a base. The corners follow it: 16 outside and 12 inside.
+pub const GAP: f32 = 4.0
+pub const BASE_RADIUS: f32 = 16.0
+pub const PANEL_RADIUS: f32 = 12.0
+pub const CONTROL_RADIUS: f32 = 8.0
+
+fn sides(left: f32, right: f32) -> ui.Insets { ui.Insets { left, top: 0.0, right, bottom: 0.0 } }
+
+fn insets(left: f32, top: f32, right: f32, bottom: f32) -> ui.Insets { ui.Insets { left, top, right, bottom } }
+
+/// Things next to each other, in the middle of the height.
+fn bar(height: f32, gap: f32, pad: ui.Insets = ui.Insets.zero()) -> ui.Box {
+    ui.Box { h: .Fixed(height), gap, align: .Center, pad }
+}
+
+/// The same, as wide as what is in it.
+fn tight(height: f32, gap: f32, pad: ui.Insets = ui.Insets.zero()) -> ui.Box {
+    ui.Box { w: .Hug, h: .Fixed(height), gap, align: .Center, pad }
+}
+
+fn middle() -> ui.Box { ui.Box { align: .Center, justify: .Center } }
+
+/// White with a hairline and a soft shadow: a card and what is picked.
+fn raised(look: Look, radius: f32) -> ui.Style {
+    ui.Style {
+        bg: .Some(look.card.fill)
+        radius
+        border_w: HAIRLINE
+        border: .Some(look.card_edge)
+        shadow_blur: look.card_shadow.blur
+        shadow_dy: look.card_shadow.dy
+        shadow_alpha: look.card_shadow.alpha
+    }
+}
+
+/// The same with a line of a whole point, for a control.
+fn control(look: Look, radius: f32) -> ui.Style { ui.Style { border_w: 1.0, border: .Some(look.card_line), ..raised(look, radius) } }
+
+/// Pushes what follows to the end of a row or a column.
+fn push<Msg>(mut v: ui.View<Msg>, key: str) { v.spacer(key, .Fill, .Fill) }
+
+fn across<Msg>(mut v: ui.View<Msg>, key: str, ink: ui.Color) {
+    v.rect(key, ui.Box { style: v.style(ui.Style { bg: .Some(ink) }), h: .Fixed(HAIRLINE) })
+}

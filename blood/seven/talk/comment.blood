@@ -1,0 +1,75 @@
+/// A comment on a thread, and what happened while the person was away.
+namespace seven
+
+/// Who and when on the base, and what they said in the panel. Draw that in the body, with `prose` of `comment_width`.
+/// `via` is the thread where it was said, when that is another one.
+@inline
+pub fn comment<Msg>(mut v: ui.View<Msg>, look: Look, key: str, author: Author, time: str, via: str, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.tray
+    let style = v.style(ui.Style { bg: .Some(on.fill), radius: BASE_RADIUS, border_w: 1.0, border: .Some(look.tray_line) })
+    v.col(key, ui.Box { style, pad: ui.Insets.all(GAP + 1.0) }) { v =>
+        v.row("head", bar(34.0, 6.0, insets(6.0, 4.0, 8.0, 6.0))) { v =>
+            avatar(mut v, look, on, "face", author.face, 24.0)
+            words(mut v, "name", author.name, .BodyStrong, on.ink)
+            if author.bot { tag(mut v, on, "BOT") }
+            if via.len() > 0 {
+                words(mut v, "in", "in", .Body, on.third)
+                cut_words(mut v, "via", via, .Body, on.second)
+            } else {
+                push(mut v, "rest")
+            }
+            words(mut v, "time", time, .Figures, on.third)
+        }
+        card(mut v, look, "panel") { v => v.col("in", ui.Box { gap: 8.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v => body(mut v) } }
+    }
+}
+
+/// The room for text in a comment of this width.
+pub fn comment_width(width: f32) -> f32 { width - 34.0 }
+
+/// Rows of what waits for the person, and one for all that is done. The app shows it after 30 minutes away.
+@inline
+pub fn catch_up<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, away: str, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { gap: 16.0 }) { v =>
+        divider(mut v, on, "away", "While you were away, ${away}")
+        tray(mut v, look, "items") { v => body(mut v) }
+    }
+}
+
+pub struct CatchUpItem {
+    face: Face
+    /// What happened. The strong words stand out.
+    title: [Span]
+    status: Status
+    /// The thread it is about.
+    detail: str
+    /// The words on the button.
+    action: str
+}
+
+/// Something that needs the person has a white button, and what failed has a quiet one.
+pub fn catch_up_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, item: CatchUpItem, move msg: Msg) {
+    let on = look.card
+    card(mut v, look, key) { v =>
+        v.row("in", bar(48.0, 12.0, sides(8.0, 8.0))) { v =>
+            avatar(mut v, look, on, "face", item.face, 30.0)
+            v.col("text", ui.Box {}) { v =>
+                phrase(mut v, on, "title", item.title)
+                v.row("detail", bar(16.0, 6.0)) { v =>
+                    status_icon(mut v, look, on, "status", item.status)
+                    cut_words(mut v, "text", item.detail, .Meta, on.third)
+                }
+            }
+            button(mut v, look, on, "act", item.action, Button { kind: if item.status is .Failed { .Ghost } else { .Raised }, size: .Small }, .Some(move msg))
+        }
+    }
+}
+
+/// Everything that is done, in one row on the tray.
+pub fn catch_up_done<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: [Span], move msg: Msg) {
+    v.row(key, bar(32.0, 16.0, sides(12.0, 8.0))) { v =>
+        status_icon(mut v, look, look.tray, "status", .Done)
+        phrase(mut v, look.tray, "title", title)
+        button(mut v, look, look.tray, "act", "Show", Button { kind: .Ghost, size: .Small }, .Some(move msg))
+    }
+}

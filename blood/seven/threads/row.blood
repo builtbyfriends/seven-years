@@ -1,0 +1,36 @@
+/// Threads in a list.
+namespace seven
+
+pub struct Thread { id: str, title: str, status: Status, priority: Priority = .None }
+
+pub struct ThreadRow {
+    thread: Thread
+    /// How many threads it is under. Each one moves it in.
+    depth: u64 = 0
+    /// It is open next to the list.
+    open: bool = false
+}
+
+/// The body draws chips at the end, which never get smaller. The title is cut instead.
+@inline
+pub fn thread_row<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: ThreadRow, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+    let thread = shape.thread
+    let row = Press { fill: if shape.open { on.pressed } else { ui.Color.clear() }, hover: if shape.open { on.pressed } else { on.hover }, pressed: on.pressed, ring: on.ink, packed: true }
+    v.row(key, ui.Box { pad: sides(24.0 * shape.depth.to_f32(), 0.0) }) { v =>
+        row_of(mut v, look, "row", "${thread.id} ${thread.title}", row, 36.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+            status_icon(mut v, look, on, "status", thread.status)
+            v.row("number", ui.Box { w: .Fixed(53.0) }) { v => cut_words(mut v, "id", thread.id, .Figures, on.third) }
+            cut_words(mut v, "title", thread.title, if shape.open { .BodyStrong } else { .Body }, if thread.status is .Done { on.second } else { on.ink })
+            v.row("chips", tight(24.0, 4.0)) { v => body(mut v) }
+        }
+    }
+}
+
+/// The name of the threads that follow, by how they go.
+pub fn thread_group<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, status: Status, count: u64) {
+    v.row("group", ui.Box { style: v.style(ui.Style { bg: .Some(on.hover), radius: CONTROL_RADIUS }), ..bar(32.0, 8.0, sides(8.0, 8.0)) }) { v =>
+        status_icon(mut v, look, on, "status", status)
+        words(mut v, "name", status.name(), .BodyStrong, on.ink)
+        words(mut v, "count", "${count}", .Code, on.third)
+    }
+}

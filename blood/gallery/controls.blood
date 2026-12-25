@@ -1,0 +1,110 @@
+namespace gallery
+
+fn buttons(mut v: ui.View<Msg>, look: seven.Look) {
+    let page = look.page
+    v.row("kinds", ui.Box { gap: 12.0, align: .Center }) { v =>
+        seven.button(mut v, look, page, "solid", "Create project", seven.Button { kind: .Solid }, .Some(.Nothing))
+        seven.button(mut v, look, page, "raised", "Cancel", seven.Button {}, .Some(.Nothing))
+        seven.button(mut v, look, page, "accent", "Upgrade", seven.Button { kind: .Accent }, .Some(.Nothing))
+        seven.button(mut v, look, page, "ghost", "Edit", seven.Button { kind: .Ghost }, .Some(.Nothing))
+        seven.button(mut v, look, page, "delete", "Delete project", seven.Button { kind: .Destructive }, .Some(.Nothing))
+        seven.icon_button(mut v, look, page, "more", "More", .More, .Some(.Nothing))
+        seven.icon_button(mut v, look, page, "add", "Add", .Add, .Some(.Nothing), .Raised)
+    }
+    v.row("sizes", ui.Box { gap: 12.0, align: .Center }) { v =>
+        seven.button(mut v, look, page, "small", "Button", seven.Button { size: .Small }, .Some(.Nothing))
+        seven.button(mut v, look, page, "regular", "Button", seven.Button {}, .Some(.Nothing))
+        seven.button(mut v, look, page, "large", "Button", seven.Button { size: .Large }, .Some(.Nothing))
+        seven.button(mut v, look, page, "icon", "New thread", seven.Button { icon: .Some(.Add) }, .Some(.Nothing))
+        seven.button(mut v, look, page, "off", "Button", seven.Button {}, .None)
+        seven.button(mut v, look, page, "off solid", "Button", seven.Button { kind: .Solid }, .None)
+        seven.button(mut v, look, page, "loading", "Saving", seven.Button { loading: true }, .Some(.Nothing))
+    }
+}
+
+fn small_parts(mut v: ui.View<Msg>, look: seven.Look, fields: Fields) {
+    let page = look.page
+    let who = [seven.Face.person("Maya", .Cyan), seven.Face.person("Remy", .Red), seven.Face.person("Olu", .Orange), seven.Face.person("Kit", .Gray)]
+    v.row("pills", ui.Box { gap: 8.0, align: .Center }) { v =>
+        seven.pill(mut v, look, "a", "Active", .Some(.Green))
+        seven.pill(mut v, look, "b", "Needs you", .Some(.Orange))
+        seven.pill(mut v, look, "c", "Queued", .Some(.Gray))
+        seven.pill(mut v, look, "d", "Inbox")
+        seven.chip(mut v, look, "e", "deep links")
+        seven.chip(mut v, look, "f", "Maya", .Some(who[0]))
+        seven.diff_chip(mut v, look, "g", 42, 7)
+        seven.reaction(mut v, look, "h", "🎉", 1, false, .Some(.Nothing))
+        seven.reaction(mut v, look, "i", "👍", 3, true, .Some(.Nothing))
+        seven.tag(mut v, page, "BOT")
+    }
+    v.row("faces", ui.Box { gap: 12.0, align: .Center }) { v =>
+        for i in 0u64..4u64 { seven.avatar(mut v, look, page, "p${i}", who[0], [16.0f32, 24.0, 32.0, 40.0][i]) }
+        seven.avatar(mut v, look, page, "s", seven.Face.server("Acme", .Purple), 32.0)
+        seven.avatar(mut v, look, page, "r", .Project { icon: .Star, hue: .Blue }, 32.0)
+        seven.avatar(mut v, look, page, "on", who[2], 32.0, .Some(.Online))
+        seven.avatar(mut v, look, page, "away", who[2], 24.0, .Some(.Away))
+        seven.avatar_group(mut v, look, page, "g", who, 24.0)
+    }
+    v.row("signs", ui.Box { gap: 12.0, align: .Center }) { v =>
+        for status in [seven.Status.Needs, .Working, .Queued, .Done, .Failed] { seven.status_icon(mut v, look, page, status.name(), status) }
+        for i in 0u64..5u64 { seven.priority(mut v, look, page, "l${i}", [seven.Priority.None, .Low, .Medium, .High, .Urgent][i]) }
+        seven.file_chip(mut v, look, "file", "spec.md", "4 kB", .Some(.Nothing))
+    }
+    v.row("choices", ui.Box { gap: 16.0, align: .Center }) { v =>
+        seven.segmented(mut v, look, page, "a", [seven.Segment { label: "List" }, seven.Segment { label: "Board" }], 0) { _ => .Nothing }
+        seven.segmented(mut v, look, page, "b", [seven.Segment { label: "List", icon: .Some(.List) }, seven.Segment { label: "Board", icon: .Some(.Board) }], 1) { _ => .Nothing }
+        seven.tabs(mut v, look, page, "tabs", [seven.Tab { label: "Coordinator", icon: .Some(.Message) }, seven.Tab { label: "Threads", icon: .Some(.List), count: 2 }, seven.Tab { label: "Library", icon: .Some(.File) }], 0) { _ => .Nothing }
+    }
+    v.row("switches", ui.Box { gap: 16.0, align: .Center }) { v =>
+        seven.switch(mut v, look, page, "a", "On", true, .Some(.Nothing))
+        seven.switch(mut v, look, page, "b", "Off", false, .Some(.Nothing))
+        seven.switch(mut v, look, page, "c", "Off", false, .None)
+        seven.tooltip(mut v, look, "tip", "Send", "Enter")
+    }
+    seven.divider(mut v, page, "divider", "While you were away, 2h 14m")
+    v.row("fields", ui.Box { gap: 16.0 }) { v =>
+        seven.text_field(mut v, look, page, "a", seven.Field { label: "Project name", help: "Shown in the sidebar" }, fields.name) { move _ => .Nothing }
+        seven.text_field(mut v, look, page, "b", seven.Field { label: "Email", error: "Enter a full email address" }, fields.email) { move _ => .Nothing }
+        seven.text_field(mut v, look, page, "c", seven.Field { label: "Search", hint: "Find a thread", icon: .Some(.Search) }, fields.empty) { move _ => .Nothing }
+        seven.text_field(mut v, look, page, "d", seven.Field { label: "Server", disabled: true }, fields.name) { move _ => .Nothing }
+    }
+}
+
+fn floating(mut v: ui.View<Msg>, look: seven.Look) {
+    v.row("menus", ui.Box { gap: 24.0 }) { v =>
+        seven.base(mut v, look, "servers", 248.0) { v =>
+            seven.menu_label(mut v, look, "Servers")
+            seven.menu_panel(mut v, look, "one") { v =>
+                seven.menu_item(mut v, look, "a", "Acme Studio", seven.MenuItem { checked: true }, .Some(.Nothing))
+                seven.menu_item(mut v, look, "b", "Side Door", seven.MenuItem {}, .Some(.Nothing))
+            }
+            seven.menu_panel(mut v, look, "two") { v =>
+                seven.menu_item(mut v, look, "a", "Invite people", seven.MenuItem { icon: .Some(.PersonAdd) }, .Some(.Nothing))
+                seven.menu_item(mut v, look, "b", "Settings", seven.MenuItem { icon: .Some(.Settings), keys: "Ctrl+," }, .Some(.Nothing))
+                seven.menu_item(mut v, look, "c", "Keyboard shortcuts", seven.MenuItem { keys: "Ctrl+/" }, .None)
+                seven.menu_item(mut v, look, "d", "Set status", seven.MenuItem { icon: .Some(.React), more: true }, .Some(.Nothing))
+            }
+            seven.menu_panel(mut v, look, "three") { v => seven.menu_item(mut v, look, "a", "Leave server", seven.MenuItem { icon: .Some(.SignOut), destructive: true }, .Some(.Nothing)) }
+        }
+        seven.base(mut v, look, "popover", 320.0) { v =>
+            seven.panel(mut v, look, "panel") { v =>
+                seven.words(mut v, "title", "Medium", .BodyStrong, look.card.ink)
+                seven.paragraph(mut v, "text", "Cards with a few rows", .Body, look.card.second)
+            }
+        }
+    }
+    seven.tray(mut v, look, "tray") { v =>
+        seven.tray_label(mut v, look, "Needs you", .Some(.Purple)) { v => seven.pill(mut v, look, "open", "2 open", .Some(.Orange)) }
+        seven.card(mut v, look, "thread") { v =>
+            v.col("text", ui.Box { gap: 8.0, pad: ui.Insets.xy(16.0, 12.0) }) { v =>
+                seven.words(mut v, "id", "LP-14", .Figure, look.card.ink)
+                seven.paragraph(mut v, "text", "Merge the deep link fix into main. Scout is waiting for your approval.", .Body, look.card.second)
+            }
+            seven.card_foot(mut v, look) { v =>
+                seven.cut_words(mut v, "owner", "Owned by Scout", .Meta, look.card.second)
+                seven.pill(mut v, look, "checks", "Checks passed", .Some(.Green))
+            }
+        }
+        seven.button_pair(mut v, look, "Approve", .Some(.Nothing), "Ask for changes", .Some(.Nothing))
+    }
+}

@@ -1,0 +1,118 @@
+/// What every control is made of: something to press, with any content, and a ring when the keyboard is on it.
+namespace seven
+
+/// What a press looks like. Without a `hover` or a `pressed` it keeps its fill.
+pub struct Press {
+    fill: ui.Color = ui.Color.clear()
+    hover: ui.Color = ui.Color.clear()
+    pressed: ui.Color = ui.Color.clear()
+    line: ui.Color = ui.Color.clear()
+    line_width: f32 = 1.0
+    radius: f32 = CONTROL_RADIUS
+    shadow: Shadow = Shadow { blur: 0.0, dy: 0.0, alpha: 0.0 }
+    /// The ring has the color of the thing that has the keyboard.
+    ring: ui.Color
+    /// How small it gets while it is held down.
+    shrink: f32 = 1.0
+    /// A row touches the next one, so its ring lies on its own edge.
+    packed: bool = false
+}
+
+/// Something to press. `label` is for screen readers and tests. Without a message it can't be used.
+/// The body gets whether the pointer is over it.
+@inline
+pub fn press<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: Press, w: ui.Sizing, h: ui.Sizing, inside: ui.Box, move msg: Option<Msg>, body: |mut ui.View<Msg>, bool| -> ()) {
+    let id = v.scope_id().child(key).child("press")
+    let held = look.live.pressed == id
+    let can = msg is .Some(_)
+    let scale = if shape.shrink < 1.0 && can { v.spring(key, if held { shape.shrink } else { 1.0 }, ui.motion.LEAD) } else { 1.0 }
+    v.stack(key, ui.Box { style: v.style(ui.Style { scale, opacity: if can { 1.0 } else { 0.5 } }), w, h }) { v =>
+        press_flat(mut v, look, label, shape, move msg)
+        v.row("in", ui.Box { w, h: .Fill, ..inside }) { v => body(mut v, can && v.is_hovered(id)) }
+        ring(mut v, look, id, shape.ring, shape.radius, shape.packed)
+    }
+}
+
+/// How many half points the glow is wide.
+priv const GLOW: u64 = 20
+
+/// The ring around `id` when it has the keyboard: a line and a soft glow, in its own color.
+fn ring<Msg>(mut v: ui.View<Msg>, look: Look, id: ui.Id, ink: ui.Color, radius: f32, packed: bool) {
+    if look.live.focus == id { glow(mut v, look, look.live.w, look.live.h, ink, radius, packed) }
+}
+
+/// The ring itself, around a box of this size.
+fn glow<Msg>(mut v: ui.View<Msg>, look: Look, w: f32, h: f32, ink: ui.Color, radius: f32, packed: bool) {
+    if !(w > 0.0) { return }
+    let (width, middle): (f32, f32) = if packed { (1.0, -0.5) } else { (1.5, 1.75) }
+    v.canvas_static("ring", ui.Size { w, h }) { c =>
+        // `ui` blends light, where a bright glow on a dark ground comes out much stronger.
+        let strength: f32 = if look.dark { 0.018 } else { 0.2 }
+        // A shadow of 10, in lines of half a point. It fades to nothing, so nobody sees where it ends.
+        for i in 0..GLOW {
+            let far = (i.to_f32() + 0.5) / GLOW.to_f32()
+            let left = 1.0 - far
+            outline(mut c, w, h, radius, middle + width / 2.0 + far * GLOW.to_f32() / 2.0, 0.5, ink.with_alpha(strength * left * left))
+        }
+        outline(mut c, w, h, radius, middle, width, ink)
+    }
+    v.decorative()
+}
+
+/// A line around a box with round corners, `out` away from it.
+priv fn outline(mut c: ui.canvas.Ctx, w: f32, h: f32, radius: f32, out: f32, width: f32, ink: ui.Color) {
+    let stroke = ui.canvas.StrokeStyle { width, ink }
+    let (left, top, right, bottom) = (-out, -out, w + out, h + out)
+    let r = std.f32.min(radius, h / 2.0) + out
+    if right - left > 2.0 * r {
+        c.line(ui.canvas.Pt.new(left + r, top), ui.canvas.Pt.new(right - r, top), stroke)
+        c.line(ui.canvas.Pt.new(left + r, bottom), ui.canvas.Pt.new(right - r, bottom), stroke)
+    }
+    if bottom - top > 2.0 * r {
+        c.line(ui.canvas.Pt.new(left, top + r), ui.canvas.Pt.new(left, bottom - r), stroke)
+        c.line(ui.canvas.Pt.new(right, top + r), ui.canvas.Pt.new(right, bottom - r), stroke)
+    }
+    let quarter: f32 = 1.570796
+    c.arc(ui.canvas.Pt.new(right - r, bottom - r), r, 0.0, quarter, stroke)
+    c.arc(ui.canvas.Pt.new(left + r, bottom - r), r, quarter, quarter * 2.0, stroke)
+    c.arc(ui.canvas.Pt.new(left + r, top + r), r, quarter * 2.0, quarter * 3.0, stroke)
+    c.arc(ui.canvas.Pt.new(right - r, top + r), r, quarter * 3.0, quarter * 4.0, stroke)
+}
+
+/// Only what is pressed, in the stack that is open. The caller draws what lies on it, and the ring.
+fn press_flat<Msg>(mut v: ui.View<Msg>, look: Look, label: str, shape: Press, move msg: Option<Msg>) {
+    let clear = ui.Color.clear()
+    let held = look.live.pressed == v.scope_id().child("press")
+    let surface = ui.Style {
+        bg: .Some(shape.fill)
+        hover_bg: .Some(shape.hover)
+        pressed_bg: .Some(shape.pressed)
+        border_w: shape.line_width
+        border: .Some(shape.line)
+        radius: shape.radius
+        shadow_blur: shape.shadow.blur
+        shadow_dy: shape.shadow.dy
+        shadow_alpha: if held { 0.0 } else { shape.shadow.alpha }
+        // The label isn't drawn, and it must not make the control wider.
+        color: .Some(clear), hover_color: .Some(clear), pressed_color: .Some(clear)
+        font: ui.Font.sized(1.0, 0)
+    }
+    match move msg {
+        .Some(sent) => v.button_box("press", label, .Fill, .Fill, v.style(surface), move sent)
+        .None => {
+            v.row("press", ui.Box { style: v.style(ui.Style { hover_bg: .None, pressed_bg: .None, ..surface }), h: .Fill }) { _ => () }
+            v.describe(ui.DISABLED, label)
+        }
+    }
+}
+
+/// A row that goes from edge to edge. When it can't be used its own inks say so, and it isn't see-through.
+@inline
+fn row_of<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: Press, height: f32, inside: ui.Box, move msg: Option<Msg>, body: |mut ui.View<Msg>, bool| -> ()) {
+    v.stack(key, ui.Box { h: .Fixed(height) }) { v =>
+        let id = v.scope_id().child("press")
+        press_flat(mut v, look, label, shape, move msg)
+        v.row("in", ui.Box { h: .Fill, ..inside }) { v => body(mut v, v.is_hovered(id)) }
+        ring(mut v, look, id, shape.ring, shape.radius, shape.packed)
+    }
+}

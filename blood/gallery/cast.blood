@@ -1,0 +1,75 @@
+/// Who is in the gallery: live bots from Glorb, and the marks of three servers.
+namespace gallery
+
+pub struct Bot { character: glorb.Character, image: ui.ImageId }
+
+pub struct Cast { scout: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, servers: Vec<ui.ImageId> }
+
+/// Pixels for every picture. The largest bot here is 30 points wide.
+priv const SIDE: u64 = 90
+priv const WHOLE: u64 = 114
+
+fn Bot.new(color: glorb.Color, state: glorb.State, phase: f64) -> Bot {
+    Bot { character: glorb.Character.new(color, state, phase), image: ui.ImageId.none() }
+}
+
+fn Bot.face(bot: Bot) -> seven.Face { .Picture { image: bot.image } }
+
+fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost } {
+    let servers: Vec<ui.ImageId> = []
+    for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
+        servers.push(window.upload_image(mark(colors), SIDE, SIDE))
+    }
+    Cast {
+        scout: Bot.new(.Blue, .NeedsYou, 0.4), pixel: Bot.new(.Purple, .NeedsYou, 1.9), juno: Bot.new(.Orange, .Working, 3.1)
+        ledger: Bot.new(.Cyan, .Idle, 5.0), pad: Bot.new(.Yellow, .Idle, 7.3), servers
+    }
+}
+
+fn Cast.advance(mut cast: Cast, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
+    refresh(mut cast.scout, mut window, seconds)
+    refresh(mut cast.pixel, mut window, seconds)
+    refresh(mut cast.juno, mut window, seconds)
+    refresh(mut cast.ledger, mut window, seconds)
+    refresh(mut cast.pad, mut window, seconds)
+}
+
+priv fn refresh(mut bot: Bot, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
+    bot.character.advance(seconds)
+    // Glorb leaves room for its shadow. The canvas has the character as large as the avatar, so the edge goes.
+    let whole = bot.character.picture(WHOLE)
+    let pixels: Vec<u8> = Vec.with_capacity(SIDE * SIDE * 4)
+    let edge = (WHOLE - SIDE) / 2
+    for y in edge..edge + SIDE {
+        for at in (y * WHOLE + edge) * 4..(y * WHOLE + edge + SIDE) * 4 { pixels.push(whole[at]) }
+    }
+    bot.image = window.replace_image(bot.image, pixels, SIDE, SIDE)
+}
+
+/// Three colors that run into each other, with round corners.
+priv fn mark(colors: [u32; 3]) -> Vec<u8> {
+    let pixels: Vec<u8> = Vec.with_capacity(SIDE * SIDE * 4)
+    let side = SIDE.to_f32()
+    let radius = side / 6.0
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            let (px, py) = (x.to_f32() + 0.5, y.to_f32() + 0.5)
+            let weights = [near(px, py, 0.0, 0.0, side), near(px, py, side, side * 0.3, side), near(px, py, side * 0.6, side, side)]
+            let whole = weights[0] + weights[1] + weights[2]
+            for shift in [16u32, 8, 0] {
+                let sum: f32 = 0.0
+                for i in 0u64..3u64 { sum += ((colors[i] >> shift) & 0xff).to_f32() * weights[i] }
+                pixels.push((sum / whole).to_u8())
+            }
+            let dx = std.f32.max(std.f32.max(radius - px, px - (side - radius)), 0.0)
+            let dy = std.f32.max(std.f32.max(radius - py, py - (side - radius)), 0.0)
+            pixels.push((std.f32.clamp(radius - std.f32.sqrt(dx * dx + dy * dy) + 0.5, 0.0, 1.0) * 255.0).to_u8())
+        }
+    }
+    pixels
+}
+
+priv fn near(x: f32, y: f32, to_x: f32, to_y: f32, side: f32) -> f32 {
+    let far = ((x - to_x) * (x - to_x) + (y - to_y) * (y - to_y)) / (side * side)
+    1.0 / (far * far + 0.03)
+}

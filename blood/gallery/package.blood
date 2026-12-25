@@ -1,0 +1,13 @@
+/// Every component in every state, to look at next to the canvas.
+Package {
+    name: "gallery"
+    entry: "gallery.main"
+    deps: [
+        Dep { name: "seven", source: .Path { path: "../seven" } }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "glorb", source: .Git { url: "https://github.com/builtbyfriends/glorb.git", rev: "616a27f6df3a33d9fd5e68897b855bd89c238b91", path: "character" }, caps: [.Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["glorb", "glorb.glass"], caps: [.Scheduler] }
+    ]
+}

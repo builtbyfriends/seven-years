@@ -1,0 +1,90 @@
+/// Where people write a message.
+namespace seven
+
+/// The room for the text: `COMPOSER_LINE` for one line, and at most `COMPOSER_MOST`. Then the text scrolls.
+pub const COMPOSER_LINE: f32 = 22.0
+pub const COMPOSER_MOST: f32 = 192.0
+
+/// Left of the field are the padding of the card, the button and a gap. Right of it is the padding.
+priv const BEFORE: f32 = 48.0
+priv const AFTER: f32 = 16.0
+
+/// Where a composer stands.
+@derive(Copy, Eq, Show)
+pub enum ComposerPlace {
+    /// It floats over the end of a chat, with a frame of its own.
+    Floating
+    /// It lies in a `composer_tray`, which has the frame.
+    InTray
+    /// Nobody can write here.
+    Disabled
+}
+
+/// Without `send` there is nothing to send yet, and the button is quiet. Without `attach` nothing can be added.
+/// `field` draws it with the key "text": a `text_field` of `ui` for one line, or its `editor`. `height` is how high its text is.
+/// `files` draws a `file_chip` with `on_base` for each file, above the field.
+@inline
+pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, place: ComposerPlace, height: f32, move attach: Option<Msg>, move send: Option<Msg>, has_files: bool, files: |mut ui.View<Msg>| -> (), field: |mut ui.View<Msg>| -> ()) {
+    let disabled = place is .Disabled
+    let room = std.f32.clamp(height, COMPOSER_LINE, COMPOSER_MOST)
+    let shadow = if disabled { Shadow { blur: 0.0, dy: 0.0, alpha: 0.0 } } else { look.menu_shadow }
+    let frame = if place is .InTray { ui.Style {} } else {
+        ui.Style {
+            bg: .Some(if disabled { look.page.fill } else { look.tray.fill }), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line)
+            shadow_blur: shadow.blur, shadow_dy: shadow.dy, shadow_alpha: shadow.alpha
+        }
+    }
+    let on = if disabled { look.tray } else { look.card }
+    let ready = send is .Some(_)
+    v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad: ui.Insets.all(if place is .InTray { 0.0 } else { GAP }) }) { v =>
+        if has_files { v.row("files", ui.Box { gap: GAP }) { v => files(mut v) } }
+        v.row("in", ui.Box { gap: GAP, align: .End }) { v =>
+            v.stack("card", ui.Box { h: .Fixed(room + 26.0) }) { v =>
+                v.rect("surface", ui.Box { h: .Fill, style: v.style(if disabled { quiet(look) } else { raised(look, PANEL_RADIUS) }) })
+                v.row("in", ui.Box { h: .Fill, gap: 4.0, align: .End, pad: insets(8.0, 8.0, 12.0, 8.0) }) { v =>
+                    icon_button(mut v, look, on, "attach", "Attach", .Add, move attach, .Ghost, .Large)
+                    v.col("field", ui.Box { h: .Fill, pad: insets(4.0, 5.0, 4.0, 5.0) }) { v => field(mut v) }
+                }
+                // The ring goes around the card, and the text in it is what has the keyboard.
+                if look.live.focus == v.scope_id().child("in").child("field").child("text") {
+                    glow(mut v, look, look.live.w + BEFORE + AFTER, room + 26.0, on.ink.with_alpha(0.5), PANEL_RADIUS, true)
+                }
+            }
+            let plain = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: look.card.ink }
+            let full = Press { fill: look.solid.fill, hover: look.solid.hover, pressed: look.solid.pressed, line: ui.Color.clear(), shrink: 0.94, ..plain }
+            if ready {
+                press(mut v, look, "send", "Send", full, .Fixed(48.0), .Fixed(48.0), middle(), move send) { v, _ => icon(mut v, "icon", .Send, look.solid.ink) }
+            } else {
+                // Nothing to send is not the same as not allowed, so it isn't see-through.
+                v.row("nothing", ui.Box { style: v.style(if disabled { quiet(look) } else { raised(look, PANEL_RADIUS) }), w: .Fixed(48.0), h: .Fixed(48.0), ..middle() }) { v => icon(mut v, "icon", .Send, on.third) }
+                v.describe(ui.DISABLED, "Send")
+            }
+        }
+    }
+}
+
+priv fn quiet(look: Look) -> ui.Style { ui.Style { bg: .Some(look.tray.fill), radius: PANEL_RADIUS, border_w: HAIRLINE, border: .Some(look.tray.line) } }
+
+/// A composer with a line above it, such as what the message replies to, or below it, such as what a bot does now.
+@inline
+pub fn composer_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(look.tray.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) })
+    v.col(key, ui.Box { style, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
+}
+
+/// A line of a `composer_tray`. Without an icon it has the spinner. `close` takes it away.
+pub fn composer_note<Msg>(mut v: ui.View<Msg>, look: Look, key: str, which: Option<Icon>, text: str, move close: Option<Msg>) {
+    v.row(key, bar(36.0, 8.0, sides(10.0, 4.0))) { v =>
+        if which is .Some(sign) { icon(mut v, "icon", sign, look.tray.second) } else { spinner(mut v, look, "icon", look.tray.second) }
+        cut_words(mut v, "text", text, .Body, look.tray.ink)
+        if close is .Some(_) { icon_button(mut v, look, look.tray, "close", "Close", .Close, move close, .Ghost, .Small) }
+    }
+}
+
+/// The field for one line. Its message is a change for `ui.TextField.apply_change`. For more lines, draw an `editor` of `ui`.
+@inline
+pub fn composer_field<Msg>(mut v: ui.View<Msg>, look: Look, hint: str, value: ui.TextField, send: |move ui.FieldChange| -> Msg) {
+    let ink = if value.value.len() > 0 { look.card.ink } else { look.card.third }
+    let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(14.0, Type.Message.font().face), text_align: .Some(.Left), pad: ui.Insets.zero() })
+    v.text_field("text", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(move change) })
+}

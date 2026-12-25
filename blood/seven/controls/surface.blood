@@ -1,0 +1,59 @@
+/// Cards, and the frames that hold them.
+namespace seven
+
+/// A thin frame around cards on the page. Everything in it is 4 apart.
+@inline
+pub fn tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(look.tray.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) })
+    v.col(key, ui.Box { style, gap: GAP, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
+}
+
+/// The name of what is in a tray, in capitals, with room at the end for a pill or a button.
+@inline
+pub fn tray_label<Msg>(mut v: ui.View<Msg>, look: Look, text: str, dot: Option<Hue>, end: |mut ui.View<Msg>| -> ()) {
+    v.row("label", bar(28.0, 8.0, sides(8.0, 8.0))) { v =>
+        if dot is .Some(hue) { disc(mut v, "dot", look.tone(hue).mark, 8.0) }
+        words(mut v, "text", text.upper(), .Label, look.tray.second)
+        push(mut v, "rest")
+        end(mut v)
+    }
+}
+
+/// White, on a tray, a base or the page. It has no padding of its own.
+@inline
+pub fn card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v => body(mut v) }
+}
+
+/// A card in a soft color, for something that goes wrong or needs a look. It has no line around it.
+pub fn tinted<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hue: Hue, title: str, text: str) {
+    let ink = look.tone(hue).text
+    v.col(key, ui.Box { style: v.style(ui.Style { bg: .Some(look.wash(on, hue, 0.14)), radius: PANEL_RADIUS }), pad: insets(12.0, 8.0, 12.0, 8.0) }) { v =>
+        cut_words(mut v, "title", title, .BodyStrong, ink)
+        cut_words(mut v, "text", text, .Meta, ink)
+    }
+}
+
+/// The last line of a card, one shade off, for what belongs to all of it.
+@inline
+pub fn card_foot<Msg>(mut v: ui.View<Msg>, look: Look, body: |mut ui.View<Msg>| -> ()) {
+    card_foot_of(mut v, look, 32.0, 8.0, 8.0) { v => body(mut v) }
+}
+
+@inline
+fn card_foot_of<Msg>(mut v: ui.View<Msg>, look: Look, height: f32, gap: f32, side: f32, body: |mut ui.View<Msg>| -> ()) {
+    let inner = PANEL_RADIUS - HAIRLINE
+    v.col("foot", ui.Box { pad: insets(HAIRLINE, 0.0, HAIRLINE, HAIRLINE) }) { v =>
+        across(mut v, "line", look.card.line)
+        let style = v.style(ui.Style { bg: .Some(look.foot), radii: .Some(ui.CornerRadii { br: inner, bl: inner }) })
+        v.row("in", ui.Box { style, ..bar(height, gap, sides(side, side)) }) { v => body(mut v) }
+    }
+}
+
+/// A line between two parts of the page, with a few words at its end.
+pub fn divider<Msg>(mut v: ui.View<Msg>, on: Ground, key: str, text: str = "") {
+    v.row(key, bar(16.0, 8.0)) { v =>
+        across(mut v, "line", on.strong_line)
+        if text.len() > 0 { words(mut v, "text", text, .MetaStrong, on.second) }
+    }
+}
