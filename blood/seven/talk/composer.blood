@@ -127,6 +127,6 @@ pub fn composer_note<Msg>(mut v: ui.View<Msg>, look: Look, key: str, note: Note,
 @inline
 pub fn composer_field<Msg>(mut v: ui.View<Msg>, look: Look, hint: str, value: ui.TextField, send: |move ui.FieldChange| -> Msg) {
     let ink = if value.value.len() > 0 { look.card.ink } else { look.card.third }
-    let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(14.0, Type.Message.font().face), text_align: .Some(.Left), pad: ui.Insets.zero() })
+    let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(look.kind(.Message).font().size_pt, Type.Message.font().face), text_align: .Some(.Left), pad: ui.Insets.zero() })
     v.text_field("text", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(move change) })
 }

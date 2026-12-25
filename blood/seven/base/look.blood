@@ -54,6 +54,8 @@ pub struct Look {
     tray: Ground
     /// The frame of a menu or a dialog, which floats.
     base: Ground
+    /// A strip across a card, which lies a little deeper than it.
+    inset: Ground
     sidebar: Ground
     /// The solid button, a tooltip and the switch that is on.
     solid: Ground
@@ -75,6 +77,8 @@ pub struct Look {
     /// What lies on the sidebar in white, or in a lighter veil in the dark.
     chip: ui.Color
     live: Live = Live {}
+    /// The app runs on a phone: text to read is a size larger, and what a finger has to hit is 44 high.
+    phone: bool = false
 }
 
 /// `accent` is the hue of the color that the person picked, from 0 to 360.
@@ -94,13 +98,15 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
         let on_solid = oklch(0.18, 0.003, 258.0)
         Look {
             dark, page, card, tray, base
+            inset: veils.on(oklch(0.235, 0.003, 258.0))
             sidebar: Veils { ink: oklch(0.96, 0.0, 0.0), second: 0.76, third: 0.6, ..veils }.on(oklch(0.23, 0.0, 0.0))
             solid: Ground { hover: ui.Color.over_srgb(solid, page.fill, 0.145), pressed: ui.Color.over_srgb(solid, page.fill, 0.264), ..Veils { ink: on_solid, line: on_solid, ..veils }.on(solid) }
             foot: oklch(0.242, 0.003, 258.0)
             card_line: ui.Color.over_srgb(card.fill, line, 0.1)
             card_edge: ui.Color.over_srgb(tray.fill, line, 0.1)
             tray_line: ui.Color.over_srgb(tray.fill, line, 0.06)
-            scrim: oklch(0.12, 0.003, 258.0).with_alpha(0.3)
+            // The canvas has 0.3 here and 0.2 in the light, but `ui` blends light, which darkens less.
+            scrim: oklch(0.12, 0.003, 258.0).with_alpha(0.42)
             card_shadow: Shadow { blur: 2.0, dy: 1.0, alpha: 0.24 }
             menu_shadow: Shadow { blur: 26.0, dy: 9.0, alpha: 0.4 }
             dialog_shadow: Shadow { blur: 48.0, dy: 18.0, alpha: 0.5 }
@@ -120,13 +126,14 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
         Look {
             dark, page, card, tray
             base: Veils { hover: 0.04, pressed: 0.06, ..veils }.on(oklch(0.965, 0.003, 258.0))
+            inset: veils.on(oklch(0.965, 0.003, 258.0))
             sidebar: Veils { ink: oklch(0.281, 0.0, 0.0), second: 0.76, third: 0.66, ..veils }.on(oklch(0.954, 0.0, 0.0))
             solid: Ground { hover: ui.Color.over_srgb(solid, white, 0.117), pressed: ui.Color.over_srgb(solid, white, 0.222), ..Veils { ink: white, line: white, ..veils }.on(solid) }
             foot: oklch(0.982, 0.002, 258.0)
             card_line: ui.Color.over_srgb(white, line, 0.09)
             card_edge: ui.Color.over_srgb(tray.fill, line, 0.09)
             tray_line: ui.Color.over_srgb(tray.fill, line, 0.07)
-            scrim: oklch(0.121, 0.004, 245.47).with_alpha(0.2)
+            scrim: oklch(0.121, 0.004, 245.47).with_alpha(0.4)
             card_shadow: Shadow { blur: 6.0, dy: 1.5, alpha: 0.1 }
             menu_shadow: Shadow { blur: 22.0, dy: 7.0, alpha: 0.16 }
             dialog_shadow: Shadow { blur: 46.0, dy: 18.0, alpha: 0.24 }
@@ -202,6 +209,23 @@ fn Look.wash(look: Look, on: Ground, hue: Hue, part: f32) -> ui.Color {
     let whole = solid + part
     let mixed = oklch((surface * solid + light * part) / whole, chroma * part / whole, turn)
     ui.Color.over_srgb(on.fill, mixed, whole)
+}
+
+/// One of two sizes: next to a pointer, and under a finger.
+fn Look.fit(look: Look, desk: f32, phone: f32) -> f32 { if look.phone { phone } else { desk } }
+
+/// The kind of text that a phone shows where a desk shows `kind`. What says it once stays the same.
+pub fn Look.kind(look: Look, kind: Type) -> Type {
+    if !look.phone { return kind }
+    match kind {
+        .Message => .PhoneMessage
+        .MessageStrong => .PhoneMessageStrong
+        .Body => .PhoneBody
+        .BodyStrong => .PhoneBodyStrong
+        .BodyTitle => .PanelTitle
+        .BodyFigures => .PhoneFigures
+        _ => kind
+    }
 }
 
 /// A tray with this much of a color in it, for what a person has to notice next to a composer.

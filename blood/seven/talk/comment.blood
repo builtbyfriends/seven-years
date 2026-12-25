@@ -51,7 +51,7 @@ pub struct CatchUpItem {
 pub fn catch_up_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, item: CatchUpItem, move msg: Msg) {
     let on = look.card
     card(mut v, look, key) { v =>
-        v.row("in", bar(48.0, 12.0, sides(8.0, 8.0))) { v =>
+        v.row("in", bar(look.fit(48.0, 52.0), 12.0, sides(8.0, 8.0))) { v =>
             avatar(mut v, look, on, "face", item.face, 30.0)
             v.col("text", ui.Box {}) { v =>
                 phrase(mut v, on, "title", item.title)

@@ -75,12 +75,12 @@ fn comments(mut v: ui.View<Msg>, s: App) {
     }
 }
 
-fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, files: bool, place: seven.ComposerPlace = .Floating) {
+fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, files: bool, place: seven.ComposerPlace = .Floating, hint: str = "Ask Launch Pad or start a thread") {
     let send: Option<Msg> = if text.value.len() > 0 { .Some(.Send) } else { .None }
     seven.composer(mut v, look, key, seven.Composer { place, has_files: files }, .Some(.Nothing), send, { v =>
         seven.file_chip(mut v, look, "a", "composer-layout.png", "", .Some(.Nothing), true)
         seven.file_chip(mut v, look, "b", "migration.sql", "", .Some(.Nothing), true)
-    }, { _ => () }) { v => seven.composer_field(mut v, look, "Ask Launch Pad or start a thread", text) { move change => .Write(move change) } }
+    }, { _ => () }) { v => seven.composer_field(mut v, look, hint, text) { move change => .Write(move change) } }
 }
 
 /// With the model of the bot at its end, and while the bot works, a button that stops it.

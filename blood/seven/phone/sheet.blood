@@ -1,0 +1,71 @@
+/// What a phone opens when a finger rests on a message.
+namespace seven
+
+/// Where it comes from: more than it is high, so it starts below the screen.
+priv const SHEET_RISE: f32 = 400.0
+/// A pull this far down closes it.
+priv const SHEET_PULL: f32 = 48.0
+
+/// Only the handle is on the base. Put `sheet_faces` and a `sheet_panel` for each group below it.
+/// `close` is for the handle, a pull on it, and a tap next to the sheet. Draw it last in a stack that fills the screen.
+@inline
+pub fn message_sheet<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
+    v.stack(key, ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: true, fade_enter: true }), ..ui.Box.fill() }) { v =>
+        v.key(.Escape, ui.Mods {}, close.clone())
+        v.rect("scrim", ui.Box { style: v.style(ui.Style { bg: .Some(look.scrim) }), ..ui.Box.fill() })
+        v.on_click(close.clone())
+        v.col("place", ui.Box { h: .Fill, justify: .End, pad: ui.Insets.all(8.0) }) { v =>
+            v.col("sheet", ui.Box { style: v.style(ui.Style { enter_dy: SHEET_RISE, ..floating(look, look.dialog_shadow) }), gap: GAP, pad: ui.Insets.all(GAP) }) { v =>
+                sheet_handle(mut v, look, close.clone())
+                body(mut v)
+            }
+        }
+    }
+}
+
+priv fn sheet_handle<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, move close: Msg) {
+    v.stack("handle", ui.Box { h: .Fixed(24.0) }) { v =>
+        // One box takes the tap and the pull. A button on top of it would keep the pull for itself.
+        v.row("pull", ui.Box { h: .Fill, ..middle() }) { v => v.rect("bar", ui.Box { style: v.style(ui.Style { bg: .Some(look.base.fourth), radius: 2.0 }), w: .Fixed(36.0), h: .Fixed(4.0) }) }
+        v.on_click(close.clone())
+        v.on_drag({ pull => if pull.kind is .End && pull.dy > SHEET_PULL { .Some(close.clone()) } else { .None } })
+        v.describe(0u8, "Close")
+        ring(mut v, look, v.scope_id().child("pull"), look.base.ink, PANEL_RADIUS, RING_IN)
+    }
+}
+
+/// The reactions that one tap gives, in a panel of their own. There is room for six.
+@inline
+pub fn sheet_faces<Msg>(mut v: ui.View<Msg>, look: Look, emoji: [str], pick: |u64| -> Msg) {
+    let on = look.card
+    card(mut v, look, "faces") { v =>
+        v.row("in", ui.Box { h: .Fixed(60.0), align: .Center, justify: .SpaceBetween, pad: sides(8.0, 8.0) }) { v =>
+            for i in 0..emoji.len() {
+                v.row_ix(i, ui.Box.hug()) { v =>
+                    let shape = Press { fill: on.hover, hover: on.pressed, pressed: on.pressed, radius: 22.0, ring: on.ink, shrink: 0.92 }
+                    press(mut v, look, "face", emoji[i], shape, .Fixed(44.0), .Fixed(44.0), middle(), .Some(pick(i))) { v, _ =>
+                        v.icon("emoji", emoji[i], ui.Size { w: 20.0, h: 20.0 }, ui.IconSpec { kind: .Emoji, tint: .Native {} })
+                        v.decorative()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Things to do that belong together, as `sheet_item`.
+@inline
+pub fn sheet_panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    card(mut v, look, key) { v => v.col("in", ui.Box { pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
+}
+
+pub fn sheet_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, move msg: Option<Msg>, destructive: bool = false) {
+    let on = look.card
+    let can = msg is .Some(_)
+    let red = look.tone(.Red).text
+    let ink = if !can { on.fourth } else if destructive { red } else { on.ink }
+    row_of(mut v, look, key, label, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 44.0, ui.Box { gap: 12.0, align: .Center, pad: sides(12.0, 12.0) }, move msg) { v, _ =>
+        icon(mut v, "icon", which, if can && !destructive { on.second } else { ink })
+        cut_words(mut v, "label", label, .PhoneMessage, ink)
+    }
+}

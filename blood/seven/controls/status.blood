@@ -20,6 +20,17 @@ pub fn status_icon<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, s
     }
 }
 
+/// A ring with half a disc in it.
+fn half_done<Msg>(mut v: ui.View<Msg>, key: str, ink: ui.Color) {
+    v.canvas_static(key, ui.Size { w: 16.0, h: 16.0 }) { c =>
+        let pen = Pen { scale: 1.0, ink }
+        pen.arc(mut c, 8.0, 8.0, 5.375, 0.0, ui.motion.TAU)
+        // An arc as wide as its own radius is a slice of a disc.
+        c.arc(ui.canvas.Pt.new(8.0, 8.0), 1.3125, -0.25 * ui.motion.TAU, 0.25 * ui.motion.TAU, ui.canvas.StrokeStyle { width: 2.625, ink })
+    }
+    v.describe(0u8, "Working")
+}
+
 @derive(Copy, Eq, Show)
 pub enum Priority { None, Low, Medium, High, Urgent }
 

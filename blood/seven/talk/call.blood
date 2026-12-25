@@ -45,10 +45,11 @@ pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lin
         }
         if !call.transcript {
             let id = whole.child("at").child("room").child("pill").child("press")
-            let shown = v.hover_within(whole) || look.live.focus == id
+            // A finger can't stay over it, so a phone always shows it.
+            let shown = look.phone || v.hover_within(whole) || look.live.focus == id
             // The room is taller than this column, which it leaves at the top.
             v.col("at", ui.Box { h: .Fixed(1.0), align: .Center, justify: .End, style: v.style(ui.Style { opacity: v.spring("shown", if shown { 1.0 } else { 0.0 }, ui.motion.SWIFT) }) }) { v =>
-                v.col("room", ui.Box { w: .Hug, h: .Fixed(31.0) }) { v =>
+                v.col("room", ui.Box { w: .Hug, h: .Fixed(look.fit(31.0, 34.0)) }) { v =>
                     // The pointer crosses the gap on its way here, and the button has to stay.
                     v.on_drag({ _ => .None })
                     let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.97 }

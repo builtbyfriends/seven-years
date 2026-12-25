@@ -1,7 +1,7 @@
 /// One of a few: a segmented control, tabs and a switch.
 namespace seven
 
-pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false }
+pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false, unread: Option<Hue> = .None }
 
 /// `picked` is the one that is on. With a `width`, the segments share it. Two or three views of the same thing, or a filter with few choices.
 pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, width: Option<f32> = .None, pick: |u64| -> Msg) {
@@ -28,17 +28,23 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, par
             for i in 0..parts.len() {
                 let part = parts[i]
                 let now = i == picked
-                v.row_ix(i, ui.Box { w: .Fixed(wide[i]), h: .Fixed(24.0) }) { v =>
+                v.stack_ix(i, ui.Box { w: .Fixed(wide[i]), h: .Fixed(24.0) }) { v =>
                     let msg: Option<Msg> = if part.disabled { .None } else { .Some(pick(i)) }
                     press(mut v, look, "part", part.label, Press { radius: 6.0, ring: on.ink }, .Fill, .Fill, middle(), move msg) { v, over =>
                         let ink = if now || over { on.ink } else { on.second }
                         if part.icon is .Some(which) { icon(mut v, "icon", which, ink) } else { words(mut v, "label", part.label, if now { .MetaStrong } else { .Meta }, ink) }
                     }
                     v.describe(if now { ui.SELECTED } else { 0u8 }, "")
+                    if part.unread is .Some(hue) { unread_dot(mut v, look, on, wide[i], hue) }
                 }
             }
         }
     }
+}
+
+/// At the top right of the icon in a segment.
+priv fn unread_dot<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, w: f32, hue: Hue) {
+    v.row("unread", ui.Box { pad: insets(w / 2.0 + 8.0, 2.0, 0.0, 0.0) }) { v => dot(mut v, look, on, "dot", hue) }
 }
 
 pub struct Tab { label: str, icon: Option<Icon> = .None, count: u64 = 0, hue: Option<Hue> = .None }

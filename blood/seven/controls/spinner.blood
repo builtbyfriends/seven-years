@@ -14,9 +14,10 @@ priv const DROPS: [[f32; 5]; 4] = [
 ]
 
 /// For work that goes on now. It is gray, except on a colored button.
-pub fn spinner<Msg>(mut v: ui.View<Msg>, look: Look, key: str, ink: ui.Color) {
+pub fn spinner<Msg>(mut v: ui.View<Msg>, look: Look, key: str, ink: ui.Color, size: f32 = 16.0) {
+    let scale = size / 16.0
     let turn = look.live.seconds / SPINNER_LOOP
-    v.canvas_static(key, ui.Size { w: 16.0, h: 16.0 }) { c =>
+    v.canvas_static(key, ui.Size { w: size, h: size }) { c =>
         for row in 0..TILES {
             for column in 0..TILES {
                 let x = (column.to_f32() + 0.5) / 4.0 - 1.0
@@ -33,7 +34,7 @@ pub fn spinner<Msg>(mut v: ui.View<Msg>, look: Look, key: str, ink: ui.Color) {
                 // Squares of 1.5 on whole pixels. A line comes out a quarter longer at each end.
                 let left = column.to_f32() * 2.0 + 0.25
                 let middle = row.to_f32() * 2.0 + 0.75
-                c.line(ui.canvas.Pt.new(left, middle), ui.canvas.Pt.new(left + 1.0, middle), ui.canvas.StrokeStyle { width: 1.5, ink: ink.with_alpha(0.13 + 0.87 * light) })
+                c.line(ui.canvas.Pt.new(left * scale, middle * scale), ui.canvas.Pt.new((left + 1.0) * scale, middle * scale), ui.canvas.StrokeStyle { width: 1.5 * scale, ink: ink.with_alpha(0.13 + 0.87 * light) })
             }
         }
     }

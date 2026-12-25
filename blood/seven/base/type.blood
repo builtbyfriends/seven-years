@@ -29,8 +29,24 @@ pub enum Type {
     PanelTitle
     DialogTitle
     PageTitle
+    /// 14 on 20, for names, states and second lines on a phone.
+    PhoneBody
+    PhoneBodyStrong
+    PhoneFigures
+    /// 15 on 24. What people and bots write, on a phone.
+    PhoneMessage
+    PhoneMessageStrong
+    /// 16 on 22. A row of the sidebar on a phone.
+    PhoneRow
+    PhoneRowStrong
+    /// 16 on 24. The name of a page on a phone.
+    PhoneTitle
+    /// 18 on 24. The head of the sidebar on a phone.
+    PhoneHead
     /// 12 on 16, mono.
     Code
+    /// 12 on 20, mono. A line of a file.
+    CodeLine
     /// 15 on 22, mono. A figure in a row of them.
     Number
     /// 22 on 28, mono.
@@ -52,14 +68,15 @@ pub fn load_fonts(mut window: ui.Window, folder: str) needs { ui.WindowHost } {
     // `ui` has equal digits and wide letters only on Android, so these two are cuts of Inter that have them built in.
     let _ = window.font(FIGURES, "${folder}/Inter-Figures.ttf", 0)
     let _ = window.font(LABEL, "${folder}/Inter-Label.ttf", 0)
-    let _ = window.font(MONO, "${folder}/JetBrainsMono-Regular.ttf", 0)
+    let _ = window.font(MONO, "${folder}/JetBrainsMono-Plain.ttf", 0)
 }
 
 pub fn Type.line(kind: Type) -> f32 {
     match kind {
         .TinyLetter | .Letter | .Tick | .Label | .Meta | .MetaStrong | .Figures | .Code => 16.0
-        .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle => 20.0
-        .Message | .MessageStrong | .DialogTitle | .Number => 22.0
+        .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle | .CodeLine | .PhoneBody | .PhoneBodyStrong | .PhoneFigures => 20.0
+        .Message | .MessageStrong | .DialogTitle | .Number | .PhoneRow | .PhoneRowStrong => 22.0
+        .PhoneMessage | .PhoneMessageStrong | .PhoneTitle | .PhoneHead => 24.0
         .PageTitle => 26.0
         .Figure => 28.0
     }
@@ -82,7 +99,16 @@ pub fn Type.font(kind: Type) -> ui.Font {
         .MessageStrong | .PanelTitle => (14.0, SEMIBOLD)
         .DialogTitle => (16.0, SEMIBOLD)
         .PageTitle => (20.0, SEMIBOLD)
-        .Code => (12.0, MONO)
+        .PhoneBody => (14.0, REGULAR)
+        .PhoneBodyStrong => (14.0, MEDIUM)
+        .PhoneFigures => (14.0, FIGURES)
+        .PhoneMessage => (15.0, REGULAR)
+        .PhoneMessageStrong => (15.0, SEMIBOLD)
+        .PhoneRow => (16.0, REGULAR)
+        .PhoneRowStrong => (16.0, MEDIUM)
+        .PhoneTitle => (16.0, SEMIBOLD)
+        .PhoneHead => (18.0, SEMIBOLD)
+        .Code | .CodeLine => (12.0, MONO)
         .Number => (15.0, MONO)
         .Figure => (22.0, MONO)
     }

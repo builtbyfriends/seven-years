@@ -4,10 +4,10 @@ The components of Seven Years for apps that Blood's [`ui`](https://github.com/an
 
 | | |
 | :--- | :--- |
-| `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads` and `bots` have the components. |
+| `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads`, `bots` and `phone` have the components. |
 | `gallery` | A window with every component, to look at next to the canvas |
 | `fonts` | Inter and JetBrains Mono, under the SIL Open Font License that is beside them |
-| `pictures` | The gallery in light and dark |
+| `pictures` | The gallery and the phone screens, in light and dark |
 
 ## Use it
 
@@ -39,6 +39,14 @@ Four things are up to the app. `gallery/main.blood` does them all.
 
 Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.
 
+## On a phone
+
+Set `phone: true` in the `Look`. Messages, the composer, the sidebar, thread groups and the bots' costs then have the sizes for a
+finger. `seven/phone` has what only a phone has: `phone_bar`, `phone_sidebar`, `inbox_row`, `board_row`, `bot_row` and
+`message_sheet`. The app keeps the bars of the phone free, and opens the sheet, because `ui` doesn't tell a long press yet.
+
+`ui` has hosts for iOS and Android. These screens have only been drawn at 390 × 844 on Linux, and never on a phone.
+
 ## Run the gallery
 
 The package is made for Blood 0.0.23.
@@ -58,6 +66,7 @@ A picture instead of a window:
 gallery --page Comments --dark --fonts ../fonts --headless-render comments.png --frames 3
 ```
 
+`--phone Chat` opens a window as large as a phone. The other screens are `Sheet`, `Board`, `Bots`, `Sidebar`, `Inbox` and `Direct`.
 `--tab 3` presses Tab three times. `--at 100,40` puts the pointer there, `--hold` presses it and `--click` clicks.
 
 ## What `ui` can't do yet

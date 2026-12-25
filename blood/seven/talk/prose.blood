@@ -23,19 +23,21 @@ struct Piece { span: u64, from: u64, to: u64, x: f32, w: f32 }
 priv fn Mark.font(mark: Mark, kind: Type) -> ui.Font {
     match mark {
         .Plain => kind.font()
-        .Strong => match kind { .Message => Type.MessageStrong.font(), _ => Type.BodyStrong.font() }
-        .Code => ui.Font { line_height: 16.0, trim_line_height: false, ..ui.Font.sized(if kind.line() > 20.0 { 12.6 } else { 11.7 }, Type.Code.font().face) }
+        .Strong => match kind { .Message => Type.MessageStrong.font(), .PhoneMessage => Type.PhoneMessageStrong.font(), .PhoneBody => Type.PhoneBodyStrong.font(), _ => Type.BodyStrong.font() }
+        .Code => ui.Font { line_height: 16.0, trim_line_height: false, ..ui.Font.sized(0.9 * kind.font().size_pt, Type.Code.font().face) }
     }
 }
 
 /// Text that breaks into lines at `width`. A line in a span breaks too, and every word stays whole.
+/// On a phone it is as large as `Look.kind` says.
 pub fn prose<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], kind: Type, ink: ui.Color, width: f32) {
-    let lines = break_lines(mut v, spans, kind, width)
-    let height = kind.line()
+    let shown = look.kind(kind)
+    let lines = break_lines(mut v, spans, shown, width)
+    let height = shown.line()
     v.col(key, ui.Box { w: .Fixed(width) }) { v =>
         for i in 0..lines.len() {
             v.stack_ix(i, ui.Box { h: .Fixed(height) }) { v =>
-                for n in 0..lines[i].len() { write_piece(mut v, look, on, n, spans, lines[i][n], kind, ink) }
+                for n in 0..lines[i].len() { write_piece(mut v, look, on, n, spans, lines[i][n], shown, ink) }
             }
         }
     }

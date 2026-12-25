@@ -54,7 +54,7 @@ priv fn plate<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, hue: Hue, size: 
 }
 
 priv fn initial<Msg>(mut v: ui.View<Msg>, look: Look, letter: u32, hue: Hue, size: f32) {
-    let kind: Type = if size >= 40.0 { .MessageStrong } else if size >= 30.0 { .BodyTitle } else if size >= 24.0 { .Letter } else { .TinyLetter }
+    let kind: Type = if size >= 36.0 { .MessageStrong } else if size >= 30.0 { .BodyTitle } else if size >= 24.0 { .Letter } else { .TinyLetter }
     words(mut v, "letter", std.text.from_scalar(letter), kind, look.tone(hue).text)
 }
 

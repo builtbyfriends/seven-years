@@ -1,8 +1,9 @@
 """Makes the fonts of the package from the variable Inter: one file for each weight, one with equal digits and one with
-wide letters for labels, because `ui` has no font features.
+wide letters for labels, because `ui` has no font features. JetBrains Mono comes out without ligatures, so that code
+reads as it is written.
 
     pip install fonttools
-    python3 fonts.py InterVariable.ttf ../fonts
+    python3 fonts.py InterVariable.ttf JetBrainsMono-Regular.ttf ../fonts
 """
 
 import sys
@@ -10,7 +11,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools import subset
 
-src, out = sys.argv[1], sys.argv[2]
+src, mono, out = sys.argv[1:4]
 
 
 def cut(w, name):
@@ -71,3 +72,14 @@ for g, (a, l) in list(f["hmtx"].metrics.items()):
     if a:
         f["hmtx"].metrics[g] = (a + add, l)
 f.save(f"{out}/Inter-Label.ttf")
+f = TTFont(mono)
+for fr in f["GSUB"].table.FeatureList.FeatureRecord:
+    if fr.FeatureTag == "calt":
+        fr.Feature.LookupListIndex = []
+        fr.Feature.LookupCount = 0
+for r in f["name"].names:
+    if r.nameID in (1, 4, 16):
+        r.string = "JetBrains Mono Plain"
+    if r.nameID == 6:
+        r.string = "JetBrainsMono-Plain"
+f.save(f"{out}/JetBrainsMono-Plain.ttf")

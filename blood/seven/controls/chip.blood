@@ -21,22 +21,22 @@ pub fn pill<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, hue: Opti
 
 /// One fact, such as a pull request or a date.
 pub fn chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, face: Option<Face> = .None) {
-    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(if face is .Some(_) { 5.0 } else { 9.0 }, 9.0)) }) { v =>
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(if face is .Some(_) { 5.0 } else { look.fit(9.0, 8.0) }, look.fit(9.0, 8.0))) }) { v =>
         if face is .Some(who) { avatar(mut v, look, look.card, "face", who, 16.0) }
         words(mut v, "text", text, .Figures, look.card.second)
     }
 }
 
-/// Lines added and removed, in a row where they need no chip.
-pub fn diff_stat<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
+/// Lines added and removed, in a row where they need no chip. With `both`, a zero shows too.
+pub fn diff_stat<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64, both: bool = false) {
     v.row(key, tight(16.0, 4.0)) { v =>
         words(mut v, "added", "+${added}", .Code, look.tone(.Green).text)
-        if removed > 0 { words(mut v, "removed", "−${removed}", .Code, look.tone(.Red).text) }
+        if removed > 0 || both { words(mut v, "removed", "−${removed}", .Code, look.tone(.Red).text) }
     }
 }
 
 pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
-    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 0.0, sides(9.0, 9.0)) }) { v => diff_stat(mut v, look, "lines", added, removed) }
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 0.0, sides(look.fit(9.0, 8.0), look.fit(9.0, 8.0))) }) { v => diff_stat(mut v, look, "lines", added, removed) }
 }
 
 /// A file that will go with a message, and a button that takes it out again.

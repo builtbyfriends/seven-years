@@ -41,11 +41,17 @@ pub fn usage_summary<Msg>(mut v: ui.View<Msg>, look: Look, key: str, usage: Usag
             }
             chart(mut v, look, usage, shares, count, width - 2.0 * GAP)
             across(mut v, "line", on.strong_line)
-            v.row("shares", ui.Box { h: .Fixed(62.0) }) { v =>
-                for i in 0..count {
-                    if i > 0 { v.rect("line ${i}", ui.Box { style: v.style(ui.Style { bg: .Some(on.strong_line) }), w: .Fixed(HAIRLINE), h: .Fill }) }
-                    v.col_ix(i, ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v => share(mut v, look, shares[i], shade(look, i)) }
+            // A phone has room for two next to each other.
+            let across_most = if look.phone { 2u64 } else { SHARES_MOST }
+            let from = 0u64
+            while from < count {
+                v.row_at("shares", from, ui.Box { h: .Fixed(62.0) }) { v =>
+                    for i in from..std.num.min(from + across_most, count) {
+                        if i > from { v.rect("line ${i}", ui.Box { style: v.style(ui.Style { bg: .Some(on.strong_line) }), w: .Fixed(HAIRLINE), h: .Fill }) }
+                        v.col_ix(i, ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v => share(mut v, look, shares[i], shade(look, i)) }
+                    }
                 }
+                from += across_most
             }
         }
     }
@@ -99,7 +105,7 @@ priv fn chart<Msg>(mut v: ui.View<Msg>, look: Look, usage: Usage, shares: [Share
             }
         }
         let y = ABOVE + high * (1.0 - usage.budget / top)
-        v.col("budget", ui.Box { pad: insets(16.0, y - 14.0, 0.0, 0.0) }) { v => words(mut v, "name", usage.budget_name, .Tick, look.card.second) }
+        v.col("budget", ui.Box { pad: insets(look.fit(16.0, 12.0), y - 14.0, 0.0, 0.0) }) { v => words(mut v, "name", usage.budget_name, .Tick, look.card.second) }
         v.canvas_static("rule", size) { c => c.line(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(width, y), ui.canvas.StrokeStyle { width: 1.0, ink: look.card.ink }) }
         v.decorative()
     }

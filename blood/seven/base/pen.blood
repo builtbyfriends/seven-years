@@ -55,8 +55,8 @@ fn Pen.tile(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, side: f32, radius: f32
     c.line(p.at(x + radius, middle), p.at(x + side - radius, middle), ui.canvas.StrokeStyle { width: (side - 2.0 * radius) * p.scale + 0.5, ink: p.ink })
 }
 
-/// An icon of 16 points, which is the only size that the design has settled.
-pub fn icon<Msg>(mut v: ui.View<Msg>, key: str, which: Icon, ink: ui.Color) {
-    v.canvas_static(key, ui.Size { w: 16.0, h: 16.0 }) { c => paint_icon(which, Pen { scale: 1.0, ink }, mut c) }
+/// An icon of 16 points. A phone has some of 20 and 22 in its sidebar.
+pub fn icon<Msg>(mut v: ui.View<Msg>, key: str, which: Icon, ink: ui.Color, size: f32 = 16.0) {
+    v.canvas_static(key, ui.Size { w: size, h: size }) { c => paint_icon(which, Pen { scale: size / 16.0, ink }, mut c) }
     v.decorative()
 }

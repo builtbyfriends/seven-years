@@ -115,14 +115,14 @@ fn side(mut v: ui.View<Msg>, s: App) {
         seven.strip_icon(mut v, look, "settings", "Settings", .Settings, false, .None, .Nothing)
         seven.strip_face(mut v, look, "me", "Nora", seven.Face.person("Nora", .Purple), false, .None, .Nothing)
     }) { v =>
-        seven.sidebar_head(mut v, "head") { v =>
+        seven.sidebar_head(mut v, look, "head") { v =>
             seven.sidebar_switcher(mut v, look, "server", "Acme Studio", acme, .Nothing)
             seven.sidebar_tool(mut v, look, "new", "New chat", .NewChat, .Nothing)
         }
         seven.sidebar_row(mut v, look, "changes", "Changes", seven.SidebarRow { icon: .PullRequest }, .Nothing)
         seven.sidebar_row(mut v, look, "bots", "Bots", seven.SidebarRow { icon: .Bot }, .Nothing)
         seven.sidebar_row(mut v, look, "schedules", "Schedules", seven.SidebarRow { icon: .Clock }, .Nothing)
-        seven.sidebar_section(mut v, look, "projects", "Projects", s.open, .Fold, .Some(.Nothing))
+        seven.sidebar_section(mut v, look, "projects", "Projects", seven.SidebarSection { open: s.open }, .Fold, .Some(.Nothing))
         if s.open {
             seven.sidebar_row(mut v, look, "pad", "Launch Pad", seven.SidebarRow { icon: .Board, open: true, hue: .Some(.Blue) }, .Nothing)
             seven.sidebar_row(mut v, look, "threads", "Threads", seven.SidebarRow { icon: .List, nested: true, unread: .Some(.Orange) }, .Nothing)
@@ -130,7 +130,7 @@ fn side(mut v: ui.View<Msg>, s: App) {
             seven.sidebar_row(mut v, look, "habit", "Habit tracker", seven.SidebarRow { icon: .Board }, .Nothing)
             seven.sidebar_row(mut v, look, "site", "Site refresh", seven.SidebarRow { icon: .Board }, .Nothing)
         }
-        seven.sidebar_section(mut v, look, "channels", "Channels", true, .Nothing, .None)
+        seven.sidebar_section(mut v, look, "channels", "Channels", seven.SidebarSection {}, .Nothing, .None)
         seven.sidebar_row(mut v, look, "general", "general", seven.SidebarRow { unread: .Some(.Gray) }, .Nothing)
         seven.sidebar_row(mut v, look, "design", "design", seven.SidebarRow {}, .Nothing)
         seven.sidebar_row(mut v, look, "standup", "Standup", seven.SidebarRow { icon: .Voice, note: "In call" }, .Nothing)
@@ -141,14 +141,7 @@ fn delete_chat() -> seven.Question { seven.Question { title: "Delete this chat?"
 
 fn bots(mut v: ui.View<Msg>, s: App) {
     let look = s.look
-    let shares = [
-        seven.Share { name: "Pixel", amount: "$25.31", percent: "37%", days: [2.81f32, 4.22, 2.11, 1.41, 4.92, 5.62, 4.22] }
-        seven.Share { name: "Scout", amount: "$18.40", percent: "27%", days: [2.04f32, 3.07, 1.53, 1.02, 3.58, 4.09, 3.07] }
-        seven.Share { name: "Juno", amount: "$14.36", percent: "21%", days: [1.6f32, 2.39, 1.2, 0.8, 2.79, 3.19, 2.39] }
-        seven.Share { name: "Others", amount: "$10.33", percent: "15%", days: [1.15f32, 1.72, 0.86, 0.57, 2.01, 2.3, 1.72] }
-    ]
-    let usage = seven.Usage { title: "All bots", total: "$68.40", note: "of $84 this week", hue: .Green, budget: 12.0, budget_name: "Budget $12.00" }
-    v.col("usage", ui.Box { w: .Fixed(570.0) }) { v => seven.usage_summary(mut v, look, "all", usage, shares, 570.0) }
+    v.col("usage", ui.Box { w: .Fixed(570.0) }) { v => usage(mut v, look, "all", 570.0) }
     seven.dialog_frame(mut v, look, "new", 520.0) { v =>
         let wide: Option<f32> = .Some(486.0)
         seven.dialog_title(mut v, look, "New project")
@@ -173,4 +166,15 @@ fn bots(mut v: ui.View<Msg>, s: App) {
             seven.button(mut v, look, look.base, "yes", "Create project", seven.Button { kind: .Solid, size: .Large }, .Some(.Nothing))
         }
     }
+}
+
+fn usage(mut v: ui.View<Msg>, look: seven.Look, key: str, width: f32) {
+    let shares = [
+        seven.Share { name: "Pixel", amount: "$25.31", percent: "37%", days: [2.81f32, 4.22, 2.11, 1.41, 4.92, 5.62, 4.22] }
+        seven.Share { name: "Scout", amount: "$18.40", percent: "27%", days: [2.04f32, 3.07, 1.53, 1.02, 3.58, 4.09, 3.07] }
+        seven.Share { name: "Juno", amount: "$14.36", percent: "21%", days: [1.6f32, 2.39, 1.2, 0.8, 2.79, 3.19, 2.39] }
+        seven.Share { name: "Others", amount: "$10.33", percent: "15%", days: [1.15f32, 1.72, 0.86, 0.57, 2.01, 2.3, 1.72] }
+    ]
+    let all = seven.Usage { title: "All bots", total: "$68.40", note: "of $84 this week", hue: .Green, budget: 12.0, budget_name: "Budget $12.00" }
+    seven.usage_summary(mut v, look, key, all, shares, width)
 }
