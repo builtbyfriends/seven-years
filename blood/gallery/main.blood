@@ -4,16 +4,34 @@
 /// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
 namespace gallery
 
-pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool) }
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64) }
 
 /// What is typed in the fields.
-pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField }
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField }
 
-pub struct App { look: seven.Look, page: u64, fields: Fields, cast: Cast, open: bool = true, web: bool = true, party: bool = false, asks: bool = false }
+pub struct App {
+    look: seven.Look
+    page: u64
+    fields: Fields
+    cast: Cast
+    open: bool = true
+    web: bool = true
+    party: bool = false
+    asks: bool = false
+    hearing: seven.Hearing = .On
+    transcript: bool = false
+    /// The menu with the models is open, over this composer.
+    picks: bool = false
+    composer: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    model: u64 = 1
+    from: u64 = 0
+}
 
-pub const PAGES: [str; 7] = ["Controls", "Menus", "Messages", "Comments", "Threads", "Settings", "Dialogs"]
+pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-priv const WIDTH: f32 = 968.0
+pub const PAGES: [str; 9] = ["Controls", "Menus", "Messages", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots"]
+
+priv const WIDTH: f32 = 1040.0
 priv const HEIGHT: f32 = 900.0
 
 fn draw(s: App, mut v: ui.View<Msg>) {
@@ -39,14 +57,27 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         3 => comments(mut v, s)
                         4 => thread_list(mut v, s)
                         5 => settings(mut v, s)
-                        _ => dialogs(mut v, s)
+                        6 => dialogs(mut v, s)
+                        7 => calls(mut v, s)
+                        _ => bots(mut v, s)
                     }
                 }
+            }
+        }
+        if s.picks && s.page == COMMENTS {
+            seven.float_above(mut v, "pick", s.composer.x + s.composer.w, s.composer.y - seven.GAP, .Models(false)) { v =>
+                seven.model_menu(mut v, look, "models", "Scout", MODELS, s.model, { i => .Model(i) }) { id => .Go(id) }
             }
         }
         if s.asks { seven.confirm(mut v, look, "ask", delete_chat(), .Ask(false), .Ask(false)) }
     }
 }
+
+priv const COMMENTS: u64 = 3
+
+priv fn composer_id() -> ui.Id { ui.key("all").child("window").child("page").child("in").child("composers").child("live") }
+
+priv fn model_id() -> ui.Id { composer_id().child("in").child("card").child("in").child("end").child("model").child("press") }
 
 fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
@@ -60,6 +91,23 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .Write(change) => { let _ = s.fields.message.apply_change(change) }
         .Send => s.fields.message.set("")
         .Ask(asks) => s.asks = asks
+        .Call(act) => match act {
+            .Mute => s.hearing = if s.hearing is .On { .Muted } else { .On }
+            .Deafen => s.hearing = if s.hearing is .Deafened { .On } else { .Deafened }
+            .Transcript => s.transcript = !s.transcript
+            .Open | .Leave => ()
+        }
+        .Models(open) => {
+            s.picks = open
+            if !open { cmds.focus(model_id()) }
+        }
+        .Model(at) => {
+            s.model = at
+            s.picks = false
+            cmds.focus(model_id())
+        }
+        .Go(row) => cmds.focus(row)
+        .From(at) => s.from = at
     }
     cmds
 }
@@ -79,7 +127,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?") }
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach") }
         let state = App { look: seven.Look.new(dark, 300.0), page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: Cast.new(mut window) }
         state.cast.advance(mut window, 1.0)
         let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)
@@ -98,6 +146,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
             // `ui` plays a script of its own into a picture, so this goes around `poll_inputs_with`.
             for _ in 0..PICTURE_STEPS {
                 state.look.live = seven.Live.read(scene, 0.4)
+                state.composer = scene.rect_of(composer_id()) ?? state.composer
                 scene.invalidate()
                 let kind = scene.step_host_with(state, mut window, draw)
                 let _ = window.present(mut scene, kind, false)
@@ -112,6 +161,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
             let now = clock.elapsed_ns()
             let live = seven.Live.read(scene, state.look.live.seconds)
             let moved = now - drawn >= STEP
+            state.composer = scene.rect_of(composer_id()) ?? state.composer
             if moved {
                 let seconds = (now - drawn).to_f64() / 1_000_000_000.0
                 state.cast.advance(mut window, seconds)

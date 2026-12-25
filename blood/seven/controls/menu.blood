@@ -25,11 +25,22 @@ fn floating(look: Look, shadow: Shadow) -> ui.Style {
 /// Puts something that floats over the window at a place, and closes it when the person clicks next to it.
 @inline
 pub fn float_over<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, x: f32, y: f32, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
+    float_in(mut v, key, ui.Box { pad: insets(x, y, 0.0, 0.0) }, move close) { v => body(mut v) }
+}
+
+/// The same, but it ends at this place, so it grows up and to the left. For a menu above a composer.
+@inline
+pub fn float_above<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, right: f32, bottom: f32, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
+    float_in(mut v, key, ui.Box { w: .Fixed(right), h: .Fixed(bottom), align: .End, justify: .End }, move close) { v => body(mut v) }
+}
+
+@inline
+priv fn float_in<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, place: ui.Box, move close: Msg, body: |mut ui.View<Msg>| -> ()) {
     v.stack(key, ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: true, fade_enter: true }), ..ui.Box.fill() }) { v =>
         v.key(.Escape, ui.Mods {}, close.clone())
         v.rect("beside", ui.Box.fill())
         v.on_click(move close)
-        v.col("place", ui.Box { pad: insets(x, y, 0.0, 0.0) }) { v => body(mut v) }
+        v.col("place", place) { v => body(mut v) }
     }
 }
 
@@ -62,7 +73,9 @@ pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, sha
     let ink = if shape.destructive { red.text } else if can { card.ink } else { card.fourth }
     // What floats has a stronger veil than a card on the page, which shows in the dark.
     let lit = ui.Color.over_srgb(card.fill, card.ink, if look.dark { 0.1 } else { 0.06 })
-    let row = Press { fill: if shape.checked { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: if shape.destructive { red.mark } else { card.ink }, packed: true }
+    // The keyboard lights a row up as the pointer does, and there is no ring.
+    let here = look.live.focus == v.scope_id().child(key).child("press")
+    let row = Press { fill: if shape.checked || here { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: ui.Color.clear() }
     row_of(mut v, look, key, label, row, 28.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
         if shape.icon is .Some(which) { icon(mut v, "icon", which, if shape.destructive { red.text } else if can { card.second } else { card.fourth }) }
         cut_words(mut v, "label", label, .Body, ink)
@@ -72,10 +85,22 @@ pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, sha
     }
 }
 
-/// White, on the base of a popover.
+/// Moves the keyboard through rows with the arrows. `go` gets the row to focus, and the app gives it to `ui.Cmds.focus`.
+/// It starts from the row at `picked`.
+pub fn menu_keys<Msg>(mut v: ui.View<Msg>, look: Look, rows: [ui.Id], picked: u64, go: |ui.Id| -> Msg) {
+    if rows.len() == 0 { return }
+    let (up, down): (u64, u64) = match rows.find_index({ id => id == look.live.focus }) {
+        .Some(at) => (if at == 0 { rows.len() - 1 } else { at - 1 }, if at + 1 == rows.len() { 0 } else { at + 1 })
+        .None => (std.num.min(picked, rows.len() - 1), std.num.min(picked, rows.len() - 1))
+    }
+    v.key(.Up, ui.Mods {}, go(rows[up]))
+    v.key(.Down, ui.Mods {}, go(rows[down]))
+}
+
+/// White, on the base of a popover or a dialog. A form has its fields 12 apart.
 @inline
-pub fn panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
-    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap: 4.0, pad: ui.Insets.all(12.0) }) { v => body(mut v) }
+pub fn panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, gap: f32 = 4.0, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap, pad: ui.Insets.all(12.0) }) { v => body(mut v) }
 }
 
 /// What an icon does, in a word or two, and the keys for it.

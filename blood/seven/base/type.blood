@@ -4,9 +4,11 @@ namespace seven
 /// Each name is a size, a height of the line and a weight from the canvas.
 @derive(Copy, Eq, Show)
 pub enum Type {
-    /// 8 and 11 on 16. An avatar's letter.
+    /// 10 and 11 on 16. An avatar's letter.
     TinyLetter
     Letter
+    /// 10 on 16. A name on a line in a chart.
+    Tick
     /// 11 on 16, wide and in capitals. Give it a text that is already in capitals.
     Label
     /// 12 on 16. Chips, descriptions and times.
@@ -29,6 +31,8 @@ pub enum Type {
     PageTitle
     /// 12 on 16, mono.
     Code
+    /// 15 on 22, mono. A figure in a row of them.
+    Number
     /// 22 on 28, mono.
     Figure
 }
@@ -53,9 +57,9 @@ pub fn load_fonts(mut window: ui.Window, folder: str) needs { ui.WindowHost } {
 
 pub fn Type.line(kind: Type) -> f32 {
     match kind {
-        .TinyLetter | .Letter | .Label | .Meta | .MetaStrong | .Figures | .Code => 16.0
+        .TinyLetter | .Letter | .Tick | .Label | .Meta | .MetaStrong | .Figures | .Code => 16.0
         .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle => 20.0
-        .Message | .MessageStrong | .DialogTitle => 22.0
+        .Message | .MessageStrong | .DialogTitle | .Number => 22.0
         .PageTitle => 26.0
         .Figure => 28.0
     }
@@ -63,7 +67,8 @@ pub fn Type.line(kind: Type) -> f32 {
 
 pub fn Type.font(kind: Type) -> ui.Font {
     let (size, face): (f32, u8) = match kind {
-        .TinyLetter => (9.0, SEMIBOLD)
+        .TinyLetter => (10.0, SEMIBOLD)
+        .Tick => (10.0, FIGURES)
         .Letter => (11.0, SEMIBOLD)
         .Label => (11.0, LABEL)
         .Meta => (12.0, REGULAR)
@@ -78,6 +83,7 @@ pub fn Type.font(kind: Type) -> ui.Font {
         .DialogTitle => (16.0, SEMIBOLD)
         .PageTitle => (20.0, SEMIBOLD)
         .Code => (12.0, MONO)
+        .Number => (15.0, MONO)
         .Figure => (22.0, MONO)
     }
     ui.Font { line_height: kind.line(), trim_line_height: false, ..ui.Font.sized(size, face) }

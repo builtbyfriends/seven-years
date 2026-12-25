@@ -3,34 +3,81 @@ namespace seven
 
 pub struct Thread { id: str, title: str, status: Status, priority: Priority = .None }
 
+/// The name of the threads that go the same way, on their tray. The label is in capitals.
+@inline
+fn status_head<Msg>(mut v: ui.View<Msg>, look: Look, status: Status, count: u64, move add: Option<Msg>) {
+    let on = look.tray
+    status_icon(mut v, look, on, "status", status)
+    words(mut v, "name", status.name().upper(), .Label, on.second)
+    words(mut v, "count", "${count}", .Code, on.third)
+    push(mut v, "rest")
+    if add is .Some(_) { icon_button(mut v, look, on, "add", "Add to ${status.name()}", .Add, move add) }
+}
+
+/// A tray with the threads that go the same way, in one card. A click on its head folds it, and then only the head is left.
+@inline
+pub fn thread_group<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, count: u64, open: bool, move toggle: Msg, move add: Option<Msg>, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.tray
+    tray(mut v, look, key) { v =>
+        v.stack("head", ui.Box { h: .Fixed(28.0) }) { v =>
+            let id = v.scope_id().child("press")
+            let shape = Press { ring: on.ink, radius: PANEL_RADIUS, out: RING_IN }
+            press_flat(mut v, look, status.name(), shape, .Some(move toggle))
+            v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
+            v.row("in", bar(28.0, 8.0, sides(8.0, 2.0))) { v => status_head(mut v, look, status, count, add.clone()) }
+            ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_IN)
+        }
+        if open && count > 0 { card(mut v, look, "threads") { v => body(mut v) } }
+    }
+}
+
 pub struct ThreadRow {
     thread: Thread
-    /// How many threads it is under. Each one moves it in.
+    /// The thread it is under, by name.
+    parent: str = ""
+    /// Where there is no room for the name of the parent, each step moves the row in.
     depth: u64 = 0
     /// It is open next to the list.
     open: bool = false
+    /// The ends of the card. A line lies above every row but the first.
+    first: bool = false
+    last: bool = false
 }
 
-/// The body draws chips at the end, which never get smaller. The title is cut instead.
+/// A row in the card of a `thread_group`. The body draws what stands at the end, which never gets smaller: chips, and
+/// `thread_owner` where there is room for columns. The title is cut instead.
 @inline
-pub fn thread_row<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: ThreadRow, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+pub fn thread_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: ThreadRow, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
     let thread = shape.thread
-    let row = Press { fill: if shape.open { on.pressed } else { ui.Color.clear() }, hover: if shape.open { on.pressed } else { on.hover }, pressed: on.pressed, ring: on.ink, packed: true }
-    v.row(key, ui.Box { pad: sides(24.0 * shape.depth.to_f32(), 0.0) }) { v =>
-        row_of(mut v, look, "row", "${thread.id} ${thread.title}", row, 36.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+    let (top, bottom): (f32, f32) = (if shape.first { PANEL_RADIUS } else { 0.0 }, if shape.last { PANEL_RADIUS } else { 0.0 })
+    let row = Press {
+        fill: if shape.open { on.pressed } else { ui.Color.clear() }, hover: if shape.open { on.pressed } else { on.hover }, pressed: on.pressed
+        ring: on.ink, out: RING_IN, radius: 0.0, radii: .Some(ui.CornerRadii { tl: top, tr: top, br: bottom, bl: bottom })
+    }
+    v.col(key, ui.Box {}) { v =>
+        if !shape.first { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.line) } }
+        row_of(mut v, look, "row", "${thread.id} ${thread.title}", row, 36.0, ui.Box { gap: 8.0, align: .Center, pad: sides(10.0 + 24.0 * shape.depth.to_f32(), 10.0) }, .Some(move msg)) { v, _ =>
             status_icon(mut v, look, on, "status", thread.status)
             v.row("number", ui.Box { w: .Fixed(53.0) }) { v => cut_words(mut v, "id", thread.id, .Figures, on.third) }
-            cut_words(mut v, "title", thread.title, if shape.open { .BodyStrong } else { .Body }, if thread.status is .Done { on.second } else { on.ink })
-            v.row("chips", tight(24.0, 4.0)) { v => body(mut v) }
+            let ink = if thread.status is .Done { on.second } else { on.ink }
+            if shape.parent.len() > 0 {
+                words(mut v, "title", thread.title, .Body, ink)
+                cut_words(mut v, "parent", "› ${shape.parent}", .Meta, on.third)
+            } else {
+                cut_words(mut v, "title", thread.title, .Body, ink)
+            }
+            v.row("end", tight(24.0, 6.0)) { v => body(mut v) }
         }
     }
 }
 
-/// The name of the threads that follow, by how they go.
-pub fn thread_group<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, status: Status, count: u64) {
-    v.row("group", ui.Box { style: v.style(ui.Style { bg: .Some(on.hover), radius: CONTROL_RADIUS }), ..bar(32.0, 8.0, sides(8.0, 8.0)) }) { v =>
-        status_icon(mut v, look, on, "status", status)
-        words(mut v, "name", status.name(), .BodyStrong, on.ink)
-        words(mut v, "count", "${count}", .Code, on.third)
+/// Two columns that stand in line from row to row: who works on it, and a date. Either can be empty.
+pub fn thread_owner<Msg>(mut v: ui.View<Msg>, look: Look, face: Option<Face>, name: str, date: str) {
+    let on = look.card
+    v.row("who", ui.Box { w: .Fixed(110.0), gap: 6.0, align: .Center, pad: sides(6.0, 0.0) }) { v =>
+        if face is .Some(who) { avatar(mut v, look, on, "face", who, 16.0) }
+        cut_words(mut v, "name", name, .Meta, on.second)
     }
+    v.row("date", ui.Box { w: .Fixed(48.0), justify: .End }) { v => words(mut v, "text", date, .Figures, on.third) }
 }

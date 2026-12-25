@@ -47,6 +47,7 @@ pub struct Live {
 
 pub struct Look {
     dark: bool
+    /// The pane next to the sidebar.
     page: Ground
     card: Ground
     /// The frame around cards on the page.
@@ -82,10 +83,11 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
         let line = oklch(0.93, 0.003, 258.0)
         let ink = oklch(0.96, 0.002, 258.0)
         let veils = Veils { ink, line, second: 0.66, third: 0.5, hover: 0.028, pressed: 0.06, thin: 0.07, strong: 0.11, track: 0.0 }
-        let page = veils.on(oklch(0.195, 0.003, 258.0))
+        let page = veils.on(oklch(0.21, 0.003, 258.0))
         let black = ui.Color.from_rgb(0u32, 1.0)
         let page = Ground { track: ui.Color.over_srgb(page.fill, black, 0.24), ..page }
         let card = veils.on(oklch(0.28, 0.003, 258.0))
+        let card = Ground { track: ui.Color.over_srgb(card.fill, black, 0.24), ..card }
         let tray = veils.on(ui.Color.over_srgb(page.fill, black, 0.14))
         let base = Veils { hover: 0.04, pressed: 0.1, ..veils }.on(oklch(0.2, 0.003, 258.0))
         let solid = oklch(0.96, 0.002, 258.0)
@@ -200,6 +202,17 @@ fn Look.wash(look: Look, on: Ground, hue: Hue, part: f32) -> ui.Color {
     let whole = solid + part
     let mixed = oklch((surface * solid + light * part) / whole, chroma * part / whole, turn)
     ui.Color.over_srgb(on.fill, mixed, whole)
+}
+
+/// A tray with this much of a color in it, for what a person has to notice next to a composer.
+fn Look.tinted_tray(look: Look, hue: Option<Hue>, part: f32) -> Ground {
+    let .Some(which) = hue else { return look.tray }
+    let fill = ui.Color.over_srgb(look.page.fill, look.tone(which).mark, part)
+    let ink = look.page.ink
+    Ground {
+        fill, second: ui.Color.over_srgb(fill, ink, 0.66), third: ui.Color.over_srgb(fill, ink, 0.5)
+        hover: ui.Color.over_srgb(fill, ink, 0.05), pressed: ui.Color.over_srgb(fill, ink, 0.09), ..look.tray
+    }
 }
 
 /// The soft fill of an avatar or a mark, in its own color.

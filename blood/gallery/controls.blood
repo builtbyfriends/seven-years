@@ -86,18 +86,21 @@ fn floating(mut v: ui.View<Msg>, look: seven.Look) {
             }
             seven.menu_panel(mut v, look, "three") { v => seven.menu_item(mut v, look, "a", "Leave server", seven.MenuItem { icon: .Some(.SignOut), destructive: true }, .Some(.Nothing)) }
         }
+        v.col("small", ui.Box { w: .Fixed(320.0), gap: 24.0 }) { v =>
         seven.base(mut v, look, "popover", 320.0) { v =>
             seven.panel(mut v, look, "panel") { v =>
                 seven.words(mut v, "title", "Medium", .BodyStrong, look.card.ink)
                 seven.paragraph(mut v, "text", "Cards with a few rows", .Body, look.card.second)
             }
         }
+        seven.model_menu(mut v, look, "models", "Scout", MODELS, 1, { _ => .Nothing }) { _ => .Nothing }
+        }
     }
     seven.tray(mut v, look, "tray") { v =>
         seven.tray_label(mut v, look, "Needs you", .Some(.Purple)) { v => seven.pill(mut v, look, "open", "2 open", .Some(.Orange)) }
         seven.card(mut v, look, "thread") { v =>
             v.col("text", ui.Box { gap: 8.0, pad: ui.Insets.xy(16.0, 12.0) }) { v =>
-                seven.words(mut v, "id", "LP-14", .Figure, look.card.ink)
+                seven.words(mut v, "id", "$12.20", .Figure, look.card.ink)
                 seven.paragraph(mut v, "text", "Merge the deep link fix into main. Scout is waiting for your approval.", .Body, look.card.second)
             }
             seven.card_foot(mut v, look) { v =>

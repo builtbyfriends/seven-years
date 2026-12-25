@@ -4,7 +4,7 @@ The components of Seven Years for apps that Blood's [`ui`](https://github.com/an
 
 | | |
 | :--- | :--- |
-| `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk` and `threads` have the components. |
+| `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads` and `bots` have the components. |
 | `gallery` | A window with every component, to look at next to the canvas |
 | `fonts` | Inter and JetBrains Mono, under the SIL Open Font License that is beside them |
 | `pictures` | The gallery in light and dark |
@@ -30,13 +30,14 @@ seven.dialog(mut v, look, "invite", 520.0, .Close) { v =>
 Most components take the `Ground` they lie on, such as `look.page`, `look.tray` or `look.base`. It has the colors that can be
 read there.
 
-Three things are up to the loop of the app. `gallery/main.blood` does them all.
+Four things are up to the app. `gallery/main.blood` does them all.
 
 - Call `seven.load_fonts` once, with the folder of the fonts.
 - After each step, put `seven.Live.read(scene, seconds)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
 - Count `seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
+- When `menu_keys` or `model_menu` sends the row to focus, give it to `ui.Cmds.focus`.
 
-Draw `dialog`, `confirm` and `float_over` last, in a stack that fills the window.
+Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.
 
 ## Run the gallery
 

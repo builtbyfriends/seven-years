@@ -1,0 +1,25 @@
+namespace seven
+
+test "the shares stand on each other" {
+    let sums = stack_up([Share { name: "", amount: "", percent: "", days: [1.0f32, 2.0] }, Share { name: "", amount: "", percent: "", days: [3.0f32, 4.0] }], 2)
+    assert sums[0][1] == 2.0 && sums[1][0] == 4.0 && sums[1][1] == 6.0
+}
+
+test "the scale ends at a round number that nothing goes over" {
+    assert round_up(15.2) == 20.0
+    assert round_up(20.0) == 20.0
+    assert round_up(7.0) == 10.0
+    assert round_up(0.0) == 1.0
+    assert std.f32.abs(round_up(0.03) - 0.05) < 0.0001
+}
+
+test "a curve goes through its points and stays between them" {
+    let line = curve([1.0f32, 5.0, 5.0, 2.0])
+    assert line[0] == 1.0 && std.f32.abs(line[20] - 5.0) < 0.001 && std.f32.abs(line[line.len() - 1] - 2.0) < 0.001
+    for y in line { assert y > 0.999 && y < 5.001 }
+}
+
+test "a curve needs no two points" {
+    assert curve([3.0f32])[7] == 3.0
+    assert curve([])[0] == 0.0
+}

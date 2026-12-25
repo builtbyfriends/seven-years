@@ -1,6 +1,12 @@
 /// What every control is made of: something to press, with any content, and a ring when the keyboard is on it.
 namespace seven
 
+const RING_OUT: f32 = 1.0
+/// For what holds text or a value.
+const RING_FIELD: f32 = 2.0
+/// For what touches its neighbor.
+const RING_IN: f32 = -1.0
+
 /// What a press looks like. Without a `hover` or a `pressed` it keeps its fill.
 pub struct Press {
     fill: ui.Color = ui.Color.clear()
@@ -10,12 +16,14 @@ pub struct Press {
     line_width: f32 = 1.0
     radius: f32 = CONTROL_RADIUS
     shadow: Shadow = Shadow { blur: 0.0, dy: 0.0, alpha: 0.0 }
-    /// The ring has the color of the thing that has the keyboard.
+    /// The ring has the color of the thing that has the keyboard. A clear one is no ring.
     ring: ui.Color
     /// How small it gets while it is held down.
     shrink: f32 = 1.0
-    /// A row touches the next one, so its ring lies on its own edge.
-    packed: bool = false
+    /// How far out the ring starts. A row touches the next one, so its ring lies on its own edge.
+    out: f32 = RING_OUT
+    /// Corners that differ, for a row at the end of a card. They win over `radius`.
+    radii: Option<ui.CornerRadii> = .None
 }
 
 /// Something to press. `label` is for screen readers and tests. Without a message it can't be used.
@@ -29,7 +37,7 @@ pub fn press<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: 
     v.stack(key, ui.Box { style: v.style(ui.Style { scale, opacity: if can { 1.0 } else { 0.5 } }), w, h }) { v =>
         press_flat(mut v, look, label, shape, move msg)
         v.row("in", ui.Box { w, h: .Fill, ..inside }) { v => body(mut v, can && v.is_hovered(id)) }
-        ring(mut v, look, id, shape.ring, shape.radius, shape.packed)
+        ring_of(mut v, look, id, shape)
     }
 }
 
@@ -37,14 +45,20 @@ pub fn press<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: 
 priv const GLOW: u64 = 20
 
 /// The ring around `id` when it has the keyboard: a line and a soft glow, in its own color.
-fn ring<Msg>(mut v: ui.View<Msg>, look: Look, id: ui.Id, ink: ui.Color, radius: f32, packed: bool) {
-    if look.live.focus == id { glow(mut v, look, look.live.w, look.live.h, ink, radius, packed) }
+fn ring<Msg>(mut v: ui.View<Msg>, look: Look, id: ui.Id, ink: ui.Color, radius: f32, out: f32) {
+    if look.live.focus == id { glow(mut v, look, look.live.w, look.live.h, ink, even(radius), out) }
 }
 
+priv fn ring_of<Msg>(mut v: ui.View<Msg>, look: Look, id: ui.Id, shape: Press) {
+    if look.live.focus == id && shape.ring.a > 0.0 { glow(mut v, look, look.live.w, look.live.h, shape.ring, shape.radii ?? even(shape.radius), shape.out) }
+}
+
+fn even(radius: f32) -> ui.CornerRadii { ui.CornerRadii { tl: radius, tr: radius, br: radius, bl: radius } }
+
 /// The ring itself, around a box of this size.
-fn glow<Msg>(mut v: ui.View<Msg>, look: Look, w: f32, h: f32, ink: ui.Color, radius: f32, packed: bool) {
+fn glow<Msg>(mut v: ui.View<Msg>, look: Look, w: f32, h: f32, ink: ui.Color, radii: ui.CornerRadii, out: f32) {
     if !(w > 0.0) { return }
-    let (width, middle): (f32, f32) = if packed { (1.0, -0.5) } else { (1.5, 1.75) }
+    let middle = out + 0.5
     v.canvas_static("ring", ui.Size { w, h }) { c =>
         // `ui` blends light, where a bright glow on a dark ground comes out much stronger.
         let strength: f32 = if look.dark { 0.018 } else { 0.2 }
@@ -52,44 +66,58 @@ fn glow<Msg>(mut v: ui.View<Msg>, look: Look, w: f32, h: f32, ink: ui.Color, rad
         for i in 0..GLOW {
             let far = (i.to_f32() + 0.5) / GLOW.to_f32()
             let left = 1.0 - far
-            outline(mut c, w, h, radius, middle + width / 2.0 + far * GLOW.to_f32() / 2.0, 0.5, ink.with_alpha(strength * left * left))
+            outline(mut c, w, h, radii, middle + 0.5 + far * GLOW.to_f32() / 2.0, 0.5, ink.with_alpha(strength * left * left))
         }
-        outline(mut c, w, h, radius, middle, width, ink)
+        outline(mut c, w, h, radii, middle, 1.0, ink)
     }
     v.decorative()
 }
 
 /// A line around a box with round corners, `out` away from it.
-priv fn outline(mut c: ui.canvas.Ctx, w: f32, h: f32, radius: f32, out: f32, width: f32, ink: ui.Color) {
+priv fn outline(mut c: ui.canvas.Ctx, w: f32, h: f32, radii: ui.CornerRadii, out: f32, width: f32, ink: ui.Color) {
     let stroke = ui.canvas.StrokeStyle { width, ink }
     let (left, top, right, bottom) = (-out, -out, w + out, h + out)
-    let r = std.f32.min(radius, h / 2.0) + out
-    if right - left > 2.0 * r {
-        c.line(ui.canvas.Pt.new(left + r, top), ui.canvas.Pt.new(right - r, top), stroke)
-        c.line(ui.canvas.Pt.new(left + r, bottom), ui.canvas.Pt.new(right - r, bottom), stroke)
-    }
-    if bottom - top > 2.0 * r {
-        c.line(ui.canvas.Pt.new(left, top + r), ui.canvas.Pt.new(left, bottom - r), stroke)
-        c.line(ui.canvas.Pt.new(right, top + r), ui.canvas.Pt.new(right, bottom - r), stroke)
-    }
+    let most = h / 2.0
+    let tl = std.f32.min(radii.tl, most) + out
+    let tr = std.f32.min(radii.tr, most) + out
+    let br = std.f32.min(radii.br, most) + out
+    let bl = std.f32.min(radii.bl, most) + out
+    straight(mut c, left + tl, top, right - tr, top, stroke)
+    straight(mut c, right, top + tr, right, bottom - br, stroke)
+    straight(mut c, left + bl, bottom, right - br, bottom, stroke)
+    straight(mut c, left, top + tl, left, bottom - bl, stroke)
     let quarter: f32 = 1.570796
-    c.arc(ui.canvas.Pt.new(right - r, bottom - r), r, 0.0, quarter, stroke)
-    c.arc(ui.canvas.Pt.new(left + r, bottom - r), r, quarter, quarter * 2.0, stroke)
-    c.arc(ui.canvas.Pt.new(left + r, top + r), r, quarter * 2.0, quarter * 3.0, stroke)
-    c.arc(ui.canvas.Pt.new(right - r, top + r), r, quarter * 3.0, quarter * 4.0, stroke)
+    corner(mut c, right - br, bottom - br, br, 0.0, stroke)
+    corner(mut c, left + bl, bottom - bl, bl, quarter, stroke)
+    corner(mut c, left + tl, top + tl, tl, quarter * 2.0, stroke)
+    corner(mut c, right - tr, top + tr, tr, quarter * 3.0, stroke)
+}
+
+priv fn straight(mut c: ui.canvas.Ctx, x: f32, y: f32, to_x: f32, to_y: f32, stroke: ui.canvas.StrokeStyle) {
+    if to_x > x || to_y > y { c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(to_x, to_y), stroke) }
+}
+
+priv fn corner(mut c: ui.canvas.Ctx, x: f32, y: f32, radius: f32, from: f32, stroke: ui.canvas.StrokeStyle) {
+    if radius > 0.0 { c.arc(ui.canvas.Pt.new(x, y), radius, from, from + 1.570796, stroke) }
 }
 
 /// Only what is pressed, in the stack that is open. The caller draws what lies on it, and the ring.
 fn press_flat<Msg>(mut v: ui.View<Msg>, look: Look, label: str, shape: Press, move msg: Option<Msg>) {
     let clear = ui.Color.clear()
-    let held = look.live.pressed == v.scope_id().child("press")
+    let id = v.scope_id().child("press")
+    let held = look.live.pressed == id
+    // The hover fades in and out, which a style can't do for a color.
+    let part = if msg is .Some(_) { v.spring("lit", if v.is_hovered(id) { 1.0 } else { 0.0 }, ui.motion.INSTANT) } else { 0.0 }
+    let fill = lit(shape.fill, shape.hover, part)
     let surface = ui.Style {
-        bg: .Some(shape.fill)
-        hover_bg: .Some(shape.hover)
-        pressed_bg: .Some(shape.pressed)
+        bg: .Some(fill)
+        hover_bg: .Some(fill)
+        // `ui` shows this one for the keyboard too, where the ring is enough.
+        pressed_bg: .Some(if look.live.focus == id && !held { fill } else { shape.pressed })
         border_w: shape.line_width
         border: .Some(shape.line)
         radius: shape.radius
+        radii: shape.radii
         shadow_blur: shape.shadow.blur
         shadow_dy: shape.shadow.dy
         shadow_alpha: if held { 0.0 } else { shape.shadow.alpha }
@@ -106,6 +134,11 @@ fn press_flat<Msg>(mut v: ui.View<Msg>, look: Look, label: str, shape: Press, mo
     }
 }
 
+/// On its way from `fill` to `hover`. What is clear has no color to start from, so there only the veil gets stronger.
+priv fn lit(fill: ui.Color, hover: ui.Color, part: f32) -> ui.Color {
+    if part <= 0.0 { fill } else if fill.a <= 0.0 { hover.with_alpha(hover.a * part) } else { ui.Color.mix_srgb(fill, hover, part) }
+}
+
 /// A row that goes from edge to edge. When it can't be used its own inks say so, and it isn't see-through.
 @inline
 fn row_of<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: Press, height: f32, inside: ui.Box, move msg: Option<Msg>, body: |mut ui.View<Msg>, bool| -> ()) {
@@ -113,6 +146,6 @@ fn row_of<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: Pre
         let id = v.scope_id().child("press")
         press_flat(mut v, look, label, shape, move msg)
         v.row("in", ui.Box { h: .Fill, ..inside }) { v => body(mut v, v.is_hovered(id)) }
-        ring(mut v, look, id, shape.ring, shape.radius, shape.packed)
+        ring_of(mut v, look, id, shape)
     }
 }

@@ -47,7 +47,7 @@ pub fn facts<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |
 /// One fact: its name, and what the body draws at the end.
 @inline
 pub fn fact<Msg>(mut v: ui.View<Msg>, look: Look, name: str, body: |mut ui.View<Msg>| -> ()) {
-    v.row(name, bar(28.0, 8.0, sides(8.0, 8.0))) { v =>
+    v.row(name, bar(28.0, 8.0, sides(12.0, 12.0))) { v =>
         cut_words(mut v, "name", name, .Body, look.card.second)
         body(mut v)
     }
@@ -80,7 +80,7 @@ pub fn hue_slider<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hu
         // From the keyboard, a press takes the next color.
         v.button_box("press", "Your color", .Fill, .Fill, quiet, pick(next_hue(hue)))
         v.on_drag({ e => .Some(pick(e.ratio_x() * 360.0)) })
-        ring(mut v, look, v.scope_id().child("press"), on.ink, 8.0, false)
+        ring(mut v, look, v.scope_id().child("press"), on.ink, 8.0, RING_FIELD)
     }
 }
 

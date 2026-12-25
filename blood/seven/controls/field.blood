@@ -10,6 +10,8 @@ pub struct Field {
     help: str = ""
     error: str = ""
     icon: Option<Icon> = .None
+    /// The label says so.
+    optional: bool = false
     disabled: bool = false
 }
 
@@ -17,7 +19,7 @@ pub struct Field {
 @inline
 pub fn text_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: Field, value: ui.TextField, send: |move ui.FieldChange| -> Msg) {
     v.col(key, ui.Box { gap: 6.0 }) { v =>
-        if shape.label.len() > 0 { words(mut v, "label", shape.label, .MetaStrong, on.second) }
+        if shape.label.len() > 0 { field_label(mut v, on, shape.label, shape.optional) }
         v.stack("box", ui.Box { h: .Fixed(32.0) }) { v =>
             let line = if shape.error.len() > 0 { look.tone(.Red).mark } else { look.card_line }
             let surface = if shape.disabled {
@@ -37,9 +39,31 @@ pub fn text_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, sh
                 let ink = if !empty { look.card.ink } else if shape.hint.len() > 0 || shape.label.len() == 0 { look.card.third } else { ui.Color.clear() }
                 let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(13.0, Type.Body.font().face), text_align: .Some(.Left), pad: sides(left, 9.0) })
                 v.text_field("press", if shape.hint.len() > 0 { shape.hint } else { shape.label }, value, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(move change) })
-                ring(mut v, look, v.scope_id().child("press"), if shape.error.len() > 0 { look.tone(.Red).mark } else { look.card.ink }, CONTROL_RADIUS, false)
+                ring(mut v, look, v.scope_id().child("press"), if shape.error.len() > 0 { look.tone(.Red).mark } else { look.card.ink }, CONTROL_RADIUS, RING_FIELD)
             }
         }
         if shape.error.len() > 0 { paragraph(mut v, "error", shape.error, .Meta, look.tone(.Red).text) } else if shape.help.len() > 0 { paragraph(mut v, "help", shape.help, .Meta, on.third) }
+    }
+}
+
+/// The name above a field, or above anything else in a form.
+pub fn field_label<Msg>(mut v: ui.View<Msg>, on: Ground, text: str, optional: bool = false) {
+    v.row("label", tight(16.0, 3.5)) { v =>
+        words(mut v, "text", text, .MetaStrong, on.second)
+        if optional { words(mut v, "optional", "(optional)", .Meta, on.third) }
+    }
+}
+
+/// Several lines. The body draws an `editor` of `ui` with the key "text", with text of 13 on 20.
+@inline
+pub fn text_area<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, optional: bool, height: f32, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { gap: 6.0 }) { v =>
+        field_label(mut v, on, label, optional)
+        v.stack("box", ui.Box { h: .Fixed(height) }) { v =>
+            v.col("in", ui.Box { style: v.style(control(look, CONTROL_RADIUS)), h: .Fill, pad: insets(9.0, 7.0, 9.0, 7.0) }) { v => body(mut v) }
+            if look.live.focus == v.scope_id().child("in").child("text") {
+                glow(mut v, look, look.live.w + 18.0, height, look.card.ink, even(CONTROL_RADIUS), RING_FIELD)
+            }
+        }
     }
 }

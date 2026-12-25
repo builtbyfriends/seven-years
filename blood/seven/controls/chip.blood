@@ -10,12 +10,12 @@ pub fn dot<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hue: Hue 
     disc(mut v, key, if hue is .Gray { on.third } else { look.tone(hue).mark }, 6.0)
 }
 
-/// A state in words, with its color in the dot.
-pub fn pill<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, hue: Option<Hue> = .None) {
+/// A state in words, with its color in the dot. A figure that stands alone, such as a percent, has the kind `Code`.
+pub fn pill<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, hue: Option<Hue> = .None, kind: Type = .Meta) {
     let style = v.style(control(look, 10.0))
     v.row(key, ui.Box { style, ..tight(20.0, 6.0, sides(if hue is .Some(_) { 7.0 } else { 9.0 }, 9.0)) }) { v =>
         if hue is .Some(which) { dot(mut v, look, look.card, "dot", which) }
-        words(mut v, "text", text, .Meta, look.card.second)
+        words(mut v, "text", text, kind, look.card.second)
     }
 }
 
@@ -27,12 +27,16 @@ pub fn chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, face: Opt
     }
 }
 
-/// Lines added and removed.
-pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
-    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(9.0, 9.0)) }) { v =>
+/// Lines added and removed, in a row where they need no chip.
+pub fn diff_stat<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
+    v.row(key, tight(16.0, 4.0)) { v =>
         words(mut v, "added", "+${added}", .Code, look.tone(.Green).text)
         if removed > 0 { words(mut v, "removed", "−${removed}", .Code, look.tone(.Red).text) }
     }
+}
+
+pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, removed: u64) {
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 0.0, sides(9.0, 9.0)) }) { v => diff_stat(mut v, look, "lines", added, removed) }
 }
 
 /// A file that will go with a message, and a button that takes it out again.

@@ -4,14 +4,9 @@ namespace seven
 /// The threads that go the same way. The width is what the board gives it.
 @inline
 pub fn board_column<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, count: u64, move add: Option<Msg>, body: |mut ui.View<Msg>| -> ()) {
-    let on = look.tray
     tray(mut v, look, key) { v =>
         v.row("head", bar(28.0, 8.0, sides(8.0, 2.0))) { v =>
-            status_icon(mut v, look, on, "status", status)
-            words(mut v, "name", status.name().upper(), .Label, on.second)
-            words(mut v, "count", "${count}", .Code, on.third)
-            push(mut v, "rest")
-            if add is .Some(_) { icon_button(mut v, look, on, "add", "Add to ${status.name()}", .Add, add.clone()) }
+            status_head(mut v, look, status, count, add.clone())
         }
         body(mut v)
     }
@@ -48,6 +43,6 @@ pub fn board_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardCa
             }
             if shape.foot { card_foot_of(mut v, look, 36.0, 4.0, 10.0) { v => body(mut v) } }
         }
-        ring(mut v, look, id, on.ink, PANEL_RADIUS, false)
+        ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_OUT)
     }
 }

@@ -1,0 +1,120 @@
+/// A composer while the person is in a call: who is in it below, and what they say above.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum Hearing {
+    On
+    /// The others can't hear the person. The tray is yellow.
+    Muted
+    /// The person hears nobody, and nobody hears them. The tray is red.
+    Deafened
+}
+
+pub struct Call {
+    name: str
+    /// How long it goes on.
+    time: str
+    faces: [Face]
+    hearing: Hearing = .On
+    /// The transcript is open.
+    transcript: bool = false
+}
+
+/// What the person does in the drawer.
+@derive(Copy, Eq, Show)
+pub enum CallAct { Open, Mute, Deafen, Leave, Transcript }
+
+pub struct Line { name: str, text: str }
+
+/// Seven lines or so. Then they scroll.
+priv const LINES_MOST: f32 = 148.0
+
+/// Draw a `composer` that is `InTray` in the body. While the transcript is closed, a button for it shows above the tray
+/// when the pointer is on it, so leave 32 free there.
+pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lines: [Line], act: |CallAct| -> Msg, body: |mut ui.View<Msg>| -> ()) {
+    let (hue, part): (Option<Hue>, f32) = match call.hearing { .On => (.None, 0.0), .Muted => (.Some(.Yellow), 0.15), .Deafened => (.Some(.Red), 0.2) }
+    let on = look.tinted_tray(hue, part)
+    v.stack(key, ui.Box {}) { v =>
+        let whole = v.scope_id()
+        v.on_drag({ _ => .None })
+        let frame = v.style(ui.Style { border: .Some(look.tray_line), ..tray_style(look, part, hue) })
+        v.col("tray", ui.Box { style: frame, pad: ui.Insets.all(GAP) }) { v =>
+            transcript(mut v, look, on, lines, call.transcript, act(.Transcript))
+            body(mut v)
+            call_row(mut v, look, on, call, act)
+        }
+        if !call.transcript {
+            let id = whole.child("at").child("room").child("pill").child("press")
+            let shown = v.hover_within(whole) || look.live.focus == id
+            // The room is taller than this column, which it leaves at the top.
+            v.col("at", ui.Box { h: .Fixed(1.0), align: .Center, justify: .End, style: v.style(ui.Style { opacity: v.spring("shown", if shown { 1.0 } else { 0.0 }, ui.motion.SWIFT) }) }) { v =>
+                v.col("room", ui.Box { w: .Hug, h: .Fixed(31.0) }) { v =>
+                    // The pointer crosses the gap on its way here, and the button has to stay.
+                    v.on_drag({ _ => .None })
+                    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.97 }
+                    press(mut v, look, "pill", "Transcript", shape, .Hug, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(10.0, 12.0) }, .Some(act(.Transcript))) { v, over =>
+                        icon(mut v, "icon", .Transcript, if over { look.card.ink } else { look.card.second })
+                        words(mut v, "label", "Transcript", .MetaStrong, if over { look.card.ink } else { look.card.second })
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn call_row<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, call: Call, act: |CallAct| -> Msg) {
+    let (silent, deaf) = (!(call.hearing is .On), call.hearing is .Deafened)
+    let own = if deaf { look.tone(.Red).text } else if silent { look.tone(.Yellow).text } else { on.ink }
+    v.row("call", bar(36.0, 8.0, sides(6.0, 2.0))) { v =>
+        crowd(mut v, look, call.faces)
+        press(mut v, look, "open", call.name, Press { radius: 6.0, ring: on.ink }, .Hug, .Fixed(20.0), ui.Box { align: .Center }, .Some(act(.Open))) { v, over =>
+            v.stack("name", ui.Box { w: .Hug, h: .Fixed(20.0) }) { v =>
+                words(mut v, "text", call.name, .BodyStrong, on.ink)
+                if over { v.col("under", ui.Box { h: .Fill, justify: .End, pad: insets(0.0, 0.0, 0.0, 1.0) }) { v => v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.ink) }), h: .Fixed(1.0) }) } }
+            }
+        }
+        words(mut v, "time", call.time, .Figures, on.second)
+        push(mut v, "rest")
+        v.row("tools", tight(28.0, 4.0)) { v =>
+            call_tool(mut v, look, on, "mute", if silent { "Unmute" } else { "Mute" }, if silent { .MicOff } else { .Mic }, own, act(.Mute))
+            call_tool(mut v, look, on, "deafen", if deaf { "Undeafen" } else { "Deafen" }, if deaf { .HeadphonesOff } else { .Headphones }, if deaf { own } else { on.ink }, act(.Deafen))
+            // On a color, red would say something else.
+            call_tool(mut v, look, on, "leave", "Leave call", .HangUp, if silent { on.ink } else { look.tone(.Red).text }, act(.Leave))
+        }
+    }
+}
+
+/// Faces of 20 that overlap by 4. Their ground is not the color of the tray, which would change what color they are.
+priv fn crowd<Msg>(mut v: ui.View<Msg>, look: Look, faces: [Face]) {
+    v.stack("faces", ui.Box { w: .Fixed(16.0 * faces.len().to_f32() + 4.0), h: .Fixed(20.0) }) { v =>
+        for i in 0..faces.len() { v.stack_at("face", i, ui.Box { h: .Fill, pad: sides(16.0 * i.to_f32(), 0.0) }) { v => avatar(mut v, look, look.tray, "who", faces[i], 20.0) } }
+    }
+}
+
+priv fn call_tool<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, which: Icon, ink: ui.Color, move msg: Msg) {
+    let shape = Press { hover: on.hover, pressed: on.pressed, radius: PANEL_RADIUS, ring: ink, shrink: 0.92 }
+    press(mut v, look, key, label, shape, .Fixed(28.0), .Fixed(28.0), middle(), .Some(move msg)) { v, _ => icon(mut v, "icon", which, ink) }
+}
+
+/// The lines lie straight on the tray. It opens upward, because what is below it stays where it is.
+priv fn transcript<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, lines: [Line], open: bool, move close: Msg) {
+    let count = lines.len().to_f32()
+    let full = if open { std.f32.min(count * 26.0 + 10.0, LINES_MOST) } else { 0.0 }
+    let height = v.spring("transcript", full, ui.motion.SWIFT)
+    if height <= 0.5 { return }
+    v.stack("transcript", ui.Box { h: .Fixed(height), style: v.style(ui.Style { clip_children: true }) }) { v =>
+        v.scroll("lines", ui.Box { h: .Fill }) { v =>
+            v.col("in", ui.Box { gap: 6.0, pad: insets(10.0, 8.0, 32.0, 8.0) }) { v =>
+                for i in 0..lines.len() {
+                    v.row_ix(i, ui.Box { gap: 12.0 }) { v =>
+                        v.row("who", ui.Box { w: .Fixed(36.0) }) { v => cut_words(mut v, "name", lines[i].name, .BodyStrong, on.third) }
+                        paragraph(mut v, "text", lines[i].text, .Body, on.ink)
+                    }
+                }
+            }
+        }
+        v.row("at", ui.Box { justify: .End, pad: insets(0.0, 2.0, 0.0, 0.0) }) { v =>
+            icon_button(mut v, look, on, "close", "Close transcript", .ChevronDown, .Some(move close))
+        }
+    }
+}

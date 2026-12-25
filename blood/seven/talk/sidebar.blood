@@ -47,9 +47,9 @@ pub fn strip_face<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, fa
 priv fn strip_tile<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, open: bool, corner: f32, unread: Option<Hue>, move msg: Msg, body: |mut ui.View<Msg>, bool| -> ()) {
     let on = look.sidebar
     let shape = if open {
-        Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink }
+        Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink, out: RING_IN }
     } else {
-        Press { hover: on.pressed, pressed: on.pressed, ring: on.ink }
+        Press { hover: on.pressed, pressed: on.pressed, ring: on.ink, out: RING_IN }
     }
     v.stack(key, ui.Box { w: .Fixed(32.0), h: .Fixed(32.0) }) { v =>
         press(mut v, look, "tile", label, shape, .Fill, .Fill, middle(), .Some(move msg)) { v, over => body(mut v, over) }
@@ -69,7 +69,7 @@ pub fn strip_line<Msg>(mut v: ui.View<Msg>, look: Look, key: str) {
 
 /// The name of the server that is open. It opens the list of servers.
 pub fn sidebar_switcher<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, face: Face, move msg: Msg) {
-    let shape = Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: look.card.ink }
+    let shape = Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: look.card.ink, out: RING_IN }
     press(mut v, look, key, name, shape, .Fill, .Fixed(32.0), ui.Box { gap: 8.0, align: .Center, pad: sides(4.0, 5.0) }, .Some(move msg)) { v, _ =>
         avatar(mut v, look, look.card, "face", face, 24.0)
         cut_words(mut v, "name", name, .BodyStrong, look.card.ink)
@@ -101,7 +101,7 @@ pub fn sidebar_title<Msg>(mut v: ui.View<Msg>, look: Look, text: str) {
 
 /// A white square of 32 in the head.
 pub fn sidebar_tool<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, move msg: Msg) {
-    let shape = Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: look.card.ink }
+    let shape = Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: look.card.ink, out: RING_IN }
     press(mut v, look, key, label, shape, .Fixed(32.0), .Fixed(32.0), middle(), .Some(move msg)) { v, over =>
         icon(mut v, "icon", which, if over { look.card.ink } else { look.card.second })
     }
@@ -127,9 +127,9 @@ pub fn sidebar_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, s
     let on = look.sidebar
     let new = shape.unread is .Some(.Gray)
     let row = if shape.open {
-        Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink }
+        Press { fill: look.chip, hover: look.chip, pressed: look.chip, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink, out: RING_IN }
     } else {
-        Press { hover: on.pressed, pressed: on.pressed, ring: on.ink, packed: true }
+        Press { hover: on.pressed, pressed: on.pressed, ring: on.ink, out: RING_IN }
     }
     v.stack(key, ui.Box { h: .Fixed(28.0) }) { v =>
         // The line runs through the gap to the next row.
@@ -156,7 +156,7 @@ pub fn sidebar_section<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: st
             let whole = v.scope_id()
             v.on_drag({ _ => .None })
             v.row("parts", ui.Box { h: .Fill, align: .Center, pad: sides(8.0, 0.0) }) { v =>
-                press(mut v, look, "fold", label, Press { radius: 6.0, ring: on.ink }, .Hug, .Fixed(20.0), ui.Box { gap: 4.0, align: .Center }, .Some(move toggle)) { v, over =>
+                press(mut v, look, "fold", label, Press { radius: 6.0, ring: on.ink, out: RING_IN }, .Hug, .Fixed(20.0), ui.Box { gap: 4.0, align: .Center }, .Some(move toggle)) { v, over =>
                     words(mut v, "text", label, .MetaStrong, if over { on.ink } else { on.third })
                     icon(mut v, "chevron", if open { .ChevronDown } else { .ChevronRight }, on.third)
                 }

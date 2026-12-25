@@ -3,14 +3,14 @@ namespace seven
 
 pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false }
 
-/// `picked` is the one that is on. Two or three views of the same thing, or a filter with few choices.
-pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, pick: |u64| -> Msg) {
+/// `picked` is the one that is on. With a `width`, the segments share it. Two or three views of the same thing, or a filter with few choices.
+pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, width: Option<f32> = .None, pick: |u64| -> Msg) {
     let wide: Vec<f32> = []
     let lead: f32 = 0.0
     let at: f32 = 3.0
     for i in 0..parts.len() {
         // Every segment is as wide as its strong words, so nothing moves when it is picked.
-        let w = if parts[i].icon is .Some(_) { 28.0 } else { v.measure_text(parts[i].label, Type.MetaStrong.font()) + 16.0 }
+        let w = if width is .Some(whole) { (whole - 4.0) / parts.len().to_f32() - 2.0 } else if parts[i].icon is .Some(_) { 28.0 } else { v.measure_text(parts[i].label, Type.MetaStrong.font()) + 16.0 }
         if i == picked { lead = at }
         wide.push(w)
         at += w + 2.0
@@ -83,6 +83,6 @@ pub fn switch<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label:
         let thumb = v.style(ui.Style { bg: .Some(if can { look.page.fill } else { on.fourth }), radius: 8.0, shadow_blur: 2.0, shadow_dy: 1.0, shadow_alpha: if can { 0.12 } else { 0.0 } })
         v.row("place", ui.Box { h: .Fill, align: .Center, pad: sides(2.0 + travel, 0.0) }) { v => v.rect("thumb", ui.Box { style: thumb, w: .Fixed(16.0), h: .Fixed(16.0) }) }
         v.decorative()
-        ring(mut v, look, v.scope_id().child("press"), on.ink, 10.0, false)
+        ring(mut v, look, v.scope_id().child("press"), on.ink, 10.0, RING_OUT)
     }
 }

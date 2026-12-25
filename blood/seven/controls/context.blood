@@ -1,0 +1,40 @@
+/// What a project or a bot can read: repositories and files, in a form.
+namespace seven
+
+/// A frame of its own on the panel of a dialog. Its rows have lines between them.
+@inline
+pub fn context_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(if look.dark { ui.Color.over_srgb(look.card.fill, ui.Color.from_rgb(0u32, 1.0), 0.14) } else { look.tray.fill }), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.card.line) })
+    v.col(key, ui.Box { style, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
+}
+
+pub struct ContextItem {
+    title: str
+    /// What it is, and how large.
+    text: str
+    /// The logo of where it comes from. Without one it is a file.
+    face: Option<Face> = .None
+    first: bool = false
+    last: bool = false
+}
+
+pub fn context_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, item: ContextItem, move remove: Option<Msg>) {
+    let on = look.card
+    let (top, bottom): (f32, f32) = (if item.first { PANEL_RADIUS } else { 0.0 }, if item.last { PANEL_RADIUS } else { 0.0 })
+    let style = v.style(ui.Style { bg: .Some(on.fill), radii: .Some(ui.CornerRadii { tl: top, tr: top, br: bottom, bl: bottom }) })
+    v.col(key, ui.Box { style }) { v =>
+        if !item.first { v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.strong_line) }), h: .Fixed(1.0) }) }
+        v.row("in", ui.Box { gap: 8.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v =>
+            v.row("sign", ui.Box { w: .Fixed(30.0), h: .Fixed(36.0), align: .Center }) { v =>
+                if item.face is .Some(face) { avatar(mut v, look, on, "face", face, 30.0) } else {
+                    v.row("tile", ui.Box { style: v.style(ui.Style { border: .Some(on.strong_line), ..raised(look, CONTROL_RADIUS) }), w: .Fixed(30.0), h: .Fixed(30.0), ..middle() }) { v => icon(mut v, "icon", .File, on.second) }
+                }
+            }
+            v.col("text", ui.Box {}) { v =>
+                cut_words(mut v, "title", item.title, .Body, on.second)
+                cut_words(mut v, "kind", item.text, .Meta, on.third)
+            }
+            icon_button(mut v, look, on, "remove", "Remove ${item.title}", .Close, move remove)
+        }
+    }
+}

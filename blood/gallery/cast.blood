@@ -3,7 +3,7 @@ namespace gallery
 
 pub struct Bot { character: glorb.Character, image: ui.ImageId }
 
-pub struct Cast { scout: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, servers: Vec<ui.ImageId> }
+pub struct Cast { scout: Bot, asks: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, servers: Vec<ui.ImageId> }
 
 /// Pixels for every picture. The largest bot here is 30 points wide.
 priv const SIDE: u64 = 90
@@ -20,14 +20,16 @@ fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost } {
     for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
         servers.push(window.upload_image(mark(colors), SIDE, SIDE))
     }
+    // Each one wakes at a moment when its face shows, for the pictures.
     Cast {
-        scout: Bot.new(.Blue, .NeedsYou, 0.4), pixel: Bot.new(.Purple, .NeedsYou, 1.9), juno: Bot.new(.Orange, .Working, 3.1)
-        ledger: Bot.new(.Cyan, .Idle, 5.0), pad: Bot.new(.Yellow, .Idle, 7.3), servers
+        scout: Bot.new(.Blue, .Idle, 7.0), asks: Bot.new(.Blue, .NeedsYou, 0.4), pixel: Bot.new(.Purple, .Idle, 7.1), juno: Bot.new(.Orange, .Working, 3.1)
+        ledger: Bot.new(.Cyan, .Idle, 7.2), pad: Bot.new(.Yellow, .Idle, 6.9), servers
     }
 }
 
 fn Cast.advance(mut cast: Cast, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
     refresh(mut cast.scout, mut window, seconds)
+    refresh(mut cast.asks, mut window, seconds)
     refresh(mut cast.pixel, mut window, seconds)
     refresh(mut cast.juno, mut window, seconds)
     refresh(mut cast.ledger, mut window, seconds)

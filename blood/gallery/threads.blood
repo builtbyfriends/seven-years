@@ -4,28 +4,32 @@ priv fn thread(move id: str, move title: str, status: seven.Status, priority: se
 
 fn thread_list(mut v: ui.View<Msg>, s: App) {
     let look = s.look
-    let page = look.page
-    v.col("list", ui.Box { w: .Fixed(520.0) }) { v =>
-        seven.thread_group(mut v, look, page, .Needs, 2)
-        seven.thread_row(mut v, look, page, "14", seven.ThreadRow { thread: thread("LP-14", "Merge the deep link fix into main", .Needs, .High) }, .Nothing) { v =>
-            seven.diff_chip(mut v, look, "diff", 24, 5)
-            seven.chip(mut v, look, "who", "Scout", .Some(s.cast.scout.face()))
+    let scout = s.cast.scout.face()
+    v.col("list", ui.Box { gap: 8.0 }) { v =>
+        seven.thread_group(mut v, look, "needs", .Needs, 2, true, .Nothing, .Some(.Nothing)) { v =>
+            seven.thread_row(mut v, look, "14", seven.ThreadRow { first: true, parent: "Ship the habit streaks", thread: thread("LP-14", "Merge the deep link fix into main", .Needs, .High) }, .Nothing) { v =>
+                seven.diff_stat(mut v, look, "diff", 24, 5)
+                seven.chip(mut v, look, "pr", "PR #219")
+                seven.thread_owner(mut v, look, .Some(scout), "Scout", "Dec 11")
+            }
+            seven.thread_row(mut v, look, "9", seven.ThreadRow { last: true, open: true, thread: thread("LP-9", "Pick an empty state for the board", .Needs, .Low) }, .Nothing) { v =>
+                seven.chip(mut v, look, "options", "3 options")
+                seven.thread_owner(mut v, look, .Some(s.cast.pixel.face()), "Pixel", "Dec 12")
+            }
         }
-        seven.thread_row(mut v, look, page, "9", seven.ThreadRow { open: true, thread: thread("LP-9", "Pick an empty state for the board", .Needs, .Low) }, .Nothing) { v => seven.chip(mut v, look, "options", "3 options") }
-        seven.thread_row(mut v, look, page, "1", seven.ThreadRow { thread: thread("LP-1", "Ship the habit streaks", .Working, .High) }, .Nothing) { v =>
-            seven.chip(mut v, look, "part", "8 of 13")
-            seven.chip(mut v, look, "spec", "Spec")
+        seven.thread_group(mut v, look, "working", .Working, 3, s.open, .Fold, .Some(.Nothing)) { v =>
+            seven.thread_row(mut v, look, "1", seven.ThreadRow { first: true, thread: thread("LP-1", "Ship the habit streaks", .Working, .High) }, .Nothing) { v =>
+                seven.chip(mut v, look, "part", "8 of 13")
+                seven.chip(mut v, look, "spec", "Spec")
+                seven.thread_owner(mut v, look, .Some(s.cast.pad.face()), "Launch Pad", "Dec 18")
+            }
+            seven.thread_row(mut v, look, "12", seven.ThreadRow { depth: 1, thread: thread("LP-12", "Keep threads open after reload", .Working, .Medium) }, .Nothing) { v =>
+                seven.chip(mut v, look, "pr", "PR #214")
+                seven.chip(mut v, look, "who", "Scout", .Some(scout))
+            }
+            seven.thread_row(mut v, look, "15", seven.ThreadRow { depth: 1, last: true, thread: thread("LP-15", "Streak reminder at 8 PM", .Working, .Low) }, .Nothing) { v => seven.chip(mut v, look, "who", "Juno", .Some(s.cast.juno.face())) }
         }
-        seven.thread_row(mut v, look, page, "12", seven.ThreadRow { depth: 1, thread: thread("LP-12", "Keep threads open after reload", .Working, .Medium) }, .Nothing) { v =>
-            seven.chip(mut v, look, "pr", "PR #214")
-            seven.chip(mut v, look, "who", "Scout", .Some(s.cast.scout.face()))
-        }
-        seven.thread_row(mut v, look, page, "16", seven.ThreadRow { depth: 1, thread: thread("LP-16", "Weekly streak summary email", .Queued, .Low) }, .Nothing) { _ => () }
-        seven.thread_row(mut v, look, page, "3", seven.ThreadRow { thread: thread("LP-3", "Streak counter on the habit row", .Done, .Low) }, .Nothing) { v => seven.chip(mut v, look, "pr", "PR #208") }
-        seven.thread_row(mut v, look, page, "21", seven.ThreadRow { thread: thread("LP-21", "Let people pause a streak for a holiday without losing it", .Queued, .None) }, .Nothing) { v =>
-            seven.chip(mut v, look, "spec", "Spec")
-            seven.chip(mut v, look, "who", "Pixel", .Some(s.cast.pixel.face()))
-        }
+        seven.thread_group(mut v, look, "done", .Done, 9, false, .Nothing, .None) { _ => () }
     }
     v.row("board", ui.Box { gap: 8.0 }) { v =>
         v.col("queued", ui.Box { w: .Fixed(280.0) }) { v =>
@@ -134,3 +138,39 @@ fn side(mut v: ui.View<Msg>, s: App) {
 }
 
 fn delete_chat() -> seven.Question { seven.Question { title: "Delete this chat?", text: "Its messages are removed for everyone in it.", act: "Delete chat" } }
+
+fn bots(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let shares = [
+        seven.Share { name: "Pixel", amount: "$25.31", percent: "37%", days: [2.81f32, 4.22, 2.11, 1.41, 4.92, 5.62, 4.22] }
+        seven.Share { name: "Scout", amount: "$18.40", percent: "27%", days: [2.04f32, 3.07, 1.53, 1.02, 3.58, 4.09, 3.07] }
+        seven.Share { name: "Juno", amount: "$14.36", percent: "21%", days: [1.6f32, 2.39, 1.2, 0.8, 2.79, 3.19, 2.39] }
+        seven.Share { name: "Others", amount: "$10.33", percent: "15%", days: [1.15f32, 1.72, 0.86, 0.57, 2.01, 2.3, 1.72] }
+    ]
+    let usage = seven.Usage { title: "All bots", total: "$68.40", note: "of $84 this week", hue: .Green, budget: 12.0, budget_name: "Budget $12.00" }
+    v.col("usage", ui.Box { w: .Fixed(570.0) }) { v => seven.usage_summary(mut v, look, "all", usage, shares, 570.0) }
+    seven.dialog_frame(mut v, look, "new", 520.0) { v =>
+        let wide: Option<f32> = .Some(486.0)
+        seven.dialog_title(mut v, look, "New project")
+        seven.panel(mut v, look, "panel", 12.0) { v =>
+            seven.segmented(mut v, look, look.card, "from", [seven.Segment { label: "Start fresh" }, seven.Segment { label: "From template" }], s.from, wide) { i => .From(i) }
+            seven.text_field(mut v, look, look.card, "name", seven.Field { label: "Project name" }, s.fields.project) { move _ => .Nothing }
+            seven.text_area(mut v, look, look.card, "goal", "Goal", true, 80.0) { v => seven.paragraph(mut v, "words", "A coach in the habit app that nudges people before a streak breaks.", .Body, look.card.ink) }
+            v.col("context", ui.Box { gap: 6.0 }) { v =>
+                seven.field_label(mut v, look.card, "Add context")
+                seven.context_list(mut v, look, "list") { v =>
+                    seven.context_item(mut v, look, "a", seven.ContextItem { title: "acme/habit-app", text: "GitHub repository", face: .Some(.Project { icon: .Code, hue: .Gray }), first: true }, .Some(.Nothing))
+                    seven.context_item(mut v, look, "b", seven.ContextItem { title: "coach-notes.md", text: "File · 4 KB", last: true }, .Some(.Nothing))
+                }
+                v.row("add", ui.Box { gap: 8.0 }) { v =>
+                    seven.button(mut v, look, look.card, "link", "Link another repository", seven.Button { icon: .Some(.Link) }, .Some(.Nothing))
+                    seven.button(mut v, look, look.card, "files", "Add files", seven.Button { icon: .Some(.Paperclip) }, .Some(.Nothing))
+                }
+            }
+        }
+        seven.dialog_actions(mut v) { v =>
+            seven.button(mut v, look, look.base, "no", "Cancel", seven.Button { size: .Large }, .Some(.Nothing))
+            seven.button(mut v, look, look.base, "yes", "Create project", seven.Button { kind: .Solid, size: .Large }, .Some(.Nothing))
+        }
+    }
+}

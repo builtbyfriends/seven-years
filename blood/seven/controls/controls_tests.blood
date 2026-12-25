@@ -70,3 +70,46 @@ test "the ring shows for the keyboard and never after a click" {
     assert live.focus == save
     assert live.h == Size.Regular.height()
 }
+
+@derive(Copy, Eq, Show)
+priv enum Choice { Go(ui.Id), Model(u64), Close }
+
+priv struct Menu { look: Look, model: u64 = 1, open: bool = true }
+
+priv const NAMES: [str; 3] = ["Large", "Middle", "Small"]
+
+priv fn draw_menu(s: Menu, mut v: ui.View<Choice>) {
+    v.stack("window", ui.Box.fill()) { v =>
+        if s.open {
+            float_above(mut v, "over", 380.0, 280.0, .Close) { v => model_menu(mut v, s.look, "menu", "Scout", NAMES, s.model, { i => .Model(i) }) { id => .Go(id) } }
+        }
+    }
+}
+
+priv fn choose(mut s: Menu, move msg: Choice, move cmds: ui.Cmds<Choice>) -> ui.Cmds<Choice> {
+    match msg {
+        .Go(row) => cmds.focus(row)
+        .Model(at) => s.model = at
+        .Close => s.open = false
+    }
+    cmds
+}
+
+test "the arrows go through a menu, Enter picks and Escape closes it" {
+    let state = Menu { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Choice>(400.0, 300.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_menu)
+    // The first arrow lands on the model that is picked, and the next one goes on from there and around the end.
+    for _ in 0..3 {
+        scene.input_with(mut state, .Key { key: .Down }, draw_menu, choose)
+        state.look.live = Live.read(scene, 0.0)
+        scene.invalidate()
+        let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_menu)
+    }
+    scene.input_with(mut state, .Key { key: .Enter }, draw_menu, choose)
+    assert state.model == 0
+    scene.input_with(mut state, .Key { key: .Escape }, draw_menu, choose)
+    assert !state.open
+}
