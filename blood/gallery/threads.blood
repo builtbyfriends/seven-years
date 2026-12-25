@@ -52,6 +52,21 @@ fn thread_list(mut v: ui.View<Msg>, s: App) {
 
 fn settings(mut v: ui.View<Msg>, s: App) {
     let look = s.look
+    v.row("settings", ui.Box { gap: 24.0 }) { v =>
+        lists(mut v, s)
+        let inbox = ui.Box { style: v.style(ui.Style { bg: .Some(look.sidebar.fill), radius: seven.BASE_RADIUS }), w: .Fixed(268.0), gap: 2.0, pad: ui.Insets.all(8.0) }
+        v.col("inbox", inbox) { v =>
+            seven.sidebar_search(mut v, look, "find", "Search the inbox", s.fields.empty) { move _ => .Nothing }
+            seven.inbox_row(mut v, look, "a", seven.InboxRow { title: "Merge the deep link fix", from: "Scout in Launch Pad", icon: .StatusNeeds, open: true, unread: .Some(.Orange) }, .Nothing)
+            seven.inbox_row(mut v, look, "b", seven.InboxRow { title: "Sam replied in a thread", from: "#design in Acme Studio", face: .Some(seven.Face.person("Sam", .Gray)) }, .Nothing)
+            seven.sidebar_line(mut v, look, "line")
+            seven.inbox_row(mut v, look, "c", seven.InboxRow { title: "Weekly summary", from: "Ledger in Launch Pad", icon: .Board }, .Nothing)
+        }
+    }
+}
+
+priv fn lists(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
     let card = look.card
     v.col("lists", ui.Box { w: .Fixed(380.0), gap: 16.0 }) { v =>
         seven.settings_list(mut v, look, "can", "What bots can do") { v =>
@@ -62,14 +77,12 @@ fn settings(mut v: ui.View<Msg>, s: App) {
             seven.setting(mut v, look, "scout", seven.Setting { title: "Scout", text: "Fixes bugs and opens pull requests", face: .Some(s.cast.scout.face()), first: true }) { v => seven.button(mut v, look, card, "edit", "Edit", seven.Button {}, .Some(.Nothing)) }
             seven.setting(mut v, look, "pixel", seven.Setting { title: "Pixel", text: "Design ideas, screens and empty states", face: .Some(s.cast.pixel.face()) }) { v => seven.button(mut v, look, card, "edit", "Edit", seven.Button {}, .Some(.Nothing)) }
         }
-        seven.settings_list(mut v, look, "accent", "") { v =>
-            seven.setting(mut v, look, "hue", seven.Setting { title: "Accent", text: "Your color", first: true }) { v =>
+        seven.tray(mut v, look, "apart") { v =>
+            seven.setting(mut v, look, "hue", seven.Setting { title: "Accent", text: "Your color", apart: true }) { v =>
                 seven.hue_slider(mut v, look, card, "hue", look.accent_hue, 200.0) { hue => .Hue(hue) }
                 seven.button(mut v, look, card, "shuffle", "Shuffle", seven.Button { size: .Small }, .Some(.Hue(210.0)))
             }
-        }
-        seven.settings_list(mut v, look, "off", "") { v =>
-            seven.setting(mut v, look, "computer", seven.Setting { title: "Use your computer", text: "Connect a computer first", disabled: true, first: true }) { v => seven.switch(mut v, look, card, "on", "Use your computer", false, .None) }
+            seven.setting(mut v, look, "computer", seven.Setting { title: "Use your computer", text: "Connect a computer first", disabled: true, apart: true }) { v => seven.switch(mut v, look, card, "on", "Use your computer", false, .None) }
         }
         seven.facts(mut v, look, "facts", "Details") { v =>
             seven.fact(mut v, look, "Author") { v => seven.chip(mut v, look, "who", "Scout", .Some(s.cast.scout.small_face())) }
@@ -99,7 +112,7 @@ fn dialogs(mut v: ui.View<Msg>, s: App) {
 fn side(mut v: ui.View<Msg>, s: App) {
     let look = s.look
     let acme: seven.Face = .Picture { image: s.cast.servers[0] }
-    seven.sidebar(mut v, look, "sidebar", { v =>
+    seven.sidebar(mut v, look, "sidebar", seven.SIDEBAR_WIDTH, { v =>
         seven.icon_button(mut v, look, look.sidebar, "hide", "Hide the sidebar", .Sidebar, .Some(.Nothing))
         seven.icon_button(mut v, look, look.sidebar, "search", "Search", .Search, .Some(.Nothing))
         seven.icon_button(mut v, look, look.sidebar, "back", "Back", .Back, .Some(.Nothing))
@@ -114,7 +127,7 @@ fn side(mut v: ui.View<Msg>, s: App) {
         v.spacer("rest", .Fill, .Fill)
         seven.strip_icon(mut v, look, "settings", "Settings", .Settings, false, .None, .Nothing)
         seven.strip_face(mut v, look, "me", "Nora", seven.Face.person("Nora", .Purple), false, .None, .Nothing)
-    }) { v =>
+    }, { v =>
         seven.sidebar_head(mut v, look, "head") { v =>
             seven.sidebar_switcher(mut v, look, "server", "Acme Studio", acme, .Nothing)
             seven.sidebar_tool(mut v, look, "new", "New chat", .NewChat, .Nothing)
@@ -134,7 +147,7 @@ fn side(mut v: ui.View<Msg>, s: App) {
         seven.sidebar_row(mut v, look, "general", "general", seven.SidebarRow { unread: .Some(.Gray) }, .Nothing)
         seven.sidebar_row(mut v, look, "design", "design", seven.SidebarRow {}, .Nothing)
         seven.sidebar_row(mut v, look, "standup", "Standup", seven.SidebarRow { icon: .Voice, note: "In call" }, .Nothing)
-    }
+    }) { v => seven.alert_card(mut v, look, "alert", "Main is failing", "API cards, since 11:02 AM", .Nothing) }
 }
 
 fn delete_chat() -> seven.Question { seven.Question { title: "Delete this chat?", text: "Its messages are removed for everyone in it.", act: "Delete chat" } }

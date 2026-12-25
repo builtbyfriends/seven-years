@@ -45,7 +45,7 @@ The library has no logos of other companies, because they aren't ours to share. 
 ## On a phone
 
 Set `phone: true` in the `Look`. Messages, the composer, the sidebar, thread groups and the bots' costs then have the sizes for a
-finger. `seven/phone` has what only a phone has: `phone_bar`, `phone_sidebar`, `inbox_row`, `board_row`, `bot_row` and
+finger. `seven/phone` has what only a phone has: `phone_bar`, `phone_sidebar`, `board_row`, `bot_row` and
 `message_sheet`. Trays that fold, schedules, a bot's costs and the page of a call fit every size, but only their phone pages have
 been compared with the design. The app keeps the bars of the phone free, and opens the sheet, because `ui` doesn't tell a long press yet.
 
