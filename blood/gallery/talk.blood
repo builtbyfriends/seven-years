@@ -89,7 +89,7 @@ fn model_writer(mut v: ui.View<Msg>, s: App, key: str, text: ui.TextField, stops
     let send: Option<Msg> = if stops { .Some(.Nothing) } else if text.value.len() > 0 { .Some(.Send) } else { .None }
     let end = seven.model_button_width(mut v, "Scout", MODELS[s.model])
     seven.composer(mut v, look, key, seven.Composer { end, stops }, .Some(.Nothing), send, { _ => () }, { v =>
-        seven.model_button(mut v, look, look.card, "model", s.cast.scout.face(), "Scout", MODELS[s.model], s.picks, .Some(.Models(!s.picks)))
+        seven.model_button(mut v, look, look.card, "model", s.cast.scout.small_face(), "Scout", MODELS[s.model], s.picks, .Some(.Models(!s.picks)))
     }) { v => seven.composer_field(mut v, look, "Ask Scout or start a thread", text) { move change => .Write(move change) } }
 }
 

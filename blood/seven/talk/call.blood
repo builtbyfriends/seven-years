@@ -32,7 +32,7 @@ priv const LINES_MOST: f32 = 148.0
 /// Draw a `composer` that is `InTray` in the body. While the transcript is closed, a button for it shows above the tray
 /// when the pointer is on it, so leave 32 free there.
 pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lines: [Line], act: |CallAct| -> Msg, body: |mut ui.View<Msg>| -> ()) {
-    let (hue, part): (Option<Hue>, f32) = match call.hearing { .On => (.None, 0.0), .Muted => (.Some(.Yellow), 0.15), .Deafened => (.Some(.Red), 0.2) }
+    let (hue, part): (Option<Hue>, f32) = match call.hearing { .On => (.None, 0.0), .Muted => (.Some(.Yellow), if look.dark { 0.15 } else { 0.26 }), .Deafened => (.Some(.Red), 0.2) }
     let on = look.tinted_tray(hue, part)
     v.stack(key, ui.Box {}) { v =>
         let whole = v.scope_id()
@@ -79,7 +79,7 @@ priv fn call_row<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, call: Call, a
             call_tool(mut v, look, on, "mute", if silent { "Unmute" } else { "Mute" }, if silent { .MicOff } else { .Mic }, own, act(.Mute))
             call_tool(mut v, look, on, "deafen", if deaf { "Undeafen" } else { "Deafen" }, if deaf { .HeadphonesOff } else { .Headphones }, if deaf { own } else { on.ink }, act(.Deafen))
             // On a color, red would say something else.
-            call_tool(mut v, look, on, "leave", "Leave call", .HangUp, if silent { on.ink } else { look.tone(.Red).text }, act(.Leave))
+            call_tool(mut v, look, on, "leave", "Leave call", .HangUp, if silent { on.ink } else { look.tone(.Red).mark }, act(.Leave))
         }
     }
 }

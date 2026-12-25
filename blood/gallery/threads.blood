@@ -4,7 +4,7 @@ priv fn thread(move id: str, move title: str, status: seven.Status, priority: se
 
 fn thread_list(mut v: ui.View<Msg>, s: App) {
     let look = s.look
-    let scout = s.cast.scout.face()
+    let scout = s.cast.scout.small_face()
     v.col("list", ui.Box { gap: 8.0 }) { v =>
         seven.thread_group(mut v, look, "needs", .Needs, 2, true, .Nothing, .Some(.Nothing)) { v =>
             seven.thread_row(mut v, look, "14", seven.ThreadRow { first: true, parent: "Ship the habit streaks", thread: thread("LP-14", "Merge the deep link fix into main", .Needs, .High) }, .Nothing) { v =>
@@ -14,20 +14,20 @@ fn thread_list(mut v: ui.View<Msg>, s: App) {
             }
             seven.thread_row(mut v, look, "9", seven.ThreadRow { last: true, open: true, thread: thread("LP-9", "Pick an empty state for the board", .Needs, .Low) }, .Nothing) { v =>
                 seven.chip(mut v, look, "options", "3 options")
-                seven.thread_owner(mut v, look, .Some(s.cast.pixel.face()), "Pixel", "Dec 12")
+                seven.thread_owner(mut v, look, .Some(s.cast.pixel.small_face()), "Pixel", "Dec 12")
             }
         }
         seven.thread_group(mut v, look, "working", .Working, 3, s.open, .Fold, .Some(.Nothing)) { v =>
             seven.thread_row(mut v, look, "1", seven.ThreadRow { first: true, thread: thread("LP-1", "Ship the habit streaks", .Working, .High) }, .Nothing) { v =>
                 seven.chip(mut v, look, "part", "8 of 13")
                 seven.chip(mut v, look, "spec", "Spec")
-                seven.thread_owner(mut v, look, .Some(s.cast.pad.face()), "Launch Pad", "Dec 18")
+                seven.thread_owner(mut v, look, .Some(s.cast.pad.small_face()), "Launch Pad", "Dec 18")
             }
-            seven.thread_row(mut v, look, "12", seven.ThreadRow { depth: 1, thread: thread("LP-12", "Keep threads open after reload", .Working, .Medium) }, .Nothing) { v =>
+            seven.thread_row(mut v, look, "12", seven.ThreadRow { thread: thread("LP-12", "Keep threads open after reload", .Working, .Medium) }, .Nothing) { v =>
                 seven.chip(mut v, look, "pr", "PR #214")
-                seven.chip(mut v, look, "who", "Scout", .Some(scout))
+                seven.thread_owner(mut v, look, .Some(scout), "Scout", "Dec 14")
             }
-            seven.thread_row(mut v, look, "15", seven.ThreadRow { depth: 1, last: true, thread: thread("LP-15", "Streak reminder at 8 PM", .Working, .Low) }, .Nothing) { v => seven.chip(mut v, look, "who", "Juno", .Some(s.cast.juno.face())) }
+            seven.thread_row(mut v, look, "15", seven.ThreadRow { last: true, parent: "Ship the habit streaks", thread: thread("LP-15", "Streak reminder at 8 PM", .Working, .Low) }, .Nothing) { v => seven.thread_owner(mut v, look, .Some(s.cast.juno.small_face()), "Juno", "Dec 15") }
         }
         seven.thread_group(mut v, look, "done", .Done, 9, false, .Nothing, .None) { _ => () }
     }
@@ -35,16 +35,16 @@ fn thread_list(mut v: ui.View<Msg>, s: App) {
         v.col("queued", ui.Box { w: .Fixed(280.0) }) { v =>
             seven.board_column(mut v, look, "queued", .Queued, 2, .Some(.Nothing)) { v =>
                 seven.board_card(mut v, look, "a", seven.BoardCard { parent: "Ship the habit streaks", thread: thread("LP-16", "Weekly streak summary email", .Queued, .Low) }, .Nothing) { _ => () }
-                seven.board_card(mut v, look, "b", seven.BoardCard { owner: .Some(s.cast.ledger.face()), thread: thread("LP-7", "Import habits from a CSV", .Queued, .Medium) }, .Nothing) { _ => () }
+                seven.board_card(mut v, look, "b", seven.BoardCard { owner: .Some(s.cast.ledger.small_face()), thread: thread("LP-7", "Import habits from a CSV", .Queued, .Medium) }, .Nothing) { _ => () }
             }
         }
         v.col("needs", ui.Box { w: .Fixed(280.0) }) { v =>
             seven.board_column(mut v, look, "needs", .Needs, 2, .Some(.Nothing)) { v =>
-                seven.board_card(mut v, look, "a", seven.BoardCard { parent: "Ship the habit streaks", foot: true, owner: .Some(s.cast.scout.face()), thread: thread("LP-14", "Merge the deep link fix into main", .Needs, .Urgent) }, .Nothing) { v =>
+                seven.board_card(mut v, look, "a", seven.BoardCard { parent: "Ship the habit streaks", foot: true, owner: .Some(s.cast.scout.small_face()), thread: thread("LP-14", "Merge the deep link fix into main", .Needs, .Urgent) }, .Nothing) { v =>
                     seven.diff_chip(mut v, look, "diff", 24, 5)
                     seven.chip(mut v, look, "pr", "PR #219")
                 }
-                seven.board_card(mut v, look, "b", seven.BoardCard { foot: true, owner: .Some(s.cast.pixel.face()), thread: thread("LP-9", "Pick an empty state for the board", .Needs, .Low) }, .Nothing) { v => seven.chip(mut v, look, "options", "3 options") }
+                seven.board_card(mut v, look, "b", seven.BoardCard { foot: true, owner: .Some(s.cast.pixel.small_face()), thread: thread("LP-9", "Pick an empty state for the board", .Needs, .Low) }, .Nothing) { v => seven.chip(mut v, look, "options", "3 options") }
             }
         }
     }
@@ -72,7 +72,7 @@ fn settings(mut v: ui.View<Msg>, s: App) {
             seven.setting(mut v, look, "computer", seven.Setting { title: "Use your computer", text: "Connect a computer first", disabled: true, first: true }) { v => seven.switch(mut v, look, card, "on", "Use your computer", false, .None) }
         }
         seven.facts(mut v, look, "facts", "Details") { v =>
-            seven.fact(mut v, look, "Author") { v => seven.chip(mut v, look, "who", "Scout", .Some(s.cast.scout.face())) }
+            seven.fact(mut v, look, "Author") { v => seven.chip(mut v, look, "who", "Scout", .Some(s.cast.scout.small_face())) }
             seven.fact(mut v, look, "Risk") { v => seven.tag(mut v, card, "Ask") }
             seven.fact(mut v, look, "Lane") { v => seven.chip(mut v, look, "lane", "frontend") }
         }

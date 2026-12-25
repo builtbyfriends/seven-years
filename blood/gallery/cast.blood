@@ -1,29 +1,44 @@
 /// Who is in the gallery: live bots from Glorb, and the marks of three servers.
 namespace gallery
 
-pub struct Bot { character: glorb.Character, image: ui.ImageId }
+pub struct Bot {
+    character: glorb.Character
+    image: ui.ImageId
+    /// It holds still and looks ahead, for places where a face is too small to follow.
+    small: ui.ImageId
+}
 
 pub struct Cast { scout: Bot, asks: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, servers: Vec<ui.ImageId> }
 
 /// Pixels for every picture. The largest bot here is 30 points wide.
 priv const SIDE: u64 = 90
 priv const WHOLE: u64 = 114
+/// The same for a small one, which fills more of its avatar.
+priv const SMALL_SIDE: u64 = 48
+priv const SMALL_WHOLE: u64 = 74
+/// How far into its life an idle bot faces ahead with its eyes open.
+priv const AHEAD: f64 = 13.5
 
-fn Bot.new(color: glorb.Color, state: glorb.State, phase: f64) -> Bot {
-    Bot { character: glorb.Character.new(color, state, phase), image: ui.ImageId.none() }
+fn Bot.new(mut window: ui.Window, color: glorb.Color, state: glorb.State, phase: f64) -> Bot needs { ui.WindowHost, std.tasks.Tasks } {
+    let still = glorb.Character.new(color, .Idle, AHEAD)
+    let small = window.upload_image(inner(still.picture(SMALL_WHOLE), SMALL_WHOLE, SMALL_SIDE), SMALL_SIDE, SMALL_SIDE)
+    Bot { character: glorb.Character.new(color, state, phase), image: ui.ImageId.none(), small }
 }
 
 fn Bot.face(bot: Bot) -> seven.Face { .Picture { image: bot.image } }
 
-fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost } {
+/// For avatars of 16.
+fn Bot.small_face(bot: Bot) -> seven.Face { .Picture { image: bot.small } }
+
+fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Tasks } {
     let servers: Vec<ui.ImageId> = []
     for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
         servers.push(window.upload_image(mark(colors), SIDE, SIDE))
     }
     // Each one wakes at a moment when its face shows, for the pictures.
     Cast {
-        scout: Bot.new(.Blue, .Idle, 7.0), asks: Bot.new(.Blue, .NeedsYou, 0.4), pixel: Bot.new(.Purple, .Idle, 7.1), juno: Bot.new(.Orange, .Working, 3.1)
-        ledger: Bot.new(.Cyan, .Idle, 7.2), pad: Bot.new(.Yellow, .Idle, 6.9), servers
+        scout: Bot.new(mut window, .Blue, .Idle, AHEAD - 1.0), asks: Bot.new(mut window, .Blue, .NeedsYou, 0.4), pixel: Bot.new(mut window, .Purple, .Idle, AHEAD - 1.1), juno: Bot.new(mut window, .Orange, .Working, 3.1)
+        ledger: Bot.new(mut window, .Cyan, .Idle, AHEAD - 1.2), pad: Bot.new(mut window, .Yellow, .Idle, AHEAD - 0.9), servers
     }
 }
 
@@ -38,14 +53,17 @@ fn Cast.advance(mut cast: Cast, mut window: ui.Window, seconds: f64) needs { ui.
 
 priv fn refresh(mut bot: Bot, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
     bot.character.advance(seconds)
-    // Glorb leaves room for its shadow. The canvas has the character as large as the avatar, so the edge goes.
-    let whole = bot.character.picture(WHOLE)
-    let pixels: Vec<u8> = Vec.with_capacity(SIDE * SIDE * 4)
-    let edge = (WHOLE - SIDE) / 2
-    for y in edge..edge + SIDE {
-        for at in (y * WHOLE + edge) * 4..(y * WHOLE + edge + SIDE) * 4 { pixels.push(whole[at]) }
+    bot.image = window.replace_image(bot.image, inner(bot.character.picture(WHOLE), WHOLE, SIDE), SIDE, SIDE)
+}
+
+/// Glorb leaves room for its shadow. The canvas has the character as large as the avatar, so the edge goes.
+priv fn inner(picture: [u8], whole: u64, side: u64) -> Vec<u8> {
+    let pixels: Vec<u8> = Vec.with_capacity(side * side * 4)
+    let edge = (whole - side) / 2
+    for y in edge..edge + side {
+        for at in (y * whole + edge) * 4..(y * whole + edge + side) * 4 { pixels.push(picture[at]) }
     }
-    bot.image = window.replace_image(bot.image, pixels, SIDE, SIDE)
+    pixels
 }
 
 /// Three colors that run into each other, with round corners.
