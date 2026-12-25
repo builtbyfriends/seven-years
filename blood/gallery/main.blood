@@ -4,10 +4,10 @@
 /// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
 namespace gallery
 
-pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Phone(u64) }
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Phone(u64), Range(u64), Days(u64), Metric(u64), Color(u64) }
 
 /// What is typed in the fields.
-pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField }
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, bot: ui.TextField, tone: ui.TextField }
 
 pub struct App {
     look: seven.Look
@@ -25,6 +25,11 @@ pub struct App {
     composer: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
     model: u64 = 1
     from: u64 = 0
+    /// What is picked on the pages of a phone.
+    range: u64 = 0
+    days: u64 = 1
+    metric: u64 = 0
+    color: u64 = 0
     /// The window is a phone, with this screen open.
     screen: Option<u64> = .None
 }
@@ -102,7 +107,7 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
             .Mute => s.hearing = if s.hearing is .On { .Muted } else { .On }
             .Deafen => s.hearing = if s.hearing is .Deafened { .On } else { .Deafened }
             .Transcript => s.transcript = !s.transcript
-            .Open | .Leave => ()
+            .Open | .Leave | .Camera | .Share => ()
         }
         .Models(open) => {
             s.picks = open
@@ -116,6 +121,10 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .Go(row) => cmds.focus(row)
         .From(at) => s.from = at
         .Phone(at) => s.screen = .Some(at)
+        .Range(at) => s.range = at
+        .Days(at) => s.days = at
+        .Metric(at) => s.metric = at
+        .Color(at) => s.color = at
     }
     cmds
 }
@@ -138,7 +147,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach") }
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), bot: typed("Patch"), tone: typed("Plain and short") }
         let state = App { look: seven.Look { phone, ..seven.Look.new(dark, 300.0) }, screen, page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: Cast.new(mut window) }
         state.cast.advance(mut window, 1.0)
         let scene = ui.Scene.new<Msg>(width, height)

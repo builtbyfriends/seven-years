@@ -118,15 +118,16 @@ priv fn diff_head<Msg>(mut v: ui.View<Msg>, look: Look, file: DiffFile, width: f
 /// A chip that stays down.
 priv fn viewed<Msg>(mut v: ui.View<Msg>, look: Look, on: bool, move msg: Msg) {
     let card = look.card
+    let fill = ui.Color.over_srgb(card.fill, card.ink, 0.1)
     let shape = if on {
-        Press { fill: card.pressed, hover: card.pressed, pressed: card.pressed, line: card.strong_line, radius: 12.0, ring: card.ink, shrink: 0.97 }
+        Press { fill, hover: fill, pressed: fill, radius: 12.0, ring: card.ink, shrink: 0.97 }
     } else {
         Press { fill: card.fill, hover: card.hover, pressed: card.pressed, line: look.card_line, radius: 12.0, shadow: look.card_shadow, ring: card.ink, shrink: 0.97 }
     }
     press(mut v, look, "viewed", "Viewed", shape, .Hug, .Fixed(24.0), ui.Box { gap: 6.0, align: .Center, pad: sides(9.0, 9.0) }, .Some(move msg)) { v, _ =>
         let ink = if on { card.ink } else { card.second }
-        icon(mut v, "icon", .Check, ink)
-        words(mut v, "label", "Viewed", .Meta, ink)
+        if on { icon(mut v, "icon", .Check, ink) }
+        words(mut v, "label", "Viewed", if on { .MetaStrong } else { .Meta }, ink)
     }
 }
 

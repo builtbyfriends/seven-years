@@ -3,8 +3,8 @@ namespace seven
 
 pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false, unread: Option<Hue> = .None }
 
-/// `picked` is the one that is on. With a `width`, the segments share it. Two or three views of the same thing, or a filter with few choices.
-pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, width: Option<f32> = .None, pick: |u64| -> Msg) {
+/// `picked` is the one that is on. With a `width`, the segments share it. `radius` is 12 where it lies straight on a tray. Two or three views of the same thing, or a filter with few choices.
+pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, width: Option<f32> = .None, radius: f32 = CONTROL_RADIUS, pick: |u64| -> Msg) {
     let wide: Vec<f32> = []
     let lead: f32 = 0.0
     let at: f32 = 3.0
@@ -15,13 +15,13 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, par
         wide.push(w)
         at += w + 2.0
     }
-    let style = v.style(ui.Style { bg: .Some(on.track), radius: CONTROL_RADIUS })
+    let style = v.style(ui.Style { bg: .Some(on.track), radius })
     v.stack(key, ui.Box { style, w: .Fixed(at + 1.0), h: .Fixed(30.0) }) { v =>
         if picked < wide.len() {
             let x = v.spring("x", lead, ui.motion.LEAD)
             let w = v.spring("w", wide[picked], ui.motion.LEAD)
             v.row("place", ui.Box { h: .Fill, align: .Center, pad: sides(x, 0.0) }) { v =>
-                v.rect("lifted", ui.Box { style: v.style(raised(look, 6.0)), w: .Fixed(w), h: .Fixed(24.0) })
+                v.rect("lifted", ui.Box { style: v.style(raised(look, radius - 2.0)), w: .Fixed(w), h: .Fixed(24.0) })
             }
         }
         v.row("parts", ui.Box { h: .Fill, gap: 2.0, align: .Center, pad: sides(3.0, 3.0) }) { v =>
@@ -30,7 +30,7 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, par
                 let now = i == picked
                 v.stack_ix(i, ui.Box { w: .Fixed(wide[i]), h: .Fixed(24.0) }) { v =>
                     let msg: Option<Msg> = if part.disabled { .None } else { .Some(pick(i)) }
-                    press(mut v, look, "part", part.label, Press { radius: 6.0, ring: on.ink }, .Fill, .Fill, middle(), move msg) { v, over =>
+                    press(mut v, look, "part", part.label, Press { radius: radius - 2.0, ring: on.ink }, .Fill, .Fill, middle(), move msg) { v, over =>
                         let ink = if now || over { on.ink } else { on.second }
                         if part.icon is .Some(which) { icon(mut v, "icon", which, ink) } else { words(mut v, "label", part.label, if now { .MetaStrong } else { .Meta }, ink) }
                     }

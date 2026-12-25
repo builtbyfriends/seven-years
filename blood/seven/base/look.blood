@@ -93,6 +93,7 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
         let card = veils.on(oklch(0.28, 0.003, 258.0))
         let card = Ground { track: ui.Color.over_srgb(card.fill, black, 0.24), ..card }
         let tray = veils.on(ui.Color.over_srgb(page.fill, black, 0.14))
+        let tray = Ground { track: ui.Color.over_srgb(tray.fill, black, 0.24), ..tray }
         let base = Veils { hover: 0.04, pressed: 0.1, ..veils }.on(oklch(0.2, 0.003, 258.0))
         let solid = oklch(0.96, 0.002, 258.0)
         let on_solid = oklch(0.18, 0.003, 258.0)

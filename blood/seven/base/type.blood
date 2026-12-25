@@ -33,6 +33,8 @@ pub enum Type {
     PhoneBody
     PhoneBodyStrong
     PhoneFigures
+    /// 14 on 20, mono. A sum at the end of a row on a phone.
+    PhoneCode
     /// 15 on 24. What people and bots write, on a phone.
     PhoneMessage
     PhoneMessageStrong
@@ -74,7 +76,7 @@ pub fn load_fonts(mut window: ui.Window, folder: str) needs { ui.WindowHost } {
 pub fn Type.line(kind: Type) -> f32 {
     match kind {
         .TinyLetter | .Letter | .Tick | .Label | .Meta | .MetaStrong | .Figures | .Code => 16.0
-        .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle | .CodeLine | .PhoneBody | .PhoneBodyStrong | .PhoneFigures => 20.0
+        .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle | .CodeLine | .PhoneBody | .PhoneBodyStrong | .PhoneFigures | .PhoneCode => 20.0
         .Message | .MessageStrong | .DialogTitle | .Number | .PhoneRow | .PhoneRowStrong => 22.0
         .PhoneMessage | .PhoneMessageStrong | .PhoneTitle | .PhoneHead => 24.0
         .PageTitle => 26.0
@@ -109,6 +111,7 @@ pub fn Type.font(kind: Type) -> ui.Font {
         .PhoneTitle => (16.0, SEMIBOLD)
         .PhoneHead => (18.0, SEMIBOLD)
         .Code | .CodeLine => (12.0, MONO)
+        .PhoneCode => (14.0, MONO)
         .Number => (15.0, MONO)
         .Figure => (22.0, MONO)
     }

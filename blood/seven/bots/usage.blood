@@ -68,7 +68,7 @@ priv fn share<Msg>(mut v: ui.View<Msg>, look: Look, of: Share, ink: ui.Color) {
     }
 }
 
-priv fn shade(look: Look, at: u64) -> ui.Color { ui.Color.over_srgb(look.card.fill, look.card.ink, SHADES[at]) }
+fn shade(look: Look, at: u64) -> ui.Color { ui.Color.over_srgb(look.card.fill, look.card.ink, SHADES[at]) }
 
 /// The days are the same distance apart, and the areas go from edge to edge.
 priv fn chart<Msg>(mut v: ui.View<Msg>, look: Look, usage: Usage, shares: [Share], count: u64, width: f32) {

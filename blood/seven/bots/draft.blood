@@ -1,0 +1,29 @@
+/// The parts for making a bot.
+namespace seven
+
+/// The face of the new bot, and all it can have. `names` says them to a screen reader.
+pub fn face_picker<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, faces: [Face], names: [str], picked: u64, pick: |u64| -> Msg) {
+    v.row(key, bar(40.0, 16.0)) { v =>
+        if picked < faces.len() { avatar(mut v, look, on, "now", faces[picked], 40.0) }
+        v.row("faces", tight(32.0, 6.0)) { v =>
+            for i in 0..faces.len() {
+                let now = i == picked
+                let shape = if now { Press { fill: on.pressed, hover: on.pressed, pressed: on.pressed, ring: on.ink } } else { Press { hover: on.hover, pressed: on.pressed, ring: on.ink } }
+                v.row_ix(i, ui.Box.hug()) { v =>
+                    press(mut v, look, "face", if i < names.len() { names[i] } else { "Face" }, shape, .Fixed(32.0), .Fixed(32.0), middle(), .Some(pick(i))) { v, _ => avatar(mut v, look, on, "who", faces[i], 24.0) }
+                    v.describe(if now { ui.SELECTED } else { 0u8 }, "")
+                }
+            }
+        }
+    }
+}
+
+/// The value of a choice that opens a menu, at the end of a row.
+pub fn select_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, value: str, open: bool, move msg: Option<Msg>) {
+    let shape = Press { fill: if open { on.pressed } else { ui.Color.clear() }, hover: if open { on.pressed } else { on.hover }, pressed: on.pressed, ring: on.ink, shrink: 0.97 }
+    press(mut v, look, key, value, shape, .Hug, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(13.0, 13.0) }, move msg) { v, _ =>
+        words(mut v, "value", value, .BodyStrong, on.ink)
+        icon(mut v, "chevron", .ChevronDown, on.second)
+    }
+    v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
+}

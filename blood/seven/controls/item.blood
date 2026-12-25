@@ -1,0 +1,87 @@
+/// Lists of things, and trays that fold.
+namespace seven
+
+/// Rows that round off when the pointer is on them, in one card.
+@inline
+pub fn item_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    card(mut v, look, key) { v => v.col("rows", ui.Box { gap: 1.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
+}
+
+pub struct Item {
+    icon: Icon
+    /// The color of the icon, when it says something.
+    hue: Option<Hue> = .None
+    title: str
+    text: str
+}
+
+/// A document, a link or a file, in an `item_list`.
+pub fn item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Item, move msg: Msg) {
+    let on = look.card
+    row_of(mut v, look, key, shape.title, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 48.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        item_sign(mut v, look, shape, sign_plate(look, CONTROL_RADIUS))
+        v.col("words", ui.Box {}) { v =>
+            cut_words(mut v, "title", shape.title, look.kind(.Body), on.second)
+            cut_words(mut v, "text", shape.text, .Meta, on.third)
+        }
+    }
+}
+
+/// How one part of something goes, such as the checks of a pull request. It lies in a `card`, with a line above every
+/// one but the first. The body draws what follows the title.
+@inline
+pub fn part<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Item, first: bool, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
+    v.stack(key, ui.Box { h: .Fixed(48.0) }) { v =>
+        if !first { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.strong_line) } }
+        v.row("in", ui.Box { h: .Fill, gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }) { v =>
+            item_sign(mut v, look, shape, ui.Style { bg: .Some(on.hover), radius: CONTROL_RADIUS })
+            v.col("words", ui.Box {}) { v =>
+                v.row("first", bar(20.0, 6.0)) { v =>
+                    words(mut v, "title", shape.title, .Body, on.second)
+                    body(mut v)
+                }
+                cut_words(mut v, "text", shape.text, .Meta, on.third)
+            }
+        }
+    }
+}
+
+/// Under an icon that lies on a card, where the edge of a card itself wouldn't show in the dark.
+fn sign_plate(look: Look, radius: f32) -> ui.Style { ui.Style { border: .Some(look.card_line), ..raised(look, radius) } }
+
+priv fn item_sign<Msg>(mut v: ui.View<Msg>, look: Look, shape: Item, move plate: ui.Style) {
+    let ink = if shape.hue is .Some(hue) { look.tone(hue).mark } else { look.card.second }
+    v.row("sign", ui.Box { style: v.style(plate), w: .Fixed(30.0), h: .Fixed(30.0), ..middle() }) { v => icon(mut v, "icon", shape.icon, ink) }
+}
+
+/// A picture with its name below. The picture is three quarters as high as `width`, and empty while it loads.
+pub fn image_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, image: Option<ui.ImageId>, width: f32) {
+    let on = look.card
+    let high = width * 0.75
+    v.col(key, ui.Box { w: .Fixed(width), gap: 4.0 }) { v =>
+        let style = v.style(ui.Style { bg: .Some(on.hover), radius: CONTROL_RADIUS, border_w: HAIRLINE, border: .Some(on.strong_line), clip_children: true })
+        v.stack("picture", ui.Box { style, h: .Fixed(high) }) { v =>
+            if image is .Some(id) { v.image("image", ui.Size { w: width, h: high }, id) }
+        }
+        cut_words(mut v, "name", name, .Meta, on.second)
+    }
+}
+
+/// How wide each of `count` pictures next to each other is, in an `item_list` that is `width` wide. Their row has 8 around and between them.
+pub fn image_width(width: f32, count: u64) -> f32 { (width - 2.0 * GAP - 8.0 * (count.to_f32() + 1.0)) / count.to_f32() }
+
+/// A tray whose head opens and folds what is in it.
+@inline
+pub fn fold_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, count: u64, open: bool, move toggle: Msg, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.tray
+    tray(mut v, look, key) { v =>
+        press(mut v, look, "head", name, Press { ring: on.ink, out: RING_IN, radius: PANEL_RADIUS }, .Fill, .Fixed(28.0), ui.Box { gap: 8.0, align: .Center, pad: sides(6.0, 8.0) }, .Some(move toggle)) { v, over =>
+            icon(mut v, "chevron", if open { .ChevronDown } else { .ChevronRight }, if over { on.ink } else { on.second })
+            v.row("name", tight(16.0, 0.0, sides(2.0, 0.0))) { v => words(mut v, "text", name.upper(), .Label, if over { on.ink } else { on.second }) }
+            words(mut v, "count", "${count}", .Code, on.third)
+        }
+        v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
+        if open { body(mut v) }
+    }
+}

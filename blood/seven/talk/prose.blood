@@ -1,10 +1,11 @@
-/// Text with strong words and code in it. `ui` gives a text one font, so the lines are broken here.
+/// Text with strong words, code and mentions in it. `ui` gives a text one font, so the lines are broken here.
 namespace seven
 
 @derive(Copy, Eq, Show)
-pub enum Mark { Plain, Strong, Code }
+pub enum Mark { Plain, Strong, Code, Mention }
 
-pub struct Span { text: str, mark: Mark = .Plain }
+/// A mention can have a `face`.
+pub struct Span { text: str, mark: Mark = .Plain, face: Option<Face> = .None }
 
 pub fn plain(move text: str) -> Span { Span { text } }
 
@@ -12,8 +13,20 @@ pub fn strong(move text: str) -> Span { Span { text, mark: .Strong } }
 
 pub fn code(move text: str) -> Span { Span { text, mark: .Code } }
 
-/// Around code, on each side.
+/// Someone, by name. It never breaks.
+pub fn mention(move text: str, face: Option<Face> = .None) -> Span { Span { text, mark: .Mention, face } }
+
+/// Around code and mentions, on each side.
 priv const CODE_PAD: f32 = 4.0
+
+/// The room before and after the words of a span.
+priv fn Span.pads(span: Span) -> (f32, f32) {
+    match span.mark {
+        .Code => (CODE_PAD, CODE_PAD)
+        .Mention => (if span.face is .Some(_) { 22.0 } else { CODE_PAD }, CODE_PAD)
+        .Plain | .Strong => (0.0, 0.0)
+    }
+}
 
 /// Some of the words of one span, on one line. `from` and `to` count bytes of its text.
 @derive(Copy)
@@ -23,6 +36,7 @@ struct Piece { span: u64, from: u64, to: u64, x: f32, w: f32 }
 priv fn Mark.font(mark: Mark, kind: Type) -> ui.Font {
     match mark {
         .Plain => kind.font()
+        .Mention => match kind { .PhoneBody => Type.PhoneBodyStrong.font(), .Body => Type.BodyStrong.font(), _ => Mark.Strong.font(kind) }
         .Strong => match kind { .Message => Type.MessageStrong.font(), .PhoneMessage => Type.PhoneMessageStrong.font(), .PhoneBody => Type.PhoneBodyStrong.font(), _ => Type.BodyStrong.font() }
         .Code => ui.Font { line_height: 16.0, trim_line_height: false, ..ui.Font.sized(0.9 * kind.font().size_pt, Type.Code.font().face) }
     }
@@ -54,6 +68,13 @@ priv fn write_piece<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, n: u64, sp
             v.row("code", ui.Box { style, ..tight(18.0, 0.0, sides(CODE_PAD, CODE_PAD)) }) { v =>
                 v.text_box("text", text, .Hug, .Fixed(16.0), v.style(ui.Style { color: .Some(look.card.ink), font }))
             }
+        } else if span.mark is .Mention {
+            let style = v.style(ui.Style { bg: .Some(on.pressed), radius: 4.0 })
+            let (lead, tail) = span.pads()
+            v.row("who", ui.Box { style, ..tight(20.0, 4.0, sides(if span.face is .Some(_) { 2.0 } else { lead }, tail)) }) { v =>
+                if span.face is .Some(face) { avatar(mut v, look, on, "face", face, 16.0) }
+                v.text_box("text", text, .Hug, .Fixed(20.0), v.style(ui.Style { color: .Some(on.ink), font: ui.Font { line_height: 20.0, ..font } }))
+            }
         } else {
             v.text_box("text", text, .Hug, .Fixed(height), v.style(ui.Style { color: .Some(ink), font: ui.Font { line_height: height, ..font } }))
         }
@@ -70,7 +91,8 @@ fn break_lines<Msg>(mut v: ui.View<Msg>, spans: [Span], kind: Type, width: f32) 
     for s in 0..spans.len() {
         let span = spans[s]
         let font = span.mark.font(kind)
-        let pad = if span.mark is .Code { CODE_PAD } else { 0.0 }
+        let (lead, tail) = span.pads()
+        let whole = span.mark is .Mention
         let space = v.measure_text("a a", font) - v.measure_text("aa", font)
         let at = 0u64
         while at < span.text.len() {
@@ -88,11 +110,11 @@ fn break_lines<Msg>(mut v: ui.View<Msg>, spans: [Span], kind: Type, width: f32) 
                 continue
             }
             let end = at
-            while end < span.text.len() && span.text.byte(end) != ' ' && span.text.byte(end) != '\n' { end += 1 }
+            while end < span.text.len() && (whole || span.text.byte(end) != ' ') && span.text.byte(end) != '\n' { end += 1 }
             let w = v.measure_text(span.text[at..end], font)
             let joins = line.len() > 0 && line[line.len() - 1].span == s
             // Words that touch the span before them belong to its word, unless they are too long for the line.
-            if x > 0.0 && x + gap + w > width + 0.5 {
+            if x > 0.0 && x + gap + lead + w + tail > width + 0.5 {
                 lines.push(std.mem.replace(mut line, []))
                 x = 0.0
                 gap = 0.0
@@ -101,11 +123,11 @@ fn break_lines<Msg>(mut v: ui.View<Msg>, spans: [Span], kind: Type, width: f32) 
             if joins {
                 let last = line.len() - 1
                 line[last].to = end
-                line[last].w = v.measure_text(span.text[line[last].from..end], font) + 2.0 * pad
+                line[last].w = v.measure_text(span.text[line[last].from..end], font) + lead + tail
                 x = line[last].x + line[last].w
             } else {
-                line.push(Piece { span: s, from: at, to: end, x: x + gap, w: w + 2.0 * pad })
-                x += gap + w + 2.0 * pad
+                line.push(Piece { span: s, from: at, to: end, x: x + gap, w: w + lead + tail })
+                x += gap + w + lead + tail
             }
             gap = 0.0
             at = end
