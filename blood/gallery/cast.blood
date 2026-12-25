@@ -36,7 +36,7 @@ fn Bot.small_face(bot: Bot) -> seven.Face { .Picture { image: bot.small } }
 fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Tasks } {
     let servers: Vec<ui.ImageId> = []
     for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
-        servers.push(window.upload_image(mark(colors), SIDE, SIDE))
+        servers.push(window.upload_image(seven.server_pixels(colors, SIDE), SIDE, SIDE))
     }
     let logos: Vec<seven.Logo> = []
     for stripes in [false, true] {
@@ -76,34 +76,6 @@ priv fn inner(picture: [u8], whole: u64, side: u64, drop: u64) -> Vec<u8> {
         for at in (y * whole + edge) * 4..(y * whole + edge + side) * 4 { pixels.push(picture[at]) }
     }
     pixels
-}
-
-/// Three colors that run into each other, with round corners.
-priv fn mark(colors: [u32; 3]) -> Vec<u8> {
-    let pixels: Vec<u8> = Vec.with_capacity(SIDE * SIDE * 4)
-    let side = SIDE.to_f32()
-    let radius = side / 6.0
-    for y in 0..SIDE {
-        for x in 0..SIDE {
-            let (px, py) = (x.to_f32() + 0.5, y.to_f32() + 0.5)
-            let weights = [near(px, py, 0.0, 0.0, side), near(px, py, side, side * 0.3, side), near(px, py, side * 0.6, side, side)]
-            let whole = weights[0] + weights[1] + weights[2]
-            for shift in [16u32, 8, 0] {
-                let sum: f32 = 0.0
-                for i in 0u64..3u64 { sum += ((colors[i] >> shift) & 0xff).to_f32() * weights[i] }
-                pixels.push((sum / whole).to_u8())
-            }
-            let dx = std.f32.max(std.f32.max(radius - px, px - (side - radius)), 0.0)
-            let dy = std.f32.max(std.f32.max(radius - py, py - (side - radius)), 0.0)
-            pixels.push((std.f32.clamp(radius - std.f32.sqrt(dx * dx + dy * dy) + 0.5, 0.0, 1.0) * 255.0).to_u8())
-        }
-    }
-    pixels
-}
-
-priv fn near(x: f32, y: f32, to_x: f32, to_y: f32, side: f32) -> f32 {
-    let far = ((x - to_x) * (x - to_x) + (y - to_y) * (y - to_y)) / (side * side)
-    1.0 / (far * far + 0.03)
 }
 
 /// A disc cut in bands, or a ring with a dot in it. Real logos belong to their companies, so an app brings its own.

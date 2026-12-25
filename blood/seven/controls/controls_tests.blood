@@ -1,9 +1,9 @@
 namespace seven
 
 @derive(Copy, Eq, Show)
-priv enum Did { Save, Pick(u64), Flip }
+priv enum Did { Save, Pick(u64), Flip, Hue(f32) }
 
-priv struct Desk { look: Look, saves: u64 = 0, picked: u64 = 0, on: bool = false }
+priv struct Desk { look: Look, saves: u64 = 0, picked: u64 = 0, on: bool = false, hue: f32 = 350.0 }
 
 priv fn draw_desk(s: Desk, mut v: ui.View<Did>) {
     let look = s.look
@@ -14,6 +14,7 @@ priv fn draw_desk(s: Desk, mut v: ui.View<Did>) {
         button(mut v, look, page, "busy", "Saving", Button { loading: true }, .Some(.Save))
         segmented(mut v, look, page, "view", [Segment { label: "List" }, Segment { label: "Board" }], s.picked) { i => .Pick(i) }
         switch(mut v, look, page, "switch", "Search the web", s.on, .Some(.Flip))
+        hue_slider(mut v, look, page, "hue", s.hue, 200.0) { hue => .Hue(hue) }
     }
 }
 
@@ -22,6 +23,7 @@ priv fn work(mut s: Desk, move msg: Did, move cmds: ui.Cmds<Did>) -> ui.Cmds<Did
         .Save => s.saves += 1
         .Pick(at) => s.picked = at
         .Flip => s.on = !s.on
+        .Hue(hue) => s.hue = hue
     }
     cmds
 }
@@ -123,4 +125,16 @@ test "a logo keeps its shape and takes the ink of the look" {
         assert(light[i] == light[i + 4] && dark[i] == dark[i + 4])
         assert(light[i] < 60 && dark[i] > 200)
     }
+}
+
+test "the arrow keys move the color, and it stops at the end" {
+    let state = Desk { look: Look.new(false, 300.0) }
+    let scene = open_desk(state)
+    click(mut scene, mut state, ui.key("desk").child("hue").child("press"))
+    state.hue = 350.0
+    scene.invalidate()
+    scene.input_with(mut state, .Key { key: .Left }, draw_desk, work)
+    assert state.hue == 345.0
+    scene.input_with(mut state, .Key { key: .PageUp }, draw_desk, work)
+    assert state.hue == 360.0
 }

@@ -19,15 +19,17 @@ pub struct Setting {
     disabled: bool = false
     /// There is no line above the first one.
     first: bool = false
+    /// It is a card of its own in a `tray`, as on a page of settings.
+    apart: bool = false
 }
 
 /// The body draws the control at the end.
 @inline
 pub fn setting<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Setting, body: |mut ui.View<Msg>| -> ()) {
     let on = look.card
-    v.col(key, ui.Box {}) { v =>
-        if !shape.first { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.strong_line) } }
-        v.row("in", ui.Box { min_h: 48.0, gap: 12.0, align: .Center, pad: insets(12.0, 6.0, 12.0, 6.0) }) { v =>
+    v.col(key, if shape.apart { ui.Box { style: v.style(raised(look, PANEL_RADIUS)) } } else { ui.Box {} }) { v =>
+        if !shape.first && !shape.apart { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.strong_line) } }
+        v.row("in", ui.Box { min_h: if shape.apart { 52.0 } else { 48.0 }, gap: 12.0, align: .Center, pad: insets(12.0, 6.0, 12.0, 6.0) }) { v =>
             if shape.face is .Some(face) { avatar(mut v, look, on, "face", face, 30.0) }
             v.col("words", ui.Box {}) { v =>
                 cut_words(mut v, "title", shape.title, .BodyStrong, if shape.disabled { on.fourth } else { on.ink })
@@ -83,7 +85,8 @@ pub fn fact<Msg>(mut v: ui.View<Msg>, look: Look, name: str, body: |mut ui.View<
 
 priv const STEPS: u64 = 36
 
-/// The color that a person picks for themselves. `hue` goes from 0 to 360, and so does what `pick` gets.
+/// The color that a person picks for themselves. `hue` goes from 0 to 360, and so does what `pick` gets. The arrow keys
+/// move it a little, and Page Up and Page Down more.
 pub fn hue_slider<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hue: f32, width: f32, pick: |f32| -> Msg) {
     let part = std.f32.clamp(hue / 360.0, 0.0, 1.0)
     v.stack(key, ui.Box { w: .Fixed(width), h: .Fixed(16.0) }) { v =>
@@ -105,11 +108,12 @@ pub fn hue_slider<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hu
         }
         let clear = ui.Color.clear()
         let quiet = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), hover_color: .Some(clear), pressed_color: .Some(clear), radius: 8.0, font: ui.Font.sized(1.0, 0) })
-        // From the keyboard, a press takes the next color.
-        v.button_box("press", "Your color", .Fill, .Fill, quiet, pick(next_hue(hue)))
+        v.button_box("press", "Your color", .Fill, .Fill, quiet, pick(hue))
+        v.describe(0u8, "${std.f32.round(hue).to_u64()}")
+        for (arrow, by) in [(ui.KeyIn.Left, -5.0f32), (ui.KeyIn.Right, 5.0), (ui.KeyIn.PageDown, -30.0), (ui.KeyIn.PageUp, 30.0), (ui.KeyIn.Home, -360.0), (ui.KeyIn.End, 360.0)] {
+            v.on_key(arrow, ui.Mods {}, pick(std.f32.clamp(hue + by, 0.0, 360.0)))
+        }
         v.on_drag({ e => .Some(pick(e.ratio_x() * 360.0)) })
         ring(mut v, look, v.scope_id().child("press"), on.ink, 8.0, RING_FIELD)
     }
 }
-
-priv fn next_hue(hue: f32) -> f32 { if hue + 15.0 >= 360.0 { hue + 15.0 - 360.0 } else { hue + 15.0 } }

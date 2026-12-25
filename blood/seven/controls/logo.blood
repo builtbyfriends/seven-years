@@ -29,3 +29,32 @@ fn logo_or_icon<Msg>(mut v: ui.View<Msg>, look: Look, logo: Option<Logo>, plain:
         icon(mut v, "icon", plain, ink, size)
     }
 }
+
+/// The mark of a server that has no picture of its own: three colors that run into each other, with round corners.
+/// Upload it once, as straight RGBA of `size` by `size`.
+pub fn server_pixels(colors: [u32; 3], size: u64) -> Vec<u8> {
+    let pixels: Vec<u8> = Vec.with_capacity(size * size * 4)
+    let side = size.to_f32()
+    let radius = side / 6.0
+    for y in 0..size {
+        for x in 0..size {
+            let (px, py) = (x.to_f32() + 0.5, y.to_f32() + 0.5)
+            let weights = [near(px, py, 0.0, 0.0, side), near(px, py, side, side * 0.3, side), near(px, py, side * 0.6, side, side)]
+            let whole = weights[0] + weights[1] + weights[2]
+            for shift in [16u32, 8, 0] {
+                let sum: f32 = 0.0
+                for i in 0u64..3u64 { sum += ((colors[i] >> shift) & 0xff).to_f32() * weights[i] }
+                pixels.push((sum / whole).to_u8())
+            }
+            let dx = std.f32.max(std.f32.max(radius - px, px - (side - radius)), 0.0)
+            let dy = std.f32.max(std.f32.max(radius - py, py - (side - radius)), 0.0)
+            pixels.push((std.f32.clamp(radius - std.f32.sqrt(dx * dx + dy * dy) + 0.5, 0.0, 1.0) * 255.0).to_u8())
+        }
+    }
+    pixels
+}
+
+priv fn near(x: f32, y: f32, to_x: f32, to_y: f32, side: f32) -> f32 {
+    let far = ((x - to_x) * (x - to_x) + (y - to_y) * (y - to_y)) / (side * side)
+    1.0 / (far * far + 0.03)
+}
