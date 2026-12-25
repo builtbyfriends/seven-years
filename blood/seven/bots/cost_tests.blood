@@ -1,0 +1,20 @@
+namespace seven
+
+test "the days of all series add up, also when one is shorter" {
+    let sums = day_sums([Series { name: "a", days: [1.0f32, 2.0] }, Series { name: "b", days: [0.5f32] }], 3)
+    assert sums.len() == 3
+    assert sums[0] == 1.5
+    assert sums[1] == 2.0
+    assert sums[2] == 0.0
+}
+
+test "the scale has at most three even steps and holds the highest bar" {
+    assert scale_top(4.4) == 6.0
+    assert scale_top(3.0) == 3.0
+    assert scale_top(40.0) == 40.0
+    assert scale_top(0.0) >= 0.3
+    for i in 1u64..200u64 {
+        let most = i.to_f32() * 0.37
+        assert scale_top(most) >= most
+    }
+}

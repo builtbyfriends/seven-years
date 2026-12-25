@@ -1,0 +1,61 @@
+/// A call as a page of its own: who is in it, and what the person can do.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum Speech { Quiet, Speaking, Muted }
+
+pub struct Caller { name: str, face: Face, speech: Speech = .Quiet }
+
+/// Everyone in the call, next to each other. It is low, so the transcript has the room below it.
+pub fn call_people<Msg>(mut v: ui.View<Msg>, look: Look, key: str, people: [Caller]) {
+    tray(mut v, look, key) { v =>
+        v.row("people", ui.Box { gap: GAP }) { v => for i in 0..people.len() { v.col_ix(i, ui.Box {}) { v => caller(mut v, look, people[i]) } } }
+    }
+}
+
+priv fn caller<Msg>(mut v: ui.View<Msg>, look: Look, who: Caller) {
+    let on = look.card
+    v.col("card", ui.Box { style: v.style(raised(look, PANEL_RADIUS)), h: .Fixed(85.5), gap: 6.0, ..middle() }) { v =>
+        v.stack("face", ui.Box { w: .Fixed(40.0), h: .Fixed(40.0) }) { v =>
+            if who.speech is .Speaking {
+                v.canvas_static("speaks", ui.Size { w: 40.0, h: 40.0 }) { c =>
+                    c.arc(ui.canvas.Pt.new(20.0, 20.0), 22.0, 0.0, ui.motion.TAU, ui.canvas.StrokeStyle { width: 4.0, ink: look.tint(on, .Green) })
+                }
+                v.decorative()
+            }
+            avatar(mut v, look, on, "who", who.face, 40.0)
+        }
+        v.row("name", tight(16.0, 4.0)) { v =>
+            match who.speech {
+                .Speaking => dot(mut v, look, on, "sign", .Green)
+                .Muted => icon(mut v, "sign", .MicOff, look.tone(.Red).mark)
+                .Quiet => ()
+            }
+            words(mut v, "text", who.name, .Meta, on.ink)
+        }
+    }
+}
+
+/// The buttons of the call, in a tray that floats in the middle. What is on, or muted, is solid.
+pub fn call_controls<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, act: |CallAct| -> Msg) {
+    let (silent, deaf) = (!(call.hearing is .On), call.hearing is .Deafened)
+    v.row(key, ui.Box { justify: .Center }) { v =>
+        v.row("tray", ui.Box { style: v.style(tray_style(look, 0.0, .None)), ..tight(48.0, GAP, ui.Insets.all(GAP)) }) { v =>
+            call_button(mut v, look, "mute", if silent { "Unmute" } else { "Mute" }, if silent { .MicOff } else { .Mic }, silent, act(.Mute))
+            call_button(mut v, look, "deafen", if deaf { "Undeafen" } else { "Deafen" }, if deaf { .HeadphonesOff } else { .Headphones }, deaf, act(.Deafen))
+            call_button(mut v, look, "camera", "Camera", .Camera, false, act(.Camera))
+            call_button(mut v, look, "share", "Share your screen", .ScreenShare, false, act(.Share))
+            call_button(mut v, look, "transcript", "Transcript", .Transcript, call.transcript, act(.Transcript))
+            call_button(mut v, look, "leave", "Leave call", .HangUp, false, act(.Leave))
+        }
+    }
+}
+
+priv fn call_button<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, picked: bool, move msg: Msg) {
+    let on = if picked { look.solid } else { look.card }
+    let shape = Press { fill: on.fill, hover: on.hover, pressed: on.pressed, line: if picked { ui.Color.clear() } else { look.card_edge }, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.94 }
+    press(mut v, look, key, label, shape, .Fixed(40.0), .Fixed(40.0), middle(), .Some(move msg)) { v, _ =>
+        icon(mut v, "icon", which, if which is .HangUp { look.tone(.Red).mark } else if picked { on.ink } else { on.second }, 20.0)
+    }
+    v.describe(if picked { ui.SELECTED } else { 0u8 }, "")
+}

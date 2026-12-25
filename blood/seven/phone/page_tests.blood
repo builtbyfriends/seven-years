@@ -1,0 +1,83 @@
+namespace seven
+
+@derive(Copy, Eq, Show)
+priv enum Picked { Fold, Metric(u64), Face(u64), Add, Open, Call(CallAct) }
+
+priv struct Pages { look: Look, open: bool = true, heard: Option<Picked> = .None }
+
+priv fn draw_pages(s: Pages, mut v: ui.View<Picked>) {
+    let look = s.look
+    let on = look.page
+    v.col("page", ui.Box { h: .Fill, gap: 8.0 }) { v =>
+        fold_tray(mut v, look, "docs", "Docs", 1, s.open, .Fold) { v => item_list(mut v, look, "list") { v => item(mut v, look, "a", Item { icon: .File, title: "Launch plan", text: "Edited today" }, .Open) } }
+        let metrics = [Metric { name: "Spend", value: "1", note: "" }, Metric { name: "Tokens", value: "2", note: "" }, Metric { name: "Speed", value: "3", note: "" }]
+        metric_tray(mut v, look, "costs", metrics, 0, { i => .Metric(i) }, { _ => () }) { _ => () }
+        face_picker(mut v, look, on, "faces", [Face.person("A", .Red), Face.person("B", .Blue)], ["Red", "Blue"], 0) { i => .Face(i) }
+        choices(mut v, look, "tools", "Can use", .Some(.Add)) { _ => () }
+        call_controls(mut v, look, "call", Call { name: "Standup", time: "1:00", faces: [], hearing: .Muted }, { act => .Call(act) })
+        let long = "A title that is much too long for one line of a phone, and even for two of them, so it ends early"
+        board_row(mut v, look, "long", BoardRow { thread: Thread { id: "1", title: long, status: .Queued }, face: Face.person("A", .Red), who: "A", first: true, width: 390.0 }, .Open) { _ => () }
+        board_row(mut v, look, "short", BoardRow { thread: Thread { id: "2", title: "Short", status: .Queued }, face: Face.person("A", .Red), who: "A", first: true, width: 390.0 }, .Open) { _ => () }
+    }
+}
+
+priv fn hear_page(mut s: Pages, move msg: Picked, move cmds: ui.Cmds<Picked>) -> ui.Cmds<Picked> {
+    if msg is .Fold { s.open = !s.open }
+    s.heard = .Some(msg)
+    cmds
+}
+
+priv fn open_page(state: Pages) -> ui.Scene<Picked> {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Picked>(390.0, 844.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_pages)
+    scene
+}
+
+/// A click in the middle of what `id` names.
+priv fn tap_page(mut scene: ui.Scene<Picked>, mut state: Pages, id: ui.Id) {
+    let .Some(at) = scene.rect_of(id) else { return }
+    let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0)
+    scene.input_with(mut state, .Down { x, y }, draw_pages, hear_page)
+    scene.input_with(mut state, .Up { x, y }, draw_pages, hear_page)
+    let window = ui.Window.headless(.Light)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_pages)
+}
+
+priv fn phone_page() -> Pages { Pages { look: Look { phone: true, ..Look.new(false, 300.0) } } }
+
+test "the head of a tray folds it and opens it again" {
+    let state = phone_page()
+    let scene = open_page(state)
+    let tray = ui.key("page").child("docs")
+    tap_page(mut scene, mut state, tray.child("head"))
+    assert state.heard == .Some(.Fold)
+    assert scene.rect_of(tray.child("list")) is .None
+    tap_page(mut scene, mut state, tray.child("head"))
+    assert scene.rect_of(tray.child("list")) is .Some(_)
+}
+
+test "each choice on a page tells which one it is" {
+    let state = phone_page()
+    let scene = open_page(state)
+    let page = ui.key("page")
+    // The third figure is on the second row of a phone.
+    tap_page(mut scene, mut state, page.child("costs").child("metrics").index(2).index(2).child("metric"))
+    assert state.heard == .Some(.Metric(2))
+    tap_page(mut scene, mut state, page.child("faces").child("faces").index(1).child("face"))
+    assert state.heard == .Some(.Face(1))
+    tap_page(mut scene, mut state, page.child("tools").child("add"))
+    assert state.heard == .Some(.Add)
+    tap_page(mut scene, mut state, page.child("call").child("tray").child("share"))
+    assert state.heard == .Some(.Call(.Share))
+}
+
+test "a title on a phone takes one line or two, and never more" {
+    let scene = open_page(phone_page())
+    let page = ui.key("page")
+    let .Some(long) = scene.rect_of(page.child("long")) else { assert false; return }
+    let .Some(short) = scene.rect_of(page.child("short")) else { assert false; return }
+    assert long.h == 72.0
+    assert short.h == 52.0
+}

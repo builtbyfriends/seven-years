@@ -19,6 +19,23 @@ pub fn pill<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, hue: Opti
     }
 }
 
+/// How wide a `chip` with only words is.
+pub fn chip_width<Msg>(mut v: ui.View<Msg>, look: Look, text: str) -> f32 { std.f32.ceil(v.measure_text(text, Type.Figures.font())) + 2.0 * look.fit(9.0, 8.0) }
+
+/// How wide a `diff_chip` is.
+pub fn diff_chip_width<Msg>(mut v: ui.View<Msg>, look: Look, added: u64, removed: u64) -> f32 {
+    let second = if removed > 0 { v.measure_text("−${removed}", Type.Code.font()) + 4.0 } else { 0.0 }
+    std.f32.ceil(v.measure_text("+${added}", Type.Code.font()) + second) + 2.0 * look.fit(9.0, 8.0)
+}
+
+/// A place or a tool, with its icon. A `hue` colors only the icon.
+pub fn icon_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, which: Icon, hue: Option<Hue> = .None) {
+    v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(9.0, 9.0)) }) { v =>
+        icon(mut v, "icon", which, if hue is .Some(own) { look.tone(own).mark } else { look.card.second })
+        words(mut v, "text", text, .Figures, look.card.second)
+    }
+}
+
 /// One fact, such as a pull request or a date.
 pub fn chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, face: Option<Face> = .None) {
     v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 4.0, sides(if face is .Some(_) { 5.0 } else { look.fit(9.0, 8.0) }, look.fit(9.0, 8.0))) }) { v =>

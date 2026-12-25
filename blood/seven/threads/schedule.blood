@@ -1,0 +1,126 @@
+/// What happens on its own: a list of schedules, and one of them as the steps it takes.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum Runs {
+    /// The last time went well.
+    Well
+    Failed
+    Paused
+}
+
+pub struct ScheduleRow {
+    who: str
+    /// What it does, after the name in the same sentence.
+    does: str
+    face: Face
+    presence: Option<Presence> = .None
+    /// When it runs next.
+    next: str
+    /// How often.
+    every: str
+    runs: Runs = .Well
+    first: bool = false
+}
+
+/// Schedules, in a card with a `schedule_row` for each.
+@inline
+pub fn schedule_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    card(mut v, look, key) { v => v.col("rows", ui.Box { pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
+}
+
+/// One schedule on two lines. A line lies above every one but the first.
+pub fn schedule_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, row: ScheduleRow, move msg: Msg) {
+    let on = look.card
+    let strong = look.kind(.BodyStrong)
+    let plain = look.kind(.Body)
+    v.col(key, ui.Box {}) { v =>
+        if !row.first { v.col("above", ui.Box { h: .Fixed(1.0), justify: .End }) { v => across(mut v, "line", on.line) } }
+        row_of(mut v, look, "row", "${row.who} ${row.does}", Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 48.0, ui.Box { gap: 12.0, align: .Center, pad: sides(10.0, 28.0) }, .Some(move msg)) { v, _ =>
+            avatar(mut v, look, on, "face", row.face, 30.0, row.presence)
+            v.col("words", ui.Box {}) { v =>
+                v.row("first", bar(20.0, 8.0)) { v =>
+                    v.row("sentence", ui.Box { gap: 4.0 }) { v =>
+                        words(mut v, "who", row.who, strong, on.ink)
+                        cut_words(mut v, "does", row.does, plain, if row.runs is .Paused { on.third } else { on.second })
+                    }
+                    words(mut v, "next", row.next, .Figures, on.third)
+                }
+                v.row("second", bar(16.0, 6.0)) { v =>
+                    match row.runs {
+                        .Well => status_icon(mut v, look, on, "sign", .Done)
+                        .Failed => status_icon(mut v, look, on, "sign", .Failed)
+                        .Paused => icon(mut v, "sign", .Moon, on.third)
+                    }
+                    cut_words(mut v, "every", row.every, .Meta, on.third)
+                }
+            }
+        }
+    }
+}
+
+/// A trigger, or what it leads to: a pill with its name, and a card. `end` draws what is at the end of the first line.
+/// Draw `flow_text` or `prose` in the body, and a `flow_foot` below it.
+@inline
+pub fn flow_step<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, hue: Hue, end: |mut ui.View<Msg>| -> (), body: |mut ui.View<Msg>| -> ()) {
+    tray(mut v, look, key) { v =>
+        v.row("head", bar(28.0, 8.0, sides(4.0, 4.0))) { v =>
+            pill(mut v, look, "name", name, .Some(hue))
+            push(mut v, "rest")
+            end(mut v)
+        }
+        card(mut v, look, "card") { v => body(mut v) }
+    }
+}
+
+/// What a step is, in large words, with a line below it.
+pub fn flow_text<Msg>(mut v: ui.View<Msg>, look: Look, title: str, text: str = "") {
+    v.col("text", ui.Box { gap: 4.0, pad: insets(16.0, 12.0, 16.0, 12.0) }) { v =>
+        paragraph(mut v, "title", title, .PhoneRowStrong, look.card.ink)
+        if text.len() > 0 { paragraph(mut v, "text", text, .Body, look.card.second) }
+    }
+}
+
+/// The last line of a step. The body draws the words and the chips, 8 apart.
+@inline
+pub fn flow_foot<Msg>(mut v: ui.View<Msg>, look: Look, body: |mut ui.View<Msg>| -> ()) {
+    card_foot_of(mut v, look, 39.0, 8.0, 8.0) { v => body(mut v) }
+}
+
+/// A fact in a `flow_foot`: "Runs" and "every week". With a message, a button at the end changes it.
+pub fn flow_fact<Msg>(mut v: ui.View<Msg>, look: Look, which: Icon, name: str, value: str, move change: Option<Msg>) {
+    v.row("sign", ui.Box { style: v.style(sign_plate(look, 4.0)), w: .Fixed(24.0), h: .Fixed(24.0), ..middle() }) { v => icon(mut v, "icon", which, look.card.second) }
+    words(mut v, "name", name, .Body, look.card.second)
+    cut_words(mut v, "value", value, .Body, look.card.ink)
+    if change is .Some(_) { icon_button(mut v, look, look.card, "change", "Change", .ChevronRight, move change) }
+}
+
+priv const LINK: f32 = 30.0
+
+/// From one step to the next.
+pub fn flow_link<Msg>(mut v: ui.View<Msg>, look: Look, key: str) {
+    let ink = look.page.third
+    v.row(key, ui.Box { h: .Fixed(LINK), pad: sides(20.0, 0.0) }) { v =>
+        v.canvas_static("arrow", ui.Size { w: 9.0, h: LINK }) { c =>
+            let pen = Pen { scale: 1.0, ink }
+            pen.dot(mut c, 4.5, 4.5, 2.5)
+            for i in 0u64..4u64 {
+                let y = 8.0 + 4.0 * i.to_f32()
+                c.line(ui.canvas.Pt.new(4.5, y), ui.canvas.Pt.new(4.5, y + 2.5), ui.canvas.StrokeStyle { width: 1.0, ink })
+            }
+            c.line(ui.canvas.Pt.new(0.0, 20.0), ui.canvas.Pt.new(4.5, 24.5), ui.canvas.StrokeStyle { width: 1.0, ink })
+            c.line(ui.canvas.Pt.new(9.0, 20.0), ui.canvas.Pt.new(4.5, 24.5), ui.canvas.StrokeStyle { width: 1.0, ink })
+        }
+        v.decorative()
+    }
+}
+
+/// One time that it ran, in an `item_list`.
+pub fn run_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, text: str, time: str, move msg: Msg) {
+    let on = look.card
+    row_of(mut v, look, key, text, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 32.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        status_icon(mut v, look, on, "status", status)
+        cut_words(mut v, "text", text, .Body, on.second)
+        words(mut v, "time", time, .Figures, on.third)
+    }
+}

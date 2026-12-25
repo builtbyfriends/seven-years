@@ -10,7 +10,13 @@ pub enum Delivery { Sent, Sending, Failed }
 
 /// What a bot did for an answer. Its steps are open while it works, and then fold.
 @derive(Eq)
-pub struct Work { time: str, going: bool = false, open: bool = false }
+pub struct Work {
+    time: str
+    going: bool = false
+    open: bool = false
+    /// There is nothing to open, so it is only words.
+    bare: bool = false
+}
 
 /// Between two messages in a list, and the same on a phone.
 pub const MESSAGE_GAP: f32 = 24.0
@@ -125,6 +131,13 @@ priv fn byline<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, author: Author,
 
 priv fn work_line<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, work: Work, move toggle: Msg) {
     let label = if work.going { "Working" } else { "Worked" }
+    if work.bare {
+        v.row("work", tight(20.0, 4.0)) { v =>
+            words(mut v, "label", label, look.kind(.Body), on.second)
+            words(mut v, "time", work.time, look.kind(.BodyFigures), on.third)
+        }
+        return
+    }
     press(mut v, look, "work", "${label} ${work.time}", Press { radius: 6.0, ring: on.ink }, .Hug, .Fixed(20.0), ui.Box { gap: 4.0, align: .Center }, .Some(move toggle)) { v, over =>
         words(mut v, "label", label, look.kind(.Body), if over { on.ink } else { on.second })
         words(mut v, "time", work.time, look.kind(.BodyFigures), on.third)

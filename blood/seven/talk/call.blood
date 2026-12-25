@@ -20,9 +20,9 @@ pub struct Call {
     transcript: bool = false
 }
 
-/// What the person does in the drawer.
+/// What the person does in a call.
 @derive(Copy, Eq, Show)
-pub enum CallAct { Open, Mute, Deafen, Leave, Transcript }
+pub enum CallAct { Open, Mute, Deafen, Leave, Transcript, Camera, Share }
 
 pub struct Line { name: str, text: str }
 

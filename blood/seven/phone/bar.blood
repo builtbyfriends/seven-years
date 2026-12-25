@@ -23,3 +23,39 @@ pub fn bar_title<Msg>(mut v: ui.View<Msg>, look: Look, text: str, face: Option<F
         cut_words(mut v, "text", text, .PhoneTitle, look.page.ink)
     }
 }
+
+/// The name of a call, and how it goes. A name is short here, and the note is what gets cut.
+pub fn bar_call<Msg>(mut v: ui.View<Msg>, look: Look, name: str, note: str) {
+    v.row("title", bar(28.0, 6.0, sides(4.0, 4.0))) { v =>
+        icon(mut v, "icon", .Voice, look.page.second)
+        words(mut v, "text", name, .PhoneTitle, look.page.ink)
+        v.row("note", bar(16.0, 0.0, sides(2.0, 0.0))) { v => cut_words(mut v, "text", note, .Figures, look.page.third) }
+    }
+}
+
+pub struct BarHead {
+    name: str
+    face: Face
+    /// What it does, or who made it.
+    text: str
+    presence: Option<Presence> = .None
+    /// Next to the name, such as "BOT".
+    tag: str = ""
+}
+
+/// The name of the page on two lines, for a bot or a schedule. The body draws the buttons at the end, 10 apart.
+@inline
+pub fn bar_head<Msg>(mut v: ui.View<Msg>, look: Look, head: BarHead, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.page
+    v.row("head", bar(40.0, 10.0)) { v =>
+        avatar(mut v, look, on, "face", head.face, 34.0, head.presence)
+        v.col("words", ui.Box {}) { v =>
+            v.row("first", bar(24.0, 8.0)) { v =>
+                words(mut v, "name", head.name, .PhoneTitle, on.ink)
+                if head.tag.len() > 0 { tag(mut v, on, head.tag) }
+            }
+            cut_words(mut v, "text", head.text, .Meta, on.third)
+        }
+        v.row("end", tight(28.0, 10.0)) { v => body(mut v) }
+    }
+}

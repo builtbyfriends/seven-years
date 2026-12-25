@@ -1,0 +1,150 @@
+/// What one bot costs: four figures that pick what the chart below them shows.
+namespace seven
+
+pub struct Metric { name: str, value: str, note: str }
+
+/// One color of the bars, with a figure for each day.
+pub struct Series { name: str, days: [f32] }
+
+/// `head` draws one line of controls above the figures, and `chart` a `day_chart` below them.
+@inline
+pub fn metric_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, metrics: [Metric], picked: u64, pick: |u64| -> Msg, head: |mut ui.View<Msg>| -> (), chart: |mut ui.View<Msg>| -> ()) {
+    // A phone has room for two next to each other.
+    let most = if look.phone { 2u64 } else { 4u64 }
+    tray(mut v, look, key) { v =>
+        v.row("head", bar(30.0, 8.0)) { v => head(mut v) }
+        let from = 0u64
+        while from < metrics.len() {
+            v.row_at("metrics", from, ui.Box { gap: GAP }) { v =>
+                for i in from..std.num.min(from + most, metrics.len()) {
+                    v.col_ix(i, ui.Box {}) { v => metric(mut v, look, metrics[i], i == picked, pick(i)) }
+                }
+            }
+            from += most
+        }
+        card(mut v, look, "chart") { v => chart(mut v) }
+    }
+}
+
+priv fn metric<Msg>(mut v: ui.View<Msg>, look: Look, shape: Metric, picked: bool, move msg: Msg) {
+    let on = if picked { look.card } else { look.tray }
+    let surface = if picked {
+        Press { fill: on.fill, hover: on.fill, pressed: on.fill, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink }
+    } else {
+        Press { hover: on.hover, pressed: on.pressed, radius: PANEL_RADIUS, ring: on.ink }
+    }
+    press(mut v, look, "metric", "${shape.name} ${shape.value}", surface, .Fill, .Fixed(78.0), ui.Box { pad: insets(12.0, 10.0, 12.0, 10.0) }, .Some(move msg)) { v, over =>
+        v.col("in", ui.Box { gap: 2.0 }) { v =>
+            cut_words(mut v, "name", shape.name, .Meta, on.second)
+            cut_words(mut v, "value", shape.value, .Number, if picked || over { on.ink } else { on.second })
+            cut_words(mut v, "note", shape.note, .Meta, on.third)
+        }
+    }
+    v.describe(if picked { ui.SELECTED } else { 0u8 }, "")
+}
+
+/// From the top of the chart down to zero, and all of it with the names of the days.
+priv const ZERO: f32 = 105.0
+priv const PLOT: f32 = 140.0
+/// The top of the scale is a little below the top of the chart.
+priv const SCALE: f32 = 80.0
+
+/// A bar for each day, with a piece for each series, and a line at the average. `average` is its name.
+pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], series: [Series], average: str, width: f32) {
+    let on = look.card
+    let wide = width - 24.0
+    let sums = day_sums(series, days.len())
+    let most: f32 = 0.0
+    let whole: f32 = 0.0
+    for sum in sums {
+        most = std.f32.max(most, sum)
+        whole += sum
+    }
+    let unit = SCALE / scale_top(most)
+    // The gap between two bars is three tenths of a step, and so are the ends.
+    let step = wide / (days.len().to_f32() + 0.3)
+    v.col(key, ui.Box { gap: 8.0, pad: insets(12.0, 12.0, 12.0, 10.0) }) { v =>
+        v.stack("plot", ui.Box { h: .Fixed(PLOT) }) { v =>
+            for day in 0..days.len() {
+                let x = step * (day.to_f32() + 0.3)
+                v.stack_at("day", day, ui.Box { h: .Fill, pad: sides(x, 0.0) }) { v =>
+                    let below: f32 = 0.0
+                    for i in 0..std.num.min(series.len(), SHARES_MOST) {
+                        let high = if day < series[i].days.len() { series[i].days[day] * unit } else { 0.0 }
+                        if high > 0.0 {
+                            v.col_ix(i, ui.Box { pad: insets(0.0, ZERO - below - high, 0.0, 0.0) }) { v =>
+                                v.rect("bar", ui.Box { style: v.style(ui.Style { bg: .Some(shade(look, i)), radius: std.f32.min(3.0, high / 2.0) }), w: .Fixed(step * 0.7), h: .Fixed(high) })
+                            }
+                        }
+                        below += high
+                    }
+                }
+                // A name can be wider than its bar.
+                v.stack_at("name", day, ui.Box { pad: insets(x - 0.15 * step, ZERO, 0.0, 0.0) }) { v =>
+                    v.col("in", ui.Box { w: .Fixed(step), align: .Center }) { v =>
+                        v.rect("tick", ui.Box { style: v.style(ui.Style { bg: .Some(on.pressed) }), w: .Fixed(1.0), h: .Fixed(3.0) })
+                        words(mut v, "text", days[day], .Tick, on.third)
+                    }
+                }
+            }
+            if whole > 0.0 {
+                let y = ZERO - whole / days.len().to_f32() * unit
+                v.canvas_static("rule", ui.Size { w: wide, h: PLOT }) { c =>
+                    let x: f32 = 0.0
+                    while x < wide {
+                        c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(std.f32.min(x + 2.0, wide), y), ui.canvas.StrokeStyle { width: 1.0, ink: on.second })
+                        x += 4.0
+                    }
+                }
+                v.decorative()
+                v.col("average", ui.Box { pad: insets(0.0, y - 16.0, 0.0, 0.0) }) { v => words(mut v, "text", average, .Tick, on.second) }
+            }
+        }
+        v.row("names", bar(16.0, 16.0)) { v =>
+            for i in 0..std.num.min(series.len(), SHARES_MOST) {
+                v.row_ix(i, tight(16.0, 6.0)) { v =>
+                    disc(mut v, "dot", shade(look, i), 8.0)
+                    words(mut v, "name", series[i].name, .Meta, on.second)
+                }
+            }
+        }
+    }
+}
+
+/// What all series reach together on each day.
+fn day_sums(series: [Series], count: u64) -> Vec<f32> {
+    let sums: Vec<f32> = []
+    for day in 0..count {
+        let sum: f32 = 0.0
+        for one in series { if day < one.days.len() { sum += one.days[day] } }
+        sums.push(sum)
+    }
+    sums
+}
+
+/// The top of a scale of at most three even steps, each 1, 2 or 5 of a unit.
+fn scale_top(most: f32) -> f32 {
+    let step = round_up(most / 3.0)
+    std.f32.max(std.f32.ceil(most / step), 1.0) * step
+}
+
+pub struct Cost {
+    name: str
+    icon: Icon
+    hue: Hue
+    note: str
+    amount: str
+}
+
+/// What a bot cost in one place, in a `settings_list`.
+pub fn cost_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, cost: Cost) {
+    let on = look.card
+    v.row(key, bar(32.0, 8.0, sides(8.0, 8.0))) { v =>
+        icon(mut v, "icon", cost.icon, look.tone(cost.hue).mark)
+        v.row("what", ui.Box { gap: 6.0, align: .Center }) { v =>
+            words(mut v, "name", cost.name, look.kind(.Body), on.second)
+            cut_words(mut v, "note", cost.note, .Meta, on.third)
+        }
+        words(mut v, "amount", cost.amount, if look.phone { .PhoneCode } else { .Code }, on.ink)
+    }
+}

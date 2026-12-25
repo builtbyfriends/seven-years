@@ -43,7 +43,8 @@ Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that f
 
 Set `phone: true` in the `Look`. Messages, the composer, the sidebar, thread groups and the bots' costs then have the sizes for a
 finger. `seven/phone` has what only a phone has: `phone_bar`, `phone_sidebar`, `inbox_row`, `board_row`, `bot_row` and
-`message_sheet`. The app keeps the bars of the phone free, and opens the sheet, because `ui` doesn't tell a long press yet.
+`message_sheet`. Trays that fold, schedules, a bot's costs and the page of a call fit every size, but only their phone pages have
+been compared with the design. The app keeps the bars of the phone free, and opens the sheet, because `ui` doesn't tell a long press yet.
 
 `ui` has hosts for iOS and Android. These screens have only been drawn at 390 × 844 on Linux, and never on a phone.
 
@@ -66,7 +67,8 @@ A picture instead of a window:
 gallery --page Comments --dark --fonts ../fonts --headless-render comments.png --frames 3
 ```
 
-`--phone Chat` opens a window as large as a phone. The other screens are `Sheet`, `Board`, `Bots`, `Sidebar`, `Inbox` and `Direct`.
+`--phone Chat` opens a window as large as a phone. The other screens are `Sheet`, `Board`, `Card`, `Library`, `Bots`, `Bot`,
+`MakeBot`, `Schedules`, `Schedule`, `Sidebar`, `Inbox`, `Direct`, `Call` and `Settings`.
 `--tab 3` presses Tab three times. `--at 100,40` puts the pointer there, `--hold` presses it and `--click` clicks.
 
 ## What `ui` can't do yet
@@ -74,4 +76,5 @@ gallery --page Comments --dark --fonts ../fonts --headless-render comments.png -
 - Glass: only what floats can blur what is behind it, only on a Mac, and at most eight at a time. Elsewhere it is nearly solid.
 - A box has one shadow, so the two of the design are one here.
 - Text in a message can't be selected.
+- On Linux, a text of several lines is drawn closer together than its line height. `prose` places each line itself, so it isn't.
 - On Linux, emoji in reactions come out as empty boxes.

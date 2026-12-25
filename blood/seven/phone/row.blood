@@ -1,26 +1,59 @@
 /// Rows of two lines, where a desk has columns.
 namespace seven
 
-/// A row in the card of a `thread_group`. A line lies above every row but the first.
-/// The body draws the one chip that matters most, at the end.
+pub struct BoardRow {
+    thread: Thread
+    face: Face
+    /// Who works on it, and on what.
+    who: str
+    /// There is no line above the first one.
+    first: bool = false
+    /// How wide the row is, and how wide what the body draws is. See `chip_width`.
+    width: f32
+    end: f32 = 0.0
+}
+
+/// A row in the card of a `thread_group`. A line lies above every row but the first. The title takes at most two lines.
+/// The body draws the one chip that matters most, at the end of the first line.
 @inline
-pub fn board_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, thread: Thread, face: Face, who: str, first: bool, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+pub fn board_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardRow, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
     let on = look.card
+    let thread = shape.thread
+    let room = shape.width - 62.0 - if shape.end > 0.0 { shape.end + 12.0 } else { 0.0 }
+    let (first, rest) = two_lines(mut v, thread.title, .PhoneBodyStrong, room)
+    let ink = if thread.status is .Done { on.second } else { on.ink }
+    let tall = rest.len() > 0
     v.col(key, ui.Box {}) { v =>
-        if !first { v.col("above", ui.Box { h: .Fixed(2.0), justify: .End, pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.line) } }
-        let shape = Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN, radius: 0.0 }
-        row_of(mut v, look, "row", "${thread.id} ${thread.title}", shape, 52.0, ui.Box { gap: 12.0, align: .Center, pad: sides(10.0, 10.0) }, .Some(move msg)) { v, _ =>
-            avatar(mut v, look, on, "face", face, 30.0)
+        if !shape.first { v.col("above", ui.Box { h: .Fixed(2.0), justify: .End, pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.line) } }
+        let press = Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN, radius: 0.0 }
+        row_of(mut v, look, "row", "${thread.id} ${thread.title}", press, if tall { 72.0 } else { 52.0 }, ui.Box { gap: 12.0, align: if tall { .Start } else { .Center }, pad: insets(10.0, if tall { 8.0 } else { 0.0 }, 10.0, 0.0) }, .Some(move msg)) { v, _ =>
+            avatar(mut v, look, on, "face", shape.face, 30.0)
             v.col("text", ui.Box {}) { v =>
-                cut_words(mut v, "title", thread.title, .BodyStrong, if thread.status is .Done { on.second } else { on.ink })
+                cut_words(mut v, "title", first, .PhoneBodyStrong, ink)
+                if tall { cut_words(mut v, "rest", rest, .PhoneBodyStrong, ink) }
                 v.row("under", ui.Box { gap: 6.0 }) { v =>
                     words(mut v, "id", thread.id, .Figures, on.third)
-                    cut_words(mut v, "who", who, .Meta, on.third)
+                    cut_words(mut v, "who", shape.who, .Meta, on.third)
                 }
             }
-            v.row("end", tight(24.0, 6.0)) { v => body(mut v) }
+            if shape.end > 0.0 { v.row("end", tight(if tall { 20.0 } else { 24.0 }, 6.0)) { v => body(mut v) } }
         }
     }
+}
+
+/// What fits on the first line, and all that comes after it.
+fn two_lines<Msg>(mut v: ui.View<Msg>, text: str, kind: Type, width: f32) -> (str, str) {
+    let font = kind.font()
+    if v.measure_text(text, font) <= width { return (text.clone(), "") }
+    let end = 0u64
+    for i in 0..text.len() {
+        if text.byte(i) != ' ' { continue }
+        if v.measure_text(text[0..i], font) > width { break }
+        end = i
+    }
+    // A word that is longer than the line is cut there.
+    if end == 0 { return (text.clone(), "") }
+    (text[0..end].clone(), text[end + 1..text.len()].clone())
 }
 
 pub struct BotRow {
@@ -37,12 +70,7 @@ pub struct BotRow {
     detail: str = ""
 }
 
-/// The bots of a server, in a card with `bot_row` for each.
-@inline
-pub fn bot_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
-    card(mut v, look, key) { v => v.col("rows", ui.Box { gap: 1.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
-}
-
+/// One bot of a server, in an `item_list`.
 pub fn bot_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, bot: BotRow, move msg: Msg) {
     let on = look.card
     let busy = bot.works || bot.hue is .Some(_)
