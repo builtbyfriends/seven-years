@@ -1,0 +1,166 @@
+/// What all bots cost: the sum, how it went day by day, and who spent it.
+namespace seven
+
+/// One bot, or all others together. `days` has the same length for each.
+pub struct Share { name: str, amount: str, percent: str, days: [f32] }
+
+pub struct Usage {
+    title: str
+    /// The sum, as money.
+    total: str
+    /// What the sum is of, and its color says how it goes.
+    note: str
+    hue: Hue
+    /// A line across the chart, with its name. It is in the unit of `days`.
+    budget: f32
+    budget_name: str
+}
+
+/// How strong the gray of each share is. Neighbors differ, so no line has to part them.
+priv const SHADES: [f32; 4] = [0.34, 0.16, 0.09, 0.24]
+
+/// At most four shares, from the one at the bottom of the chart up.
+pub const SHARES_MOST: u64 = 4
+
+priv const CHART: f32 = 96.0
+/// Room above the highest line of the scale, and below zero.
+priv const ABOVE: f32 = 6.0
+priv const BELOW: f32 = 2.0
+/// How many straight pieces a curve has.
+priv const PIECES: u64 = 60
+
+pub fn usage_summary<Msg>(mut v: ui.View<Msg>, look: Look, key: str, usage: Usage, shares: [Share], width: f32) {
+    let on = look.card
+    let count = std.num.min(shares.len(), SHARES_MOST)
+    tray(mut v, look, key) { v =>
+        tray_label(mut v, look, usage.title, .None) { _ => () }
+        card(mut v, look, "card") { v =>
+            v.row("sum", ui.Box { gap: 10.0, align: .Center, pad: insets(16.0, 12.0, 16.0, 4.0) }) { v =>
+                words(mut v, "total", usage.total, .Figure, on.ink)
+                pill(mut v, look, "note", usage.note, .Some(usage.hue))
+            }
+            chart(mut v, look, usage, shares, count, width - 2.0 * GAP)
+            across(mut v, "line", on.strong_line)
+            // A phone has room for two next to each other.
+            let across_most = if look.phone { 2u64 } else { SHARES_MOST }
+            let from = 0u64
+            while from < count {
+                v.row_at("shares", from, ui.Box { h: .Fixed(62.0) }) { v =>
+                    for i in from..std.num.min(from + across_most, count) {
+                        if i > from { v.rect("line ${i}", ui.Box { style: v.style(ui.Style { bg: .Some(on.strong_line) }), w: .Fixed(HAIRLINE), h: .Fill }) }
+                        v.col_ix(i, ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v => share(mut v, look, shares[i], shade(look, i)) }
+                    }
+                }
+                from += across_most
+            }
+        }
+    }
+}
+
+priv fn share<Msg>(mut v: ui.View<Msg>, look: Look, of: Share, ink: ui.Color) {
+    v.row("who", bar(16.0, 8.0)) { v =>
+        v.rect("sign", ui.Box { style: v.style(ui.Style { bg: .Some(ink), radius: 2.0 }), w: .Fixed(8.0), h: .Fixed(8.0) })
+        cut_words(mut v, "name", of.name, .Meta, look.card.second)
+    }
+    v.row("much", bar(22.0, 8.0)) { v =>
+        cut_words(mut v, "amount", of.amount, .Number, look.card.ink)
+        pill(mut v, look, "part", of.percent, .None, .Code)
+    }
+}
+
+priv fn shade(look: Look, at: u64) -> ui.Color { ui.Color.over_srgb(look.card.fill, look.card.ink, SHADES[at]) }
+
+/// The days are the same distance apart, and the areas go from edge to edge.
+priv fn chart<Msg>(mut v: ui.View<Msg>, look: Look, usage: Usage, shares: [Share], count: u64, width: f32) {
+    let sums = stack_up(shares, count)
+    let most: f32 = usage.budget
+    if count > 0 { for day in sums[count - 1] { most = std.f32.max(most, day) } }
+    let top = round_up(most)
+    let high = CHART - ABOVE - BELOW
+    let size = ui.Size { w: width, h: CHART }
+    v.stack("chart", ui.Box { h: .Fixed(CHART) }) { v =>
+        // Each area covers the ones below it down to zero, so there are no seams. The highest comes first.
+        for step in 0..count {
+            let at = count - 1 - step
+            let heights: Vec<f32> = []
+            for y in curve(sums[at]) { heights.push(ABOVE + high * (1.0 - y / top)) }
+            v.stack_at("area", at, ui.Box.fill()) { v =>
+                v.canvas_static("fill", size) { c =>
+                    let ink = shade(look, at)
+                    let wide = width / PIECES.to_f32()
+                    for i in 0..PIECES {
+                        let (left, right) = (wide * i.to_f32(), wide * (i.to_f32() + 1.0))
+                        let (a, b) = (ui.canvas.Pt.new(left, heights[i]), ui.canvas.Pt.new(right, heights[i + 1]))
+                        let (low_a, low_b) = (ui.canvas.Pt.new(left, CHART - BELOW), ui.canvas.Pt.new(right, CHART - BELOW))
+                        c.tri_solid(a, b, low_a, ink, 0u32)
+                        c.tri_solid(b, low_b, low_a, ink, 0u32)
+                    }
+                    if at + 1 == count {
+                        for i in 0..PIECES {
+                            c.line(ui.canvas.Pt.new(wide * i.to_f32(), heights[i]), ui.canvas.Pt.new(wide * (i.to_f32() + 1.0), heights[i + 1]), ui.canvas.StrokeStyle { width: 1.25, ink: look.card.second, caps: ui.CAP_ROUND })
+                        }
+                    }
+                }
+                v.decorative()
+            }
+        }
+        let y = ABOVE + high * (1.0 - usage.budget / top)
+        v.col("budget", ui.Box { pad: insets(look.fit(16.0, 12.0), y - 14.0, 0.0, 0.0) }) { v => words(mut v, "name", usage.budget_name, .Tick, look.card.second) }
+        v.canvas_static("rule", size) { c => c.line(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(width, y), ui.canvas.StrokeStyle { width: 1.0, ink: look.card.ink }) }
+        v.decorative()
+    }
+}
+
+/// What each share reaches when it stands on the ones before it.
+fn stack_up(shares: [Share], count: u64) -> Vec<Vec<f32>> {
+    let sums: Vec<Vec<f32>> = []
+    for i in 0..count {
+        let sum: Vec<f32> = []
+        for day in 0..shares[i].days.len() {
+            let below = if i > 0 && day < sums[i - 1].len() { sums[i - 1][day] } else { 0.0 }
+            sum.push(below + shares[i].days[day])
+        }
+        sums.push(sum)
+    }
+    sums
+}
+
+/// The next of 1, 2, 5, 10, 20 and so on, for the top of the scale.
+fn round_up(most: f32) -> f32 {
+    if !(most > 0.0) { return 1.0 }
+    let unit: f32 = 1.0
+    while unit > most { unit /= 10.0 }
+    while unit * 10.0 <= most { unit *= 10.0 }
+    for step in [1.0f32, 2.0, 5.0] { if unit * step >= most { return unit * step } }
+    unit * 10.0
+}
+
+/// A soft line through all points, in `PIECES` steps. It never goes above or below the two points it is between.
+fn curve(points: [f32]) -> Vec<f32> {
+    let out: Vec<f32> = Vec.with_capacity(PIECES + 1)
+    let last = points.len()
+    if last < 2 {
+        for _ in 0..PIECES + 1 { out.push(if last == 1 { points[0] } else { 0.0 }) }
+        return out
+    }
+    let lean: Vec<f32> = []
+    for i in 0..last { lean.push(slope(points, i)) }
+    for step in 0..PIECES + 1 {
+        let x = step.to_f32() * (last - 1).to_f32() / PIECES.to_f32()
+        let at = std.num.min(x.to_u64(), last - 2)
+        let t = x - at.to_f32()
+        let (a, b) = (points[at], points[at + 1])
+        let left = 1.0 - t
+        out.push(a * (1.0 + 2.0 * t) * left * left + lean[at] * t * left * left + b * t * t * (3.0 - 2.0 * t) - lean[at + 1] * t * t * left)
+    }
+    out
+}
+
+/// Flat at a peak and in a valley.
+priv fn slope(points: [f32], at: u64) -> f32 {
+    let before = if at > 0 { points[at] - points[at - 1] } else { points[1] - points[0] }
+    let after = if at + 1 < points.len() { points[at + 1] - points[at] } else { points[at] - points[at - 1] }
+    if before * after <= 0.0 { return 0.0 }
+    let most = 3.0 * std.f32.min(std.f32.abs(before), std.f32.abs(after))
+    std.f32.clamp((before + after) / 2.0, -most, most)
+}

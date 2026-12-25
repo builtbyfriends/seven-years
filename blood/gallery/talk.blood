@@ -1,0 +1,127 @@
+namespace gallery
+
+fn messages(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let page = look.page
+    let width: f32 = 520.0
+    let pad = seven.Author { name: "Launch Pad", face: s.cast.pad.face(), bot: true }
+    let said = [seven.plain("Streaks are 8 of 13 threads in. Scout's deep link fix is ready to merge, and Pixel has three empty states for you to pick from. Both are at the top of "), seven.strong("Needs you"), seven.plain(".")]
+    let tools = [seven.Tool { icon: .React, label: "Add a reaction" }, seven.Tool { icon: .Reply, label: "Reply" }, seven.Tool { icon: .Copy, label: "Copy" }, seven.Tool { icon: .More, label: "More" }]
+    v.col("list", ui.Box { w: .Fixed(width), gap: seven.MESSAGE_GAP }) { v =>
+        seven.own_message(mut v, look, page, "mine", [seven.plain("Where are we on streaks? I want it out this week.")], width, .Sent, .None)
+        seven.with_toolbar(mut v, look, "bot", tools, { _ => .Nothing }) { v =>
+            seven.answer(mut v, look, page, "answer", pad, seven.Work { time: "1m 57s", open: s.open }, .Fold) { v =>
+                if s.open { seven.steps(mut v, look, page, ["Read the 13 streak threads", "Checked which threads are still open"]) }
+                seven.prose(mut v, look, page, "text", said, .Message, page.ink, width)
+                seven.actions(mut v) { v =>
+                    seven.button(mut v, look, page, "a", "See the empty states", seven.Button { size: .Large }, .Some(.Nothing))
+                    seven.button(mut v, look, page, "b", "Review PR #219", seven.Button { kind: .Solid, size: .Large }, .Some(.Nothing))
+                }
+                seven.reactions(mut v) { v =>
+                    seven.reaction(mut v, look, "a", "👍", 3, true, .Some(.Nothing))
+                    seven.reaction(mut v, look, "b", "🎉", 1, false, .Some(.Nothing))
+                }
+            }
+        }
+        seven.message(mut v, look, page, "maya", seven.Author { name: "Maya", face: seven.Face.person("Maya", .Cyan) }, "9:41 AM") { v =>
+            seven.prose(mut v, look, page, "text", [seven.plain("The reminder copy is in the Library. Juno, grab it from there.")], .Message, page.ink, width)
+        }
+        seven.own_message(mut v, look, page, "sending", [seven.plain("Can Scout take the CSV import next?")], width, .Sending, .None)
+        seven.own_message(mut v, look, page, "failed", [seven.plain("Can Scout take the CSV import next?")], width, .Failed, .Some(.Nothing))
+        seven.answer(mut v, look, page, "working", pad, seven.Work { time: "12s", going: true, open: true }, .Nothing) { v =>
+            seven.steps(mut v, look, page, ["Read the 13 streak threads"], "Checking which threads are still open")
+        }
+        seven.message_editor(mut v, look, page, "edit", width, .Nothing, .Some(.Nothing)) { v =>
+            seven.prose(mut v, look, look.card, "text", [seven.plain("Where are we on streaks? I want it out this week.")], .Message, look.card.ink, 380.0)
+        }
+        v.row("jump", ui.Box { justify: .Center }) { v => seven.jump(mut v, look, "jump", "Replying", .Nothing) }
+    }
+}
+
+fn comments(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let scout = s.cast.scout.face()
+    v.row("comments", ui.Box { gap: 16.0 }) { v =>
+        v.col("a", ui.Box { w: .Fixed(300.0) }) { v =>
+            seven.comment(mut v, look, "person", seven.Author { name: "Nora", face: seven.Face.person("Nora", .Purple) }, "9:12 AM", "") { v =>
+                seven.prose(mut v, look, look.card, "text", [seven.plain("Streak emails open the coordinator now. Can someone look?")], .Body, look.card.ink, seven.comment_width(300.0))
+            }
+        }
+        v.col("b", ui.Box { w: .Fixed(310.0) }) { v =>
+            seven.comment(mut v, look, "bot", seven.Author { name: "Scout", face: scout, bot: true }, "10:53 AM", "Fix the streak email links") { v =>
+                seven.prose(mut v, look, look.card, "text", [seven.plain("The route is back under "), seven.code("/c/:key"), seven.plain(", with a test. Checks pass.")], .Body, look.card.ink, seven.comment_width(310.0))
+            }
+        }
+    }
+    v.col("away", ui.Box { w: .Fixed(520.0) }) { v =>
+        seven.catch_up(mut v, look, look.page, "away", "2h 14m") { v =>
+            seven.catch_up_item(mut v, look, "a", seven.CatchUpItem { face: s.cast.asks.face(), title: [seven.strong("Scout"), seven.plain("needs your approval")], status: .Needs, detail: "LP-14 Merge the deep link fix into main", action: "Review" }, .Nothing)
+            seven.catch_up_item(mut v, look, "b", seven.CatchUpItem { face: s.cast.pixel.face(), title: [seven.plain("You picked"), seven.strong("B, Waving bots")], status: .Done, detail: "LP-9 Pick an empty state for the board", action: "Change" }, .Nothing)
+            seven.catch_up_item(mut v, look, "c", seven.CatchUpItem { face: s.cast.juno.face(), title: [seven.strong("Juno"), seven.plain("couldn't send the reminder")], status: .Failed, detail: "LP-15 Streak reminder at 8 PM", action: "Try again" }, .Nothing)
+            seven.catch_up_done(mut v, look, "done", [seven.strong("PR Steward"), seven.plain("landed #208 Streak counter")], .Nothing)
+        }
+    }
+    v.col("composers", ui.Box { w: .Fixed(520.0), gap: 16.0 }) { v =>
+        model_writer(mut v, s, "live", s.fields.message, false)
+        writer(mut v, look, "files", s.fields.ready, true)
+        seven.composer_tray(mut v, look, "reply") { v =>
+            seven.composer_note(mut v, look, "to", seven.Note { icon: .Some(.Reply), text: "Replying to Maya" }, .Some(.Nothing))
+            writer(mut v, look, "field", s.fields.empty, false, .InTray)
+            seven.composer_note(mut v, look, "now", seven.Note { text: "Scout is reading 12 files" }, .None)
+        }
+        seven.composer(mut v, look, "off", seven.Composer { place: .Disabled }, .None, .None, { _ => () }, { _ => () }) { v =>
+            seven.words(mut v, "text", "You can't write here", .Message, look.page.fourth)
+        }
+    }
+}
+
+fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, files: bool, place: seven.ComposerPlace = .Floating, hint: str = "Ask Launch Pad or start a thread") {
+    let send: Option<Msg> = if text.value.len() > 0 { .Some(.Send) } else { .None }
+    seven.composer(mut v, look, key, seven.Composer { place, has_files: files }, .Some(.Nothing), send, { v =>
+        seven.file_chip(mut v, look, "a", "composer-layout.png", "", .Some(.Nothing), true)
+        seven.file_chip(mut v, look, "b", "migration.sql", "", .Some(.Nothing), true)
+    }, { _ => () }) { v => seven.composer_field(mut v, look, hint, text) { move change => .Write(move change) } }
+}
+
+/// With the model of the bot at its end, and while the bot works, a button that stops it.
+fn model_writer(mut v: ui.View<Msg>, s: App, key: str, text: ui.TextField, stops: bool) {
+    let look = s.look
+    let send: Option<Msg> = if stops { .Some(.Nothing) } else if text.value.len() > 0 { .Some(.Send) } else { .None }
+    let end = seven.model_button_width(mut v, "Scout", MODELS[s.model])
+    seven.composer(mut v, look, key, seven.Composer { end, stops }, .Some(.Nothing), send, { _ => () }, { v =>
+        seven.model_button(mut v, look, look.card, "model", s.cast.scout.small_face(), "Scout", MODELS[s.model], s.picks, .Some(.Models(!s.picks)))
+    }) { v => seven.composer_field(mut v, look, "Ask Scout or start a thread", text) { move change => .Write(move change) } }
+}
+
+fn calls(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let faces = [seven.Face.person("Maya", .Cyan), seven.Face.person("Sam", .Red), seven.Face.person("Nora", .Accent)]
+    let lines = [
+        seven.Line { name: "Maya", text: "Streaks can ship Friday if we pick the empty state today." }
+        seven.Line { name: "Nora", text: "I’ll pick one after this." }
+        seven.Line { name: "Sam", text: "Who has the copy for the 8 PM reminder?" }
+        seven.Line { name: "Maya", text: "I’ll write it this afternoon." }
+        seven.Line { name: "Nora", text: "Good. I’ll approve LP-14 once the checks pass." }
+    ]
+    v.col("calls", ui.Box { w: .Fixed(520.0), gap: 20.0 }) { v =>
+        v.col("room", ui.Box { pad: ui.Insets { left: 0.0, top: 16.0, right: 0.0, bottom: 0.0 } }) { v =>
+            seven.call_tray(mut v, look, "live", seven.Call { name: "Standup", time: "12:04", faces, hearing: s.hearing, transcript: s.transcript }, lines, { act => .Call(act) }) { v => writer(mut v, look, "field", s.fields.message, false, .InTray) }
+        }
+        seven.call_tray(mut v, look, "muted", seven.Call { name: "Standup", time: "12:04", faces, hearing: .Muted }, lines, { _ => .Nothing }) { v => writer(mut v, look, "field", s.fields.empty, false, .InTray) }
+        seven.call_tray(mut v, look, "deaf", seven.Call { name: "Standup", time: "12:04", faces, hearing: .Deafened }, lines, { _ => .Nothing }) { v => writer(mut v, look, "field", s.fields.empty, false, .InTray) }
+        seven.call_tray(mut v, look, "open", seven.Call { name: "Standup", time: "12:04", faces, transcript: true }, lines, { _ => .Nothing }) { v => writer(mut v, look, "field", s.fields.empty, false, .InTray) }
+        model_writer(mut v, s, "stop", s.fields.empty, true)
+        seven.composer_tray(mut v, look, "red", .Some(.Red)) { v =>
+            seven.composer_note(mut v, look, "note", seven.Note { icon: .Some(.Error), text: "Your message didn’t send.", hue: .Some(.Red), action: "Try again" }, .Some(.Nothing))
+            writer(mut v, look, "field", s.fields.ready, false, .InTray)
+        }
+        seven.composer_tray(mut v, look, "yellow", .Some(.Yellow)) { v =>
+            writer(mut v, look, "field", s.fields.empty, false, .InTray)
+            seven.composer_note(mut v, look, "note", seven.Note { icon: .Some(.Warning), text: "This chat is almost full.", hue: .Some(.Yellow), action: "Start a new chat" }, .Some(.Nothing))
+        }
+        seven.composer_tray(mut v, look, "green", .Some(.Green)) { v =>
+            writer(mut v, look, "field", s.fields.empty, false, .InTray)
+            seven.composer_note(mut v, look, "note", seven.Note { icon: .Some(.Success), text: "LP-14 is on the board.", hue: .Some(.Green), action: "Open" }, .Some(.Nothing))
+        }
+    }
+}

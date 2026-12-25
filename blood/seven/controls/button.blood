@@ -1,0 +1,107 @@
+/// Buttons.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum ButtonKind {
+    /// The one thing to do here.
+    Solid
+    /// White with a hairline.
+    Raised
+    /// A tint of the color that the person picked.
+    Accent
+    Ghost
+    /// A red tint, for what deletes something.
+    Destructive
+    /// Red words with a line under them, next to a message that went wrong.
+    Retry
+}
+
+@derive(Copy, Eq, Show)
+pub enum Size {
+    /// 24 high.
+    Small
+    /// 28 high.
+    Regular
+    /// 32 high, below a message.
+    Large
+}
+
+@derive(Copy)
+pub struct Button {
+    kind: ButtonKind = .Raised
+    size: Size = .Regular
+    icon: Option<Icon> = .None
+    /// It takes the room there is, with its words in the middle.
+    wide: bool = false
+    /// It lies straight on a tray or a base, so its corners follow that.
+    on_tray: bool = false
+    /// Work goes on, and it can't be pressed again.
+    loading: bool = false
+}
+
+pub fn Size.height(size: Size) -> f32 { match size { .Small => 24.0, .Regular => 28.0, .Large => 32.0 } }
+
+priv fn Size.radius(size: Size) -> f32 { if size is .Small { 6.0 } else { CONTROL_RADIUS } }
+
+/// The colors of a button on a surface, and its ink.
+priv fn dress(look: Look, on: Ground, kind: ButtonKind, size: Size) -> (Press, ui.Color) {
+    let radius = size.radius()
+    match kind {
+        .Solid => (Press { fill: look.solid.fill, hover: look.solid.hover, pressed: look.solid.pressed, radius, shadow: look.card_shadow, ring: on.ink, shrink: 0.97 }, look.solid.ink)
+        .Raised => (Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, radius, shadow: look.card_shadow, ring: on.ink, shrink: 0.97 }, look.card.ink)
+        .Ghost => (Press { hover: on.hover, pressed: on.pressed, radius, ring: on.ink, shrink: 0.97 }, on.ink)
+        .Retry => (Press { radius, ring: look.tone(.Red).mark, shrink: 0.97 }, look.tone(.Red).text)
+        .Accent | .Destructive => {
+            let hue: Hue = if kind is .Accent { .Accent } else { .Red }
+            let tone = look.tone(hue)
+            (Press { fill: look.wash(on, hue, 0.14), hover: look.wash(on, hue, 0.22), pressed: look.wash(on, hue, 0.3), radius, ring: tone.mark, shrink: 0.97 }, tone.text)
+        }
+    }
+}
+
+/// Without a message it can't be pressed.
+pub fn button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, shape: Button, move msg: Option<Msg>) {
+    let (dressed, ink) = dress(look, on, shape.kind, shape.size)
+    let dressed = if shape.on_tray { Press { radius: PANEL_RADIUS, ..dressed } } else { dressed }
+    let small = shape.size is .Small
+    let side: f32 = if shape.kind is .Retry { 0.0 } else if small { 9.0 } else { 13.0 }
+    let w: ui.Sizing = if shape.wide { .Fill } else { .Hug }
+    let inside = ui.Box { gap: 6.0, align: .Center, justify: .Center, pad: sides(side, side) }
+    let sent: Option<Msg> = if shape.loading { .None } else { move msg }
+    press(mut v, look, key, label, dressed, w, .Fixed(shape.size.height()), inside, move sent) { v, _ =>
+        if shape.loading { spinner(mut v, look, "spinner", ink) } else if shape.icon is .Some(which) { icon(mut v, "icon", which, ink) }
+        if shape.kind is .Retry {
+            underlined(mut v, label, .Meta, ink)
+        } else { words(mut v, "label", label, if small { .MetaStrong } else { .BodyStrong }, ink) }
+    }
+}
+
+/// Words with a line under them, in the ink of the text that they follow.
+fn link<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, kind: Type, ink: ui.Color, move msg: Option<Msg>) {
+    press(mut v, look, key, label, Press { radius: 6.0, ring: ink, shrink: 0.97 }, .Hug, .Fixed(24.0), ui.Box { align: .Center }, move msg) { v, _ => underlined(mut v, label, kind, ink) }
+}
+
+priv fn underlined<Msg>(mut v: ui.View<Msg>, label: str, kind: Type, ink: ui.Color) {
+    v.stack("link", ui.Box { w: .Hug, h: .Fixed(16.0) }) { v =>
+        words(mut v, "label", label, kind, ink)
+        v.col("under", ui.Box { h: .Fill, justify: .End }) { v => v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(ink.with_alpha(0.4)) }), h: .Fixed(1.0) }) }
+    }
+}
+
+/// A square button with only an icon. `label` says what it does.
+pub fn icon_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, which: Icon, move msg: Option<Msg>, kind: ButtonKind = .Ghost, size: Size = .Regular) {
+    let (dressed, ink) = dress(look, on, kind, size)
+    let side: ui.Sizing = .Fixed(size.height())
+    let quiet = kind is .Ghost || kind is .Raised
+    press(mut v, look, key, label, Press { shrink: 0.92, ..dressed }, side, side, middle(), move msg) { v, over =>
+        icon(mut v, "icon", which, if quiet && !over { if kind is .Ghost { on.second } else { look.card.second } } else { ink })
+    }
+}
+
+/// Two buttons that share the width of a tray.
+pub fn button_pair<Msg>(mut v: ui.View<Msg>, look: Look, yes: str, move on_yes: Option<Msg>, no: str, move on_no: Option<Msg>) {
+    v.row("pair", ui.Box { gap: GAP }) { v =>
+        button(mut v, look, look.tray, "yes", yes, Button { kind: .Solid, size: .Large, wide: true, on_tray: true }, move on_yes)
+        button(mut v, look, look.tray, "no", no, Button { size: .Large, wide: true, on_tray: true }, move on_no)
+    }
+}

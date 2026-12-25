@@ -1,0 +1,34 @@
+/// The model that a bot uses next: a quiet button in the composer, and the menu that it opens.
+namespace seven
+
+priv const FACE: f32 = 16.0
+
+/// How wide the button is, so that a composer can leave room for it.
+pub fn model_button_width<Msg>(mut v: ui.View<Msg>, bot: str, model: str) -> f32 {
+    v.measure_text("${bot} · ${model}", Type.Body.font()) + 6.0 + FACE + 6.0 + 6.0 + 16.0 + 8.0
+}
+
+pub fn model_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, face: Face, bot: str, model: str, open: bool, move msg: Option<Msg>) {
+    let label = "${bot} · ${model}"
+    let shape = Press { fill: if open { on.pressed } else { ui.Color.clear() }, hover: if open { on.pressed } else { on.hover }, pressed: on.pressed, ring: on.ink, shrink: 0.97 }
+    press(mut v, look, key, label, shape, .Hug, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(6.0, 8.0) }, move msg) { v, over =>
+        avatar(mut v, look, on, "face", face, FACE)
+        words(mut v, "label", label, .Body, if open || over { on.ink } else { on.second })
+        icon(mut v, "open", .ChevronDown, on.third)
+    }
+    v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
+}
+
+/// One row for each model. Put it in `float_above`, at the end of the composer and 4 above it.
+/// `go` is what `menu_keys` needs.
+pub fn model_menu<Msg>(mut v: ui.View<Msg>, look: Look, key: str, bot: str, models: [str], picked: u64, pick: |u64| -> Msg, go: |ui.Id| -> Msg) {
+    base(mut v, look, key, 248.0) { v =>
+        menu_label(mut v, look, "Model for ${bot}")
+        menu_panel(mut v, look, "models") { v =>
+            let rows: Vec<ui.Id> = []
+            for i in 0..models.len() { rows.push(v.scope_id().child(models[i]).child("press")) }
+            menu_keys(mut v, look, rows, picked, go)
+            for i in 0..models.len() { menu_item(mut v, look, models[i], models[i], MenuItem { checked: i == picked }, .Some(pick(i))) }
+        }
+    }
+}

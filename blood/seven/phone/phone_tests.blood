@@ -1,0 +1,58 @@
+namespace seven
+
+@derive(Copy, Eq, Show)
+priv enum Tapped { Close, Copy, Face(u64) }
+
+priv struct Phone { look: Look, heard: Option<Tapped> = .None }
+
+priv fn draw_phone(s: Phone, mut v: ui.View<Tapped>) {
+    v.stack("screen", ui.Box.fill()) { v =>
+        message_sheet(mut v, s.look, "sheet", .Close) { v =>
+            sheet_faces(mut v, s.look, ["a", "b"]) { i => .Face(i) }
+            sheet_panel(mut v, s.look, "do") { v => sheet_item(mut v, s.look, "copy", "Copy text", .Copy, .Some(.Copy)) }
+        }
+    }
+}
+
+priv fn tap(mut s: Phone, move msg: Tapped, move cmds: ui.Cmds<Tapped>) -> ui.Cmds<Tapped> {
+    s.heard = .Some(msg)
+    cmds
+}
+
+priv fn open_phone(state: Phone) -> ui.Scene<Tapped> {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Tapped>(390.0, 844.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_phone)
+    scene
+}
+
+priv fn drag(mut scene: ui.Scene<Tapped>, mut state: Phone, x: f32, from: f32, to: f32) {
+    scene.input_with(mut state, .Down { x, y: from }, draw_phone, tap)
+    if to != from { scene.input_with(mut state, .Move { x, y: to }, draw_phone, tap) }
+    scene.input_with(mut state, .Up { x, y: to }, draw_phone, tap)
+}
+
+priv fn sheet_id() -> ui.Id { ui.key("screen").child("sheet").child("place").child("sheet") }
+
+test "a tap next to the sheet closes it, and a tap in it does what it says" {
+    let state = Phone { look: Look { phone: true, ..Look.new(false, 300.0) } }
+    let scene = open_phone(state)
+    drag(mut scene, mut state, 100.0, 100.0, 100.0)
+    assert state.heard == .Some(.Close)
+    let .Some(copy) = scene.rect_of(sheet_id().child("do").child("in").child("copy")) else { assert false; return }
+    assert copy.h == 44.0
+    drag(mut scene, mut state, 100.0, copy.y + 20.0, copy.y + 20.0)
+    assert state.heard == .Some(.Copy)
+}
+
+test "a pull on the handle closes the sheet, and a short one doesn't" {
+    let state = Phone { look: Look { phone: true, ..Look.new(false, 300.0) } }
+    let scene = open_phone(state)
+    let .Some(handle) = scene.rect_of(sheet_id().child("handle")) else { assert false; return }
+    // Next to the bar, so it is the pull that counts.
+    drag(mut scene, mut state, 40.0, handle.y + 12.0, handle.y + 32.0)
+    assert state.heard is .None
+    drag(mut scene, mut state, 40.0, handle.y + 12.0, handle.y + 90.0)
+    assert state.heard == .Some(.Close)
+}

@@ -1,0 +1,62 @@
+/// How it goes with a thread, and how much it matters.
+namespace seven
+
+@derive(Copy, Eq, Show)
+pub enum Status { Needs, Working, Queued, Done, Failed }
+
+/// Words for a screen reader, and for a label next to the sign.
+pub fn Status.name(status: Status) -> str {
+    match status { .Needs => "Needs you", .Working => "Working", .Queued => "Queued", .Done => "Done", .Failed => "Failed" }
+}
+
+/// A thread that works has the spinner. The others hold still.
+pub fn status_icon<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, status: Status) {
+    match status {
+        .Needs => icon(mut v, key, .StatusNeeds, look.tone(.Orange).mark)
+        .Working => spinner(mut v, look, key, on.second)
+        .Queued => icon(mut v, key, .StatusQueued, on.third)
+        .Done => icon(mut v, key, .StatusDone, look.tone(.Green).mark)
+        .Failed => icon(mut v, key, .StatusFailed, look.tone(.Red).mark)
+    }
+}
+
+/// A ring with half a disc in it.
+fn half_done<Msg>(mut v: ui.View<Msg>, key: str, ink: ui.Color) {
+    v.canvas_static(key, ui.Size { w: 16.0, h: 16.0 }) { c =>
+        let pen = Pen { scale: 1.0, ink }
+        pen.arc(mut c, 8.0, 8.0, 5.375, 0.0, ui.motion.TAU)
+        // An arc as wide as its own radius is a slice of a disc.
+        c.arc(ui.canvas.Pt.new(8.0, 8.0), 1.3125, -0.25 * ui.motion.TAU, 0.25 * ui.motion.TAU, ui.canvas.StrokeStyle { width: 2.625, ink })
+    }
+    v.describe(0u8, "Working")
+}
+
+@derive(Copy, Eq, Show)
+pub enum Priority { None, Low, Medium, High, Urgent }
+
+pub fn priority<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, level: Priority) {
+    let orange = look.tone(.Orange).mark
+    let bars: u64 = match level { .None => 0, .Low => 1, .Medium => 2, .High => 3, .Urgent => 0 }
+    v.canvas_static(key, ui.Size { w: 16.0, h: 16.0 }) { c =>
+        match level {
+            .Urgent => {
+                Pen { scale: 1.0, ink: orange }.tile(mut c, 1.0, 1.0, 14.0, 4.0)
+                let mark = look.card.fill
+                c.line(ui.canvas.Pt.new(8.0, 4.9), ui.canvas.Pt.new(8.0, 8.3), ui.canvas.StrokeStyle { width: 1.8, ink: mark, caps: ui.CAP_ROUND })
+                Pen { scale: 1.0, ink: mark }.dot(mut c, 8.0, 11.4, 1.05)
+            }
+            .None => for i in 0u64..3u64 {
+                let x = 2.25 + i.to_f32() * 5.0
+                c.line(ui.canvas.Pt.new(x, 8.0), ui.canvas.Pt.new(x + 1.5, 8.0), ui.canvas.StrokeStyle { width: 1.5, ink: on.third, caps: ui.CAP_ROUND })
+            }
+            _ => for i in 0u64..3u64 {
+                // Two round lines next to each other make a bar of 3 with corners of 1.
+                let x = 1.5 + i.to_f32() * 5.0
+                let top = 9.0 - i.to_f32() * 3.5
+                let ink = if i < bars { on.second } else { on.pressed }
+                for side in [x + 1.0, x + 2.0] { c.line(ui.canvas.Pt.new(side, top + 1.0), ui.canvas.Pt.new(side, 13.0), ui.canvas.StrokeStyle { width: 2.0, ink, caps: ui.CAP_ROUND }) }
+            }
+        }
+    }
+    v.describe(0u8, match level { .None => "No priority", .Low => "Low", .Medium => "Medium", .High => "High", .Urgent => "Urgent" })
+}

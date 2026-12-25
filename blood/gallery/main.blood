@@ -1,0 +1,213 @@
+/// The window: the sidebar next to a page of components, live.
+///
+/// `--page` starts on another page, `--phone Chat` with a screen of a phone, and `--dark` in the dark. `--tab 3` presses Tab three times and `--at 100,40` puts the
+/// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
+namespace gallery
+
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Phone(u64) }
+
+/// What is typed in the fields.
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField }
+
+pub struct App {
+    look: seven.Look
+    page: u64
+    fields: Fields
+    cast: Cast
+    open: bool = true
+    web: bool = true
+    party: bool = false
+    asks: bool = false
+    hearing: seven.Hearing = .On
+    transcript: bool = false
+    /// The menu with the models is open, over this composer.
+    picks: bool = false
+    composer: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    model: u64 = 1
+    from: u64 = 0
+    /// The window is a phone, with this screen open.
+    screen: Option<u64> = .None
+}
+
+pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
+
+pub const PAGES: [str; 10] = ["Controls", "Menus", "Messages", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff"]
+
+priv const WIDTH: f32 = 1040.0
+priv const HEIGHT: f32 = 900.0
+
+fn draw(s: App, mut v: ui.View<Msg>) {
+    if s.screen is .Some(at) {
+        phone(s, mut v, at)
+        return
+    }
+    let look = s.look
+    v.stack("all", ui.Box.fill()) { v =>
+        v.row("window", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(look.page.fill) }) }) { v =>
+            side(mut v, s)
+            v.scroll("page", ui.Box { h: .Fill }) { v =>
+                v.col("in", ui.Box { gap: 24.0, pad: ui.Insets.all(24.0) }) { v =>
+                    v.row("top", ui.Box { gap: 8.0, align: .Center }) { v =>
+                        let tabs: Vec<seven.Tab> = []
+                        for name in PAGES { tabs.push(seven.Tab { label: name.clone() }) }
+                        seven.tabs(mut v, look, look.page, "pages", tabs, s.page) { i => .Page(i) }
+                        seven.icon_button(mut v, look, look.page, "dark", "Light or dark", .Moon, .Some(.Dark))
+                    }
+                    match s.page {
+                        0 => {
+                            buttons(mut v, look)
+                            small_parts(mut v, look, s.fields)
+                        }
+                        1 => floating(mut v, look)
+                        2 => messages(mut v, s)
+                        3 => comments(mut v, s)
+                        4 => thread_list(mut v, s)
+                        5 => settings(mut v, s)
+                        6 => dialogs(mut v, s)
+                        7 => calls(mut v, s)
+                        8 => bots(mut v, s)
+                        _ => diffs(mut v, s)
+                    }
+                }
+            }
+        }
+        if s.picks && s.page == COMMENTS {
+            seven.float_above(mut v, "pick", s.composer.x + s.composer.w, s.composer.y - seven.GAP, .Models(false)) { v =>
+                seven.model_menu(mut v, look, "models", "Scout", MODELS, s.model, { i => .Model(i) }) { id => .Go(id) }
+            }
+        }
+        if s.asks { seven.confirm(mut v, look, "ask", delete_chat(), .Ask(false), .Ask(false)) }
+    }
+}
+
+priv const COMMENTS: u64 = 3
+
+priv fn composer_id() -> ui.Id { ui.key("all").child("window").child("page").child("in").child("composers").child("live") }
+
+priv fn model_id() -> ui.Id { composer_id().child("in").child("card").child("in").child("end").child("model").child("press") }
+
+fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Nothing => ()
+        .Page(at) => s.page = at
+        .Dark => s.look = seven.Look { live: s.look.live, phone: s.look.phone, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
+        .Fold => s.open = !s.open
+        .Web => s.web = !s.web
+        .Party => s.party = !s.party
+        .Hue(hue) => s.look.accent_hue = hue
+        .Write(change) => { let _ = s.fields.message.apply_change(change) }
+        .Send => s.fields.message.set("")
+        .Ask(asks) => s.asks = asks
+        .Call(act) => match act {
+            .Mute => s.hearing = if s.hearing is .On { .Muted } else { .On }
+            .Deafen => s.hearing = if s.hearing is .Deafened { .On } else { .Deafened }
+            .Transcript => s.transcript = !s.transcript
+            .Open | .Leave => ()
+        }
+        .Models(open) => {
+            s.picks = open
+            if !open { cmds.focus(model_id()) }
+        }
+        .Model(at) => {
+            s.model = at
+            s.picks = false
+            cmds.focus(model_id())
+        }
+        .Go(row) => cmds.focus(row)
+        .From(at) => s.from = at
+        .Phone(at) => s.screen = .Some(at)
+    }
+    cmds
+}
+
+/// The first step tells where things are, and the ring needs that.
+priv const PICTURE_STEPS: u64 = 3
+
+/// Thirty steps a second are enough for the bots and the spinners.
+priv const STEP: u64 = 33_000_000
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
+    let args = std.os.args()
+    let dark = has(args, "--dark")
+    let wanted = after(args, "--page") ?? PAGES[0]
+    let screen: Option<u64> = if after(args, "--phone") is .Some(name) { .Some(PHONES.find_index({ x => x == name }) ?? 0) } else { .None }
+    let phone = screen is .Some(_)
+    let (width, height): (f32, f32) = if phone { (PHONE_WIDTH, PHONE_HEIGHT) } else { (WIDTH, HEIGHT) }
+    provide { ui.WindowHost, std.tasks.PoolTasks } {
+        let window = ui.Window.open(width, height, "Seven Years", if dark { .Dark } else { .Light }, .Standard {})
+        if !window.is_open() { return 2 }
+        defer window.close()
+        seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach") }
+        let state = App { look: seven.Look { phone, ..seven.Look.new(dark, 300.0) }, screen, page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: Cast.new(mut window) }
+        state.cast.advance(mut window, 1.0)
+        let scene = ui.Scene.new<Msg>(width, height)
+        let picture = has(args, "--headless-render")
+        // Time stands still in a picture, so nothing may take time to arrive.
+        if picture { scene.prefer(.Instant) }
+        let _ = scene.step_host_with(state, mut window, draw)
+        for _ in 0..number(after(args, "--tab")) { scene.input_with(mut state, .Key { key: .Tab }, draw, on) }
+        if after(args, "--at") is .Some(place) {
+            let (x, y) = point(place)
+            scene.input_with(mut state, .Move { x, y }, draw, on)
+            if has(args, "--hold") || has(args, "--click") { scene.input_with(mut state, .Down { x, y }, draw, on) }
+            if has(args, "--click") { scene.input_with(mut state, .Up { x, y }, draw, on) }
+        }
+        if picture {
+            // `ui` plays a script of its own into a picture, so this goes around `poll_inputs_with`.
+            for _ in 0..PICTURE_STEPS {
+                state.look.live = seven.Live.read(scene, 0.4)
+                state.composer = scene.rect_of(composer_id()) ?? state.composer
+                scene.invalidate()
+                let kind = scene.step_host_with(state, mut window, draw)
+                let _ = window.present(mut scene, kind, false)
+            }
+            return 0
+        }
+        let events = std.buf.filled<ui.engine.HostEvent>(32, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
+        let clock = std.time.Timer.start()
+        let drawn = 0u64
+        loop {
+            if !window.poll_inputs_with(8, mut std.buf.slice_mut<ui.engine.HostEvent>(mut events, 0, 32), mut scene, mut state, ui.OutlineText {}, draw, on) { break }
+            let now = clock.elapsed_ns()
+            let live = seven.Live.read(scene, state.look.live.seconds)
+            let moved = now - drawn >= STEP
+            state.composer = scene.rect_of(composer_id()) ?? state.composer
+            if moved {
+                let seconds = (now - drawn).to_f64() / 1_000_000_000.0
+                state.cast.advance(mut window, seconds)
+                live.seconds += seconds.to_f32()
+                if live.seconds >= seven.SPINNER_LOOP { live.seconds -= seven.SPINNER_LOOP }
+                drawn = now
+            }
+            if moved || live.differs(state.look.live) {
+                state.look.live = live
+                scene.invalidate()
+            }
+            let kind = scene.step_host_with(state, mut window, draw)
+            let _ = window.present(mut scene, kind, scene.wants_frame())
+        }
+    }
+    0
+}
+
+priv fn typed(text: str) -> ui.TextField {
+    let field = ui.TextField {}
+    field.set(text)
+    field
+}
+
+priv fn has(args: Vec<str>, word: str) -> bool { args.find_index({ x => x == word }) is .Some(_) }
+
+priv fn after(args: Vec<str>, word: str) -> Option<str> {
+    let at = args.find_index({ x => x == word })?
+    if at + 1 < args.len() { .Some(args[at + 1].clone()) } else { .None }
+}
+
+priv fn number(text: Option<str>) -> u64 { std.text.parse_u64(text ?? "0") ?? 0 }
+
+priv fn point(text: str) -> (f32, f32) {
+    let at = text.find(",") ?? text.len()
+    let y = if at < text.len() { number(.Some(text[at + 1..text.len()].clone())) } else { 0 }
+    (number(.Some(text[0..at].clone())).to_f32(), y.to_f32())
+}

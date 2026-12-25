@@ -1,0 +1,36 @@
+namespace seven
+
+@derive(Copy, Eq, Show)
+priv enum Told { Nothing, Used(u64) }
+
+priv struct Chat { look: Look, used: Option<u64> = .None }
+
+priv fn draw_chat(s: Chat, mut v: ui.View<Told>) {
+    let tools = [Tool { icon: .Reply, label: "Reply" }, Tool { icon: .Copy, label: "Copy" }]
+    v.col("list", ui.Box { w: .Fixed(400.0), gap: MESSAGE_GAP, pad: ui.Insets.all(40.0) }) { v =>
+        with_toolbar(mut v, s.look, "message", tools, { i => .Used(i) }) { v => v.rect("text", ui.Box { h: .Fixed(80.0) }) }
+    }
+}
+
+priv fn hear(mut s: Chat, move msg: Told, move cmds: ui.Cmds<Told>) -> ui.Cmds<Told> {
+    if msg is .Used(at) { s.used = .Some(at) }
+    cmds
+}
+
+test "a message knows that the pointer is on it, and its toolbar can be used" {
+    let state = Chat { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Told>(400.0, 300.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_chat)
+    let message = ui.key("list").child("message")
+    scene.input_with(mut state, .Move { x: 60.0, y: 90.0 }, draw_chat, hear)
+    assert scene.hovered() == message
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_chat)
+    let .Some(copy) = scene.rect_of(message.child("at").child("tools").index(1).child("tool").child("press")) else { assert false; return }
+    // It lies over the end of what is above.
+    assert copy.y < 40.0
+    scene.input_with(mut state, .Down { x: copy.x + 5.0, y: copy.y + 5.0 }, draw_chat, hear)
+    scene.input_with(mut state, .Up { x: copy.x + 5.0, y: copy.y + 5.0 }, draw_chat, hear)
+    assert state.used == .Some(1)
+}

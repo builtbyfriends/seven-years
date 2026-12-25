@@ -1,0 +1,39 @@
+namespace gallery
+
+priv const DIFF: f32 = 480.0
+
+fn diffs(mut v: ui.View<Msg>, s: App) {
+    v.col("diffs", ui.Box { gap: 16.0 }) { v =>
+        diff(mut v, s, "changed", seven.DiffFile { open: s.open, ..router() }, [.Unchanged(11), .Line(same()), .Line(gone()), .Line(come()), .Line(end())])
+        diff(mut v, s, "new", seven.DiffFile { path: "src/lib/thread-link.ts", added: 9, removed: 0, fresh: true, viewed: true }, [
+            .Line(seven.DiffLine { edit: .Added, new: 1, text: "export const threadParam = \"thread\"" })
+            .Line(seven.DiffLine { edit: .Added, new: 2, text: "export const boardParam = \"board\"" })
+        ])
+        diff(mut v, s, "noted", router(), [.Line(gone()), .Line(come()), .Note, .Line(end())])
+        diff(mut v, s, "picked", router(), [.Line(same()), .Line(seven.DiffLine { selected: true, from: 0, to: 0, ..come() }), .Line(end())])
+        diff(mut v, s, "long", seven.DiffFile { path: "src/features/threads/components/empty/board-empty-state.tsx", added: 128, removed: 40 }, [
+            .Line(seven.DiffLine { edit: .Added, new: 1204, text: "    const label = count === 1 ? \"1 thread needs you\" : count.toString() + \" threads need you\"", from: 18, to: 51 })
+            .Unchanged(1)
+        ])
+        diff(mut v, s, "folded", seven.DiffFile { open: false, viewed: true, ..router() }, [])
+    }
+}
+
+priv fn same() -> seven.DiffLine { seven.DiffLine { old: 12, new: 12, text: "export function readThreadPath(url: URL) {" } }
+
+priv fn gone() -> seven.DiffLine { seven.DiffLine { edit: .Removed, old: 13, text: "  const id = url.searchParams.get(\"open\")", from: 34, to: 40 } }
+
+priv fn come() -> seven.DiffLine { seven.DiffLine { edit: .Added, new: 13, text: "  const id = url.searchParams.get(\"thread\")", from: 34, to: 42 } }
+
+priv fn end() -> seven.DiffLine { seven.DiffLine { old: 14, new: 14, text: "  if (!id) return null" } }
+
+priv fn router() -> seven.DiffFile { seven.DiffFile { path: "src/lib/router-path.ts", added: 14, removed: 3 } }
+
+priv fn diff(mut v: ui.View<Msg>, s: App, key: str, file: seven.DiffFile, rows: [seven.DiffRow]) {
+    let look = s.look
+    seven.diff_card(mut v, look, key, file, rows, DIFF, .Fold, .Nothing, { _ => .Nothing }) { v, _ =>
+        seven.diff_note(mut v, look, seven.Author { name: "PR Steward", face: s.cast.ledger.small_face(), bot: true }, "9:58 AM", .Some(.Nothing), .Some(.Nothing)) { v =>
+            seven.prose(mut v, look, look.page, "text", [seven.plain("Drop the old "), seven.code("?open="), seven.plain(" param so old links fall back to the board.")], .Message, look.page.ink, seven.diff_note_width(DIFF))
+        }
+    }
+}

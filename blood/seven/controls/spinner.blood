@@ -1,0 +1,42 @@
+/// The spinner: drops that drift through each other, seen through small squares of glass.
+namespace seven
+
+/// Set `Live.seconds` back to 0 after this, and nothing jumps.
+pub const SPINNER_LOOP: f32 = 4.8
+priv const TILES: u64 = 8
+
+/// Turns in x and y, where it starts in both, and its size.
+priv const DROPS: [[f32; 5]; 4] = [
+    [1.0, 2.0, 0.0, 0.2, 0.42]
+    [2.0, 1.0, 0.35, 0.6, 0.36]
+    [1.0, 3.0, 0.7, 0.1, 0.3]
+    [3.0, 2.0, 0.5, 0.85, 0.26]
+]
+
+/// For work that goes on now. It is gray, except on a colored button.
+pub fn spinner<Msg>(mut v: ui.View<Msg>, look: Look, key: str, ink: ui.Color, size: f32 = 16.0) {
+    let scale = size / 16.0
+    let turn = look.live.seconds / SPINNER_LOOP
+    v.canvas_static(key, ui.Size { w: size, h: size }) { c =>
+        for row in 0..TILES {
+            for column in 0..TILES {
+                let x = (column.to_f32() + 0.5) / 4.0 - 1.0
+                let y = (row.to_f32() + 0.5) / 4.0 - 1.0
+                if std.f32.sqrt(x * x + y * y) > 1.05 { continue }
+                let field: f32 = 0.0
+                for d in DROPS {
+                    let dx = x - 0.62 * std.f32.cos(ui.motion.TAU * (d[0] * turn + d[2]))
+                    let dy = y - 0.62 * std.f32.sin(ui.motion.TAU * (d[1] * turn + d[3]))
+                    field += d[4] * d[4] / (dx * dx + dy * dy + 0.02)
+                }
+                let amount = std.f32.clamp((field - 0.35) / 1.15, 0.0, 1.0)
+                let light = amount * amount * (3.0 - 2.0 * amount)
+                // Squares of 1.5 on whole pixels. A line comes out a quarter longer at each end.
+                let left = column.to_f32() * 2.0 + 0.25
+                let middle = row.to_f32() * 2.0 + 0.75
+                c.line(ui.canvas.Pt.new(left * scale, middle * scale), ui.canvas.Pt.new((left + 1.0) * scale, middle * scale), ui.canvas.StrokeStyle { width: 1.5 * scale, ink: ink.with_alpha(0.13 + 0.87 * light) })
+            }
+        }
+    }
+    v.describe(0u8, "Working")
+}

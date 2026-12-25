@@ -1,0 +1,87 @@
+/// Settings, and facts about one thing.
+namespace seven
+
+/// Settings that belong together, with an optional name in capitals.
+@inline
+pub fn settings_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |mut ui.View<Msg>| -> ()) {
+    tray(mut v, look, key) { v =>
+        if title.len() > 0 { v.row("label", bar(28.0, 0.0, sides(8.0, 8.0))) { v => words(mut v, "text", title.upper(), .Label, look.tray.second) } }
+        card(mut v, look, "rows") { v => body(mut v) }
+    }
+}
+
+pub struct Setting {
+    title: str
+    /// What it does, in a few words.
+    text: str
+    face: Option<Face> = .None
+    /// It can't be changed now. Give its control no message.
+    disabled: bool = false
+    /// There is no line above the first one.
+    first: bool = false
+}
+
+/// The body draws the control at the end.
+@inline
+pub fn setting<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Setting, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
+    v.col(key, ui.Box {}) { v =>
+        if !shape.first { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.strong_line) } }
+        v.row("in", ui.Box { min_h: 48.0, gap: 12.0, align: .Center, pad: insets(12.0, 6.0, 12.0, 6.0) }) { v =>
+            if shape.face is .Some(face) { avatar(mut v, look, on, "face", face, 30.0) }
+            v.col("words", ui.Box {}) { v =>
+                cut_words(mut v, "title", shape.title, .BodyStrong, if shape.disabled { on.fourth } else { on.ink })
+                paragraph(mut v, "text", shape.text, .Meta, if shape.disabled { on.fourth } else { on.third })
+            }
+            body(mut v)
+        }
+    }
+}
+
+/// Facts in a side panel, closer together than settings. Put `fact` rows in the body.
+@inline
+pub fn facts<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |mut ui.View<Msg>| -> ()) {
+    settings_list(mut v, look, key, title) { v => v.col("facts", ui.Box { pad: ui.Insets.xy(0.0, 2.0) }) { v => body(mut v) } }
+}
+
+/// One fact: its name, and what the body draws at the end.
+@inline
+pub fn fact<Msg>(mut v: ui.View<Msg>, look: Look, name: str, body: |mut ui.View<Msg>| -> ()) {
+    v.row(name, bar(28.0, 8.0, sides(12.0, 12.0))) { v =>
+        cut_words(mut v, "name", name, .Body, look.card.second)
+        body(mut v)
+    }
+}
+
+priv const STEPS: u64 = 36
+
+/// The color that a person picks for themselves. `hue` goes from 0 to 360, and so does what `pick` gets.
+pub fn hue_slider<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hue: f32, width: f32, pick: |f32| -> Msg) {
+    let part = std.f32.clamp(hue / 360.0, 0.0, 1.0)
+    v.stack(key, ui.Box { w: .Fixed(width), h: .Fixed(16.0) }) { v =>
+        v.canvas_static("colors", ui.Size { w: width, h: 16.0 }) { c =>
+            let step = width / STEPS.to_f32()
+            for i in 0..STEPS {
+                let ink = look.accent_at((i.to_f32() + 0.5) * 360.0 / STEPS.to_f32())
+                // The ends are round, and the rest touch.
+                let edge = i == 0 || i + 1 == STEPS
+                let from = step * i.to_f32() + if i == 0 { 4.0 } else { 0.0 }
+                let to = step * (i.to_f32() + 1.0) - if i + 1 == STEPS { 4.0 } else { 0.0 }
+                c.line(ui.canvas.Pt.new(from, 8.0), ui.canvas.Pt.new(to, 8.0), ui.canvas.StrokeStyle { width: 8.0, ink, caps: if edge { ui.CAP_ROUND } else { 0u32 } })
+            }
+        }
+        v.decorative()
+        v.row("place", ui.Box { h: .Fill, pad: sides(part * (width - 16.0), 0.0) }) { v =>
+            let thumb = v.style(ui.Style { bg: .Some(look.tone(.Accent).mark), radius: 8.0, border_w: 2.0, border: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), shadow_blur: 3.0, shadow_dy: 1.0, shadow_alpha: 0.24 })
+            v.rect("thumb", ui.Box { style: thumb, w: .Fixed(16.0), h: .Fixed(16.0) })
+        }
+        let clear = ui.Color.clear()
+        let quiet = v.style(ui.Style { bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), color: .Some(clear), hover_color: .Some(clear), pressed_color: .Some(clear), radius: 8.0, font: ui.Font.sized(1.0, 0) })
+        // From the keyboard, a press takes the next color.
+        v.button_box("press", "Your color", .Fill, .Fill, quiet, pick(next_hue(hue)))
+        v.on_drag({ e => .Some(pick(e.ratio_x() * 360.0)) })
+        ring(mut v, look, v.scope_id().child("press"), on.ink, 8.0, RING_FIELD)
+    }
+}
+
+priv fn next_hue(hue: f32) -> f32 { if hue + 15.0 >= 360.0 { hue + 15.0 - 360.0 } else { hue + 15.0 } }

@@ -5,6 +5,7 @@ The Seven Years design system in code, built with [Doomed](https://github.com/bu
 | | |
 | :--- | :--- |
 | [`packages/seven-years`](packages/seven-years/) | The design (colors, type, spacing, glass) and the components |
+| [`blood`](blood/) | The same components in [Blood](https://blood-lang.org), for native apps |
 | [`examples/seven-years`](examples/seven-years/) | An app made of them: the project chat, its threads as a list and a board, one thread, the library, channels, direct messages, the inbox and the settings |
 
 ## Start

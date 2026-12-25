@@ -1,0 +1,77 @@
+/// Rows of two lines, where a desk has columns.
+namespace seven
+
+/// A row in the card of a `thread_group`. A line lies above every row but the first.
+/// The body draws the one chip that matters most, at the end.
+@inline
+pub fn board_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, thread: Thread, face: Face, who: str, first: bool, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
+    v.col(key, ui.Box {}) { v =>
+        if !first { v.col("above", ui.Box { h: .Fixed(2.0), justify: .End, pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.line) } }
+        let shape = Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN, radius: 0.0 }
+        row_of(mut v, look, "row", "${thread.id} ${thread.title}", shape, 52.0, ui.Box { gap: 12.0, align: .Center, pad: sides(10.0, 10.0) }, .Some(move msg)) { v, _ =>
+            avatar(mut v, look, on, "face", face, 30.0)
+            v.col("text", ui.Box {}) { v =>
+                cut_words(mut v, "title", thread.title, .BodyStrong, if thread.status is .Done { on.second } else { on.ink })
+                v.row("under", ui.Box { gap: 6.0 }) { v =>
+                    words(mut v, "id", thread.id, .Figures, on.third)
+                    cut_words(mut v, "who", who, .Meta, on.third)
+                }
+            }
+            v.row("end", tight(24.0, 6.0)) { v => body(mut v) }
+        }
+    }
+}
+
+pub struct BotRow {
+    name: str
+    /// What it does, after its name in the same sentence.
+    about: str
+    face: Face
+    /// When it last did something.
+    time: str
+    state: str
+    /// With a color or while it works, the state is a pill. Otherwise it is only a word.
+    hue: Option<Hue> = .None
+    works: bool = false
+    detail: str = ""
+}
+
+/// The bots of a server, in a card with `bot_row` for each.
+@inline
+pub fn bot_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    card(mut v, look, key) { v => v.col("rows", ui.Box { gap: 1.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
+}
+
+pub fn bot_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, bot: BotRow, move msg: Msg) {
+    let on = look.card
+    let busy = bot.works || bot.hue is .Some(_)
+    let shape = Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }
+    row_of(mut v, look, key, bot.name, shape, if busy { 54.0 } else { 50.0 }, ui.Box { gap: 12.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        avatar(mut v, look, on, "face", bot.face, 30.0)
+        v.col("text", ui.Box { gap: 2.0 }) { v =>
+            v.row("first", bar(20.0, 8.0)) { v =>
+                v.row("sentence", ui.Box { gap: 4.0 }) { v =>
+                    words(mut v, "name", bot.name, .PhoneBodyStrong, on.ink)
+                    cut_words(mut v, "about", bot.about, .PhoneBody, on.second)
+                }
+                words(mut v, "time", bot.time, .Figures, on.third)
+            }
+            v.row("second", bar(if busy { 20.0 } else { 16.0 }, 8.0)) { v =>
+                if bot.works { working_pill(mut v, look, bot.state) } else if busy { pill(mut v, look, "state", bot.state, bot.hue) } else {
+                    words(mut v, "state", bot.state, .Meta, on.second)
+                    if bot.detail.len() > 0 { words(mut v, "dot", "·", .Meta, on.third) }
+                }
+                if bot.detail.len() > 0 { cut_words(mut v, "detail", bot.detail, .Meta, on.third) }
+            }
+        }
+    }
+}
+
+/// A pill with the spinner in the place of its dot.
+priv fn working_pill<Msg>(mut v: ui.View<Msg>, look: Look, text: str) {
+    v.row("state", ui.Box { style: v.style(control(look, 10.0)), ..tight(20.0, 5.0, sides(7.0, 9.0)) }) { v =>
+        spinner(mut v, look, "spinner", look.card.second, 12.0)
+        words(mut v, "text", text, .Meta, look.card.second)
+    }
+}

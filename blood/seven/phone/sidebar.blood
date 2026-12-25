@@ -1,0 +1,56 @@
+/// The sidebar on a phone, which is a page of its own. Its tiles, rows and sections are the ones of `sidebar`.
+namespace seven
+
+/// `head` is a `sidebar_head`, and `foot` stands still at the end, such as an `alert_card`.
+@inline
+pub fn phone_sidebar<Msg>(mut v: ui.View<Msg>, look: Look, key: str, strip: |mut ui.View<Msg>| -> (), head: |mut ui.View<Msg>| -> (), list: |mut ui.View<Msg>| -> (), foot: |mut ui.View<Msg>| -> ()) {
+    v.row(key, ui.Box { style: v.style(ui.Style { bg: .Some(look.sidebar.fill) }), h: .Fill }) { v =>
+        v.col("strip", ui.Box { w: .Fixed(64.0), h: .Fill, gap: 6.0, align: .Center, pad: insets(0.0, 8.0, 0.0, 28.0) }) { v => strip(mut v) }
+        v.col("side", ui.Box { h: .Fill }) { v =>
+            v.col("head", ui.Box { pad: insets(8.0, 3.0, 8.0, 5.0) }) { v => head(mut v) }
+            v.scroll("list", ui.Box { h: .Fill }) { v =>
+                v.col("rows", ui.Box { pad: insets(8.0, 2.0, 8.0, 8.0) }) { v => list(mut v) }
+            }
+            v.col("foot", ui.Box { pad: insets(8.0, 0.0, 8.0, 8.0) }) { v => foot(mut v) }
+        }
+    }
+}
+
+/// Something that goes wrong for everyone, at the end of the sidebar.
+pub fn alert_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, text: str, move msg: Msg) {
+    let red = look.tone(.Red)
+    let fill = look.tint(look.sidebar, .Red)
+    let shape = Press { fill, hover: fill, pressed: ui.Color.over_srgb(fill, red.mark, 0.06), radius: PANEL_RADIUS, ring: red.mark, out: RING_IN }
+    press(mut v, look, key, title, shape, .Fill, .Fixed(66.0), ui.Box { align: .Center, pad: sides(16.0, 16.0) }, .Some(move msg)) { v, _ =>
+        v.col("in", ui.Box {}) { v =>
+            cut_words(mut v, "title", title, .PhoneRowStrong, red.text)
+            cut_words(mut v, "text", text, .PhoneBody, ui.Color.over_srgb(fill, red.text, 0.72))
+        }
+    }
+}
+
+pub struct InboxRow {
+    title: str
+    /// Who, and where.
+    from: str
+    icon: Icon = .Inbox
+    /// It takes the place of the icon.
+    face: Option<Face> = .None
+    unread: Option<Hue> = .None
+}
+
+/// What happened, in the list of the inbox.
+pub fn inbox_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, row: InboxRow, move msg: Msg) {
+    let on = look.sidebar
+    let shape = Press { hover: on.pressed, pressed: on.pressed, radius: 10.0, ring: on.ink, out: RING_IN }
+    row_of(mut v, look, key, row.title, shape, 60.0, ui.Box { gap: 12.0, align: .Center, pad: sides(8.0, 12.0) }, .Some(move msg)) { v, _ =>
+        if row.face is .Some(who) { avatar(mut v, look, on, "face", who, 36.0) } else {
+            v.row("sign", ui.Box { w: .Fixed(36.0), h: .Fixed(36.0), ..middle() }) { v => icon(mut v, "icon", row.icon, on.second, 18.0) }
+        }
+        v.col("text", ui.Box {}) { v =>
+            cut_words(mut v, "title", row.title, .PhoneRowStrong, on.ink)
+            cut_words(mut v, "from", row.from, .PhoneBody, on.third)
+        }
+        if row.unread is .Some(hue) { disc(mut v, "dot", if hue is .Gray { on.third } else { look.tone(hue).mark }, 8.0) }
+    }
+}

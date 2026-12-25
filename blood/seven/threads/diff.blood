@@ -1,0 +1,236 @@
+/// One file of a pull request, line by line.
+namespace seven
+
+pub struct DiffFile {
+    /// The folder is quiet, and the name of the file is what stands out.
+    path: str
+    added: u64
+    removed: u64
+    /// The pull request adds it.
+    fresh: bool = false
+    /// Folded, only the line with its name is left.
+    open: bool = true
+    /// The person marked it as read.
+    viewed: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum Edit { Same, Added, Removed }
+
+pub struct DiffLine {
+    edit: Edit = .Same
+    /// The number before the change, and after it. Without one it is 0.
+    old: u64 = 0
+    new: u64 = 0
+    /// Spaces stay as they are. A tab has no width in `ui`, so turn it into spaces first.
+    text: str
+    /// The words that differ from the line next to it, as bytes of `text`. Both are 0 without any.
+    from: u64 = 0
+    to: u64 = 0
+    /// A click on its number or a link to it led here.
+    selected: bool = false
+}
+
+pub enum DiffRow {
+    Line(DiffLine)
+    /// This many lines that are the same on both sides, which a click opens.
+    Unchanged(u64)
+    /// What the `note` of the card draws, below the line that it is about.
+    Note
+}
+
+priv const LINE: f32 = 20.0
+priv const NUMBER: f32 = 32.0
+priv const NUMBER_END: f32 = 8.0
+priv const SIGN: f32 = 11.0
+priv const CODE_END: f32 = 16.0
+
+/// `pick` gets the row whose number was clicked, or the run of unchanged lines to open.
+/// `note` draws the row that is a `DiffRow.Note`. Use `diff_note` in it.
+@inline
+pub fn diff_card<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, file: DiffFile, rows: [DiffRow], width: f32, move fold: Msg, move view: Msg, pick: |u64| -> Msg, note: |mut ui.View<Msg>, u64| -> ()) {
+    v.col(key, ui.Box { w: .Fixed(width) }) { v =>
+        tray(mut v, look, "tray") { v =>
+            diff_head(mut v, look, file, width, fold.clone(), view.clone())
+            if file.open && rows.len() > 0 {
+                let last = rows.len() - 1
+                // Lines keep away from the round corners. What has a fill of its own goes to the edge.
+                let top: f32 = if rows[0] is .Line(_) { 6.0 } else { HAIRLINE }
+                let bottom: f32 = if rows[last] is .Line(_) { 6.0 } else { HAIRLINE }
+                v.col("lines", ui.Box { style: v.style(ui.Style { clip_children: true, ..raised(look, PANEL_RADIUS) }), pad: insets(HAIRLINE, top, HAIRLINE, bottom) }) { v =>
+                    for i in 0..rows.len() {
+                        v.col_ix(i, ui.Box {}) { v =>
+                            let picked = pick(i)
+                            match rows[i] {
+                                .Line(line) => diff_line(mut v, look, line, width - 2.0 * (GAP + HAIRLINE), move picked)
+                                .Unchanged(count) => unchanged(mut v, look, count, ends(i, last), move picked)
+                                .Note => {
+                                    if i > 0 { across(mut v, "above", look.card.line) }
+                                    let style = v.style(ui.Style { bg: .Some(look.page.fill), radii: .Some(ends(i, last)) })
+                                    v.col("note", ui.Box { style, pad: insets(16.0, 12.0, 16.0, 12.0) }) { v => note(mut v, i) }
+                                    if i < last { across(mut v, "below", look.card.line) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The corners of a row that fills the panel from side to side.
+priv fn ends(at: u64, last: u64) -> ui.CornerRadii {
+    let inner = PANEL_RADIUS - HAIRLINE
+    let (top, bottom): (f32, f32) = (if at == 0 { inner } else { 0.0 }, if at == last { inner } else { 0.0 })
+    ui.CornerRadii { tl: top, tr: top, br: bottom, bl: bottom }
+}
+
+priv fn diff_head<Msg>(mut v: ui.View<Msg>, look: Look, file: DiffFile, width: f32, move fold: Msg, move view: Msg) {
+    let on = look.tray
+    let cut = file.path.len()
+    while cut > 0 && file.path.byte(cut - 1) != '/' { cut -= 1 }
+    let folder = file.path[0..cut]
+    let name = file.path[cut..file.path.len()]
+    v.stack("head", ui.Box { h: .Fixed(32.0) }) { v =>
+        let id = v.scope_id().child("press")
+        press_flat(mut v, look, file.path, Press { ring: on.ink, radius: PANEL_RADIUS, out: RING_IN }, .Some(move fold))
+        v.describe(if file.open { ui.EXPANDED } else { 0u8 }, "")
+        v.row("in", bar(32.0, 8.0, sides(12.0, 4.0))) { v =>
+            icon(mut v, "chevron", if file.open { .ChevronDown } else { .ChevronRight }, on.third)
+            icon(mut v, "file", .File, on.third)
+            // The folder gives way first, and never the name of the file.
+            let rest = width - 2.0 * GAP - 16.0 - 2.0 * 24.0 - v.measure_text(name, Type.BodyStrong.font()) - 170.0 - if file.fresh { 44.0 } else { 0.0 }
+            let long = std.f32.ceil(v.measure_text(folder, Type.Body.font()))
+            v.row("path", tight(LINE, 0.0)) { v =>
+                if cut > 0 { v.row("at", ui.Box { w: .Fixed(std.f32.clamp(rest, 0.0, long)) }) { v => cut_words(mut v, "folder", folder, .Body, on.third) } }
+                words(mut v, "name", name, .BodyStrong, on.ink)
+            }
+            if file.fresh { tag(mut v, on, "New") }
+            diff_stat(mut v, look, "lines", file.added, file.removed, true)
+            push(mut v, "rest")
+            viewed(mut v, look, file.viewed, move view)
+        }
+        ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_IN)
+    }
+}
+
+/// A chip that stays down.
+priv fn viewed<Msg>(mut v: ui.View<Msg>, look: Look, on: bool, move msg: Msg) {
+    let card = look.card
+    let shape = if on {
+        Press { fill: card.pressed, hover: card.pressed, pressed: card.pressed, line: card.strong_line, radius: 12.0, ring: card.ink, shrink: 0.97 }
+    } else {
+        Press { fill: card.fill, hover: card.hover, pressed: card.pressed, line: look.card_line, radius: 12.0, shadow: look.card_shadow, ring: card.ink, shrink: 0.97 }
+    }
+    press(mut v, look, "viewed", "Viewed", shape, .Hug, .Fixed(24.0), ui.Box { gap: 6.0, align: .Center, pad: sides(9.0, 9.0) }, .Some(move msg)) { v, _ =>
+        let ink = if on { card.ink } else { card.second }
+        icon(mut v, "icon", .Check, ink)
+        words(mut v, "label", "Viewed", .Meta, ink)
+    }
+}
+
+priv fn unchanged<Msg>(mut v: ui.View<Msg>, look: Look, count: u64, radii: ui.CornerRadii, move msg: Msg) {
+    let on = look.inset
+    let label = if count == 1 { "1 unchanged line" } else { "${count} unchanged lines" }
+    row_of(mut v, look, "run", label, Press { fill: on.fill, hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN, radii: .Some(radii) }, 32.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, over =>
+        icon(mut v, "icon", .ChevronDown, if over { on.ink } else { on.third })
+        words(mut v, "text", label, .Meta, if over { on.ink } else { on.third })
+    }
+}
+
+priv fn diff_line<Msg>(mut v: ui.View<Msg>, look: Look, line: DiffLine, width: f32, move msg: Msg) {
+    let on = look.card
+    let hue: Option<Hue> = match line.edit { .Same => .None, .Added => .Some(.Green), .Removed => .Some(.Red) }
+    let fill = if hue is .Some(own) { look.tint(on, own) } else { on.fill }
+    let number = if hue is .Some(own) { look.tone(own).text } else { on.fourth }
+    // Three digits fit, and more push the code in.
+    let most = std.num.max(line.old, line.new)
+    let column = std.f32.max(NUMBER, v.measure_text("${most}", Type.CodeLine.font()) + 1.5 * NUMBER_END)
+    let start = 2.0 * column + SIGN
+    let pieces = break_code(mut v, line.text, width - start - CODE_END)
+    let height = LINE * pieces.len().to_f32()
+    v.stack("line", ui.Box { style: v.style(ui.Style { bg: .Some(fill) }), h: .Fixed(height) }) { v =>
+        v.row("in", ui.Box { h: .Fill }) { v =>
+            press(mut v, look, "number", "Line ${if line.new > 0 { line.new } else { line.old }}", Press { ring: on.ink, out: RING_IN, radius: 6.0 }, .Fixed(2.0 * column), .Fill, ui.Box {}, .Some(move msg)) { v, over =>
+                let ink = if over && hue is .None { on.second } else { number }
+                for (key, value) in [("old", line.old), ("new", line.new)] {
+                    v.row(key, ui.Box { w: .Fixed(column), justify: .End, pad: sides(0.0, NUMBER_END) }) { v => if value > 0 { words(mut v, "text", "${value}", .CodeLine, ink) } }
+                }
+            }
+            v.row("sign", ui.Box { w: .Fixed(SIGN) }) { v => if hue is .Some(own) { words(mut v, "text", if own is .Green { "+" } else { "−" }, .CodeLine, number) } }
+            v.col("code", ui.Box {}) { v =>
+                for i in 0..pieces.len() { code_row(mut v, look, fill, hue, i, line, pieces[i]) }
+            }
+        }
+        if line.selected {
+            let blue = look.tone(.Blue).mark
+            across(mut v, "top", blue)
+            v.col("end", ui.Box { h: .Fill, justify: .End }) { v => across(mut v, "bottom", blue) }
+            v.rect("start", ui.Box { style: v.style(ui.Style { bg: .Some(blue) }), w: .Fixed(2.0), h: .Fill })
+        }
+    }
+}
+
+/// The part of the line from one byte to another, with what changed on a stronger fill.
+priv fn code_row<Msg>(mut v: ui.View<Msg>, look: Look, fill: ui.Color, hue: Option<Hue>, at: u64, line: DiffLine, piece: (u64, u64)) {
+    let (start, end) = piece
+    let from = std.num.clamp(line.from, start, end)
+    let to = std.num.clamp(line.to, from, end)
+    v.row_ix(at, ui.Box { h: .Fixed(LINE), align: .Center }) { v =>
+        words(mut v, "before", line.text[start..from], .CodeLine, look.card.ink)
+        if to > from && hue is .Some(own) {
+            let strong = ui.Color.over_srgb(fill, look.tone(own).mark, if look.dark { 0.18 } else { 0.14 })
+            v.row("changed", ui.Box { style: v.style(ui.Style { bg: .Some(strong), radius: 2.0 }), ..tight(16.0, 0.0) }) { v => words(mut v, "text", line.text[from..to], .Code, look.card.ink) }
+        } else {
+            words(mut v, "changed", line.text[from..to], .CodeLine, look.card.ink)
+        }
+        words(mut v, "after", line.text[to..end], .CodeLine, look.card.ink)
+    }
+}
+
+/// Where each row of a line starts and ends. It breaks after a space, or in a word that is too long for a row.
+fn break_code<Msg>(mut v: ui.View<Msg>, text: str, width: f32) -> Vec<(u64, u64)> {
+    let font = Type.CodeLine.font()
+    let rows: Vec<(u64, u64)> = []
+    if v.measure_text(text, font) <= width {
+        rows.push((0u64, text.len()))
+        return rows
+    }
+    let start = 0u64
+    // After the last space of the row, and none yet when it is `start`.
+    let space = 0u64
+    let at = 0u64
+    while at < text.len() {
+        let next = at + std.text.decode_char(text, at).len
+        if at > start && v.measure_text(text[start..next], font) > width && text.byte(at) != ' ' {
+            let end = if space > start { space } else { at }
+            rows.push((start, end))
+            start = end
+            space = end
+            // The word that didn't fit is measured again on its own row.
+            at = end
+            continue
+        }
+        if text.byte(at) == ' ' { space = next }
+        at = next
+    }
+    rows.push((start, text.len()))
+    rows
+}
+
+/// What someone says about a line, and what the person can do with it. The body is below the name, as in a `message`.
+@inline
+pub fn diff_note<Msg>(mut v: ui.View<Msg>, look: Look, author: Author, time: str, move resolve: Option<Msg>, move reply: Option<Msg>, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.page
+    v.col("said", ui.Box { gap: 8.0 }) { v =>
+        message(mut v, look, on, "message", author, time) { v => body(mut v) }
+        v.row("acts", ui.Box { gap: 8.0 }) { v =>
+            button(mut v, look, on, "resolve", "Resolve", Button { size: .Small }, move resolve)
+            button(mut v, look, on, "reply", "Reply", Button { kind: .Ghost, size: .Small }, move reply)
+        }
+    }
+}
+
+/// The room for the text of a `diff_note`, in a card that is this wide.
+pub fn diff_note_width(card: f32) -> f32 { card - 2.0 * (GAP + HAIRLINE + 16.0) }

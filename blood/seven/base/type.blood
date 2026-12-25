@@ -1,0 +1,131 @@
+/// The text styles. Inter is for words and JetBrains Mono for code, keys and figures that stand alone.
+namespace seven
+
+/// Each name is a size, a height of the line and a weight from the canvas.
+@derive(Copy, Eq, Show)
+pub enum Type {
+    /// 10 and 11 on 16. An avatar's letter.
+    TinyLetter
+    Letter
+    /// 10 on 16. A name on a line in a chart.
+    Tick
+    /// 11 on 16, wide and in capitals. Give it a text that is already in capitals.
+    Label
+    /// 12 on 16. Chips, descriptions and times.
+    Meta
+    MetaStrong
+    /// 12 on 16, with digits of one width. Times, dates, ids and counts.
+    Figures
+    /// 13 on 20.
+    Body
+    BodyStrong
+    /// 13 on 20, for a name above a message.
+    BodyTitle
+    /// 13 on 20, with digits of one width.
+    BodyFigures
+    /// 14 on 22. What people and bots write.
+    Message
+    MessageStrong
+    PanelTitle
+    DialogTitle
+    PageTitle
+    /// 14 on 20, for names, states and second lines on a phone.
+    PhoneBody
+    PhoneBodyStrong
+    PhoneFigures
+    /// 15 on 24. What people and bots write, on a phone.
+    PhoneMessage
+    PhoneMessageStrong
+    /// 16 on 22. A row of the sidebar on a phone.
+    PhoneRow
+    PhoneRowStrong
+    /// 16 on 24. The name of a page on a phone.
+    PhoneTitle
+    /// 18 on 24. The head of the sidebar on a phone.
+    PhoneHead
+    /// 12 on 16, mono.
+    Code
+    /// 12 on 20, mono. A line of a file.
+    CodeLine
+    /// 15 on 22, mono. A figure in a row of them.
+    Number
+    /// 22 on 28, mono.
+    Figure
+}
+
+priv const REGULAR: u8 = 16
+priv const MEDIUM: u8 = 17
+priv const SEMIBOLD: u8 = 18
+priv const FIGURES: u8 = 19
+priv const LABEL: u8 = 20
+priv const MONO: u8 = 21
+
+/// Gives the window the fonts in `folder`. Without them, words come out in the font of the system.
+pub fn load_fonts(mut window: ui.Window, folder: str) needs { ui.WindowHost } {
+    let _ = window.font(REGULAR, "${folder}/Inter-Regular.ttf", 0)
+    let _ = window.font(MEDIUM, "${folder}/Inter-Medium.ttf", 0)
+    let _ = window.font(SEMIBOLD, "${folder}/Inter-SemiBold.ttf", 0)
+    // `ui` has equal digits and wide letters only on Android, so these two are cuts of Inter that have them built in.
+    let _ = window.font(FIGURES, "${folder}/Inter-Figures.ttf", 0)
+    let _ = window.font(LABEL, "${folder}/Inter-Label.ttf", 0)
+    let _ = window.font(MONO, "${folder}/JetBrainsMono-Plain.ttf", 0)
+}
+
+pub fn Type.line(kind: Type) -> f32 {
+    match kind {
+        .TinyLetter | .Letter | .Tick | .Label | .Meta | .MetaStrong | .Figures | .Code => 16.0
+        .Body | .BodyStrong | .BodyTitle | .BodyFigures | .PanelTitle | .CodeLine | .PhoneBody | .PhoneBodyStrong | .PhoneFigures => 20.0
+        .Message | .MessageStrong | .DialogTitle | .Number | .PhoneRow | .PhoneRowStrong => 22.0
+        .PhoneMessage | .PhoneMessageStrong | .PhoneTitle | .PhoneHead => 24.0
+        .PageTitle => 26.0
+        .Figure => 28.0
+    }
+}
+
+pub fn Type.font(kind: Type) -> ui.Font {
+    let (size, face): (f32, u8) = match kind {
+        .TinyLetter => (10.0, SEMIBOLD)
+        .Tick => (10.0, FIGURES)
+        .Letter => (11.0, SEMIBOLD)
+        .Label => (11.0, LABEL)
+        .Meta => (12.0, REGULAR)
+        .MetaStrong => (12.0, MEDIUM)
+        .Figures => (12.0, FIGURES)
+        .Body => (13.0, REGULAR)
+        .BodyStrong => (13.0, MEDIUM)
+        .BodyTitle => (13.0, SEMIBOLD)
+        .BodyFigures => (13.0, FIGURES)
+        .Message => (14.0, REGULAR)
+        .MessageStrong | .PanelTitle => (14.0, SEMIBOLD)
+        .DialogTitle => (16.0, SEMIBOLD)
+        .PageTitle => (20.0, SEMIBOLD)
+        .PhoneBody => (14.0, REGULAR)
+        .PhoneBodyStrong => (14.0, MEDIUM)
+        .PhoneFigures => (14.0, FIGURES)
+        .PhoneMessage => (15.0, REGULAR)
+        .PhoneMessageStrong => (15.0, SEMIBOLD)
+        .PhoneRow => (16.0, REGULAR)
+        .PhoneRowStrong => (16.0, MEDIUM)
+        .PhoneTitle => (16.0, SEMIBOLD)
+        .PhoneHead => (18.0, SEMIBOLD)
+        .Code | .CodeLine => (12.0, MONO)
+        .Number => (15.0, MONO)
+        .Figure => (22.0, MONO)
+    }
+    ui.Font { line_height: kind.line(), trim_line_height: false, ..ui.Font.sized(size, face) }
+}
+
+/// One line, as wide as its words.
+pub fn words<Msg>(mut v: ui.View<Msg>, key: str, text: str, kind: Type, ink: ui.Color) {
+    v.text_box(key, text, .Hug, .Fixed(kind.line()), v.style(ui.Style { color: .Some(ink), font: kind.font() }))
+}
+
+/// One line that takes the room there is, and ends in an ellipsis when that is too little.
+pub fn cut_words<Msg>(mut v: ui.View<Msg>, key: str, text: str, kind: Type, ink: ui.Color) {
+    v.text_box(key, text, .Fill, .Fixed(kind.line()), v.style(ui.Style { color: .Some(ink), font: kind.font() }))
+}
+
+/// Text that breaks into lines where the room ends.
+pub fn paragraph<Msg>(mut v: ui.View<Msg>, key: str, text: str, kind: Type, ink: ui.Color) {
+    v.text_box(key, text, .Fill, .Hug, v.style(ui.Style { color: .Some(ink), font: kind.font() }))
+}

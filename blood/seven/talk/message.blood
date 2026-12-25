@@ -1,0 +1,217 @@
+/// Messages in a chat, from the person, from others and from bots.
+namespace seven
+
+/// Who wrote something.
+pub struct Author { name: str, face: Face, bot: bool = false }
+
+/// How far the person's own message got.
+@derive(Copy, Eq, Show)
+pub enum Delivery { Sent, Sending, Failed }
+
+/// What a bot did for an answer. Its steps are open while it works, and then fold.
+@derive(Eq)
+pub struct Work { time: str, going: bool = false, open: bool = false }
+
+/// Between two messages in a list, and the same on a phone.
+pub const MESSAGE_GAP: f32 = 24.0
+pub const PHONE_MESSAGE_GAP: f32 = 32.0
+
+/// The person's own message, at the right. The bubble takes at most 80 % of `width`.
+/// It is `held` while the `message_sheet` for it is open.
+pub fn own_message<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], width: f32, delivery: Delivery, move retry: Option<Msg>, held: bool = false) {
+    let ink = if delivery is .Sending { look.card.third } else { look.card.ink }
+    let failed = delivery is .Failed
+    let frame = if failed { 2.0 * GAP } else { 0.0 }
+    let side = look.fit(12.0, 16.0)
+    let most = width * 0.8 - 2.0 * side - frame
+    // It is as wide as its longest line, or as wide as it can be when a line has to break.
+    let kind = look.kind(.Message)
+    let lines = break_lines(mut v, spans, kind, 100_000.0)
+    let longest: f32 = 0.0
+    for line in lines { if line.len() > 0 { longest = std.f32.max(longest, line[line.len() - 1].x + line[line.len() - 1].w) } }
+    if failed { longest = std.f32.max(longest, 180.0) }
+    let inner = std.f32.min(std.f32.ceil(longest), most)
+    v.stack(key, ui.Box { w: .Fixed(width) }) { v =>
+        if held {
+            let count = break_lines(mut v, spans, kind, inner).len().to_f32()
+            held_mark(mut v, on, width, inner + 2.0 * side, 20.0 + 2.0 * look.fit(6.0, 8.0) + count * kind.line())
+        }
+        own_parts(mut v, look, on, spans, width, inner, ink, delivery, move retry)
+    }
+}
+
+/// A soft plate that reaches 4 out around a message.
+priv fn held_mark<Msg>(mut v: ui.View<Msg>, on: Ground, width: f32, w: f32, h: f32) {
+    v.row("held", ui.Box { h: .Fixed(h), justify: .End }) { v =>
+        v.canvas_static("plate", ui.Size { w, h }) { c =>
+            c.line(ui.canvas.Pt.new(0.0, h / 2.0), ui.canvas.Pt.new(w, h / 2.0), ui.canvas.StrokeStyle { width: h, ink: on.hover })
+            outline(mut c, w, h, even(PANEL_RADIUS), 2.0, 4.0, on.hover)
+        }
+    }
+    v.decorative()
+}
+
+priv fn own_parts<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, spans: [Span], width: f32, inner: f32, ink: ui.Color, delivery: Delivery, move retry: Option<Msg>) {
+    let failed = delivery is .Failed
+    v.col("parts", ui.Box { w: .Fixed(width), gap: 4.0, align: .End }) { v =>
+        words(mut v, "who", if delivery is .Sending { "Sending" } else { "You" }, .Meta, on.second)
+        if failed {
+            let red = look.tone(.Red)
+            let style = v.style(ui.Style { bg: .Some(look.tint(on, .Red)), radius: BASE_RADIUS })
+            v.col("tray", ui.Box { style, w: .Hug, pad: ui.Insets.all(GAP) }) { v =>
+                bubble(mut v, look, spans, ink, inner)
+                v.row("problem", ui.Box { w: .Fixed(inner + 2.0 * look.fit(12.0, 16.0)), h: .Fixed(32.0), gap: 8.0, align: .Center, pad: insets(8.0, 4.0, 4.0, 4.0) }) { v =>
+                    icon(mut v, "icon", .Error, red.text)
+                    cut_words(mut v, "text", "Didn't send", .Meta, red.text)
+                    button(mut v, look, on, "retry", "Try again", Button { kind: .Retry, size: .Small }, move retry)
+                }
+            }
+        } else {
+            bubble(mut v, look, spans, ink, inner)
+        }
+    }
+}
+
+priv fn bubble<Msg>(mut v: ui.View<Msg>, look: Look, spans: [Span], ink: ui.Color, inner: f32) {
+    v.row("bubble", ui.Box { style: v.style(raised(look, PANEL_RADIUS)), w: .Hug, pad: insets(look.fit(12.0, 16.0), look.fit(6.0, 8.0), look.fit(12.0, 16.0), look.fit(6.0, 8.0)) }) { v =>
+        prose(mut v, look, look.card, "text", spans, .Message, ink, inner)
+    }
+}
+
+/// The person's own message while they change it. Draw the editor in the body, with text of 14 on 22.
+@inline
+pub fn message_editor<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, width: f32, move cancel: Msg, move save: Option<Msg>, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { w: .Fixed(width), gap: 4.0, align: .End }) { v =>
+        words(mut v, "who", "Editing", .Meta, on.second)
+        v.col("card", ui.Box { style: v.style(raised(look, PANEL_RADIUS)), w: .Fixed(width * 0.8), gap: 4.0, pad: insets(12.0, 8.0, 8.0, 8.0) }) { v =>
+            body(mut v)
+            v.row("end", ui.Box { gap: 8.0, justify: .End }) { v =>
+                button(mut v, look, look.card, "cancel", "Cancel", Button { kind: .Ghost, size: .Small }, .Some(move cancel))
+                button(mut v, look, look.card, "save", "Save", Button { kind: .Solid, size: .Small }, move save)
+            }
+        }
+    }
+}
+
+/// Someone's message: who and when, and below that what the body draws, 12 apart. Use `prose`, `steps`, `actions` and `reactions` in it.
+@inline
+pub fn message<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, author: Author, time: str, body: |mut ui.View<Msg>| -> ()) {
+    message_with(mut v, look, key, { v => byline(mut v, look, on, author) { v => words(mut v, "time", time, look.kind(.BodyFigures), if look.phone { on.third } else { on.second }) } }) { v => body(mut v) }
+}
+
+/// A bot's answer. The line with its work opens and folds the steps, with `toggle`.
+@inline
+pub fn answer<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, author: Author, work: Work, move toggle: Msg, body: |mut ui.View<Msg>| -> ()) {
+    message_with(mut v, look, key, { v => byline(mut v, look, on, author) { v => work_line(mut v, look, on, work, toggle.clone()) } }) { v => body(mut v) }
+}
+
+@inline
+priv fn message_with<Msg>(mut v: ui.View<Msg>, look: Look, key: str, head: |mut ui.View<Msg>| -> (), body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { gap: look.fit(12.0, 16.0) }) { v =>
+        head(mut v)
+        body(mut v)
+    }
+}
+
+@inline
+priv fn byline<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, author: Author, rest: |mut ui.View<Msg>| -> ()) {
+    v.row("byline", bar(24.0, 8.0)) { v =>
+        avatar(mut v, look, on, "face", author.face, 24.0)
+        words(mut v, "name", author.name, look.kind(.BodyTitle), on.ink)
+        if author.bot { tag(mut v, on, "BOT") }
+        rest(mut v)
+    }
+}
+
+priv fn work_line<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, work: Work, move toggle: Msg) {
+    let label = if work.going { "Working" } else { "Worked" }
+    press(mut v, look, "work", "${label} ${work.time}", Press { radius: 6.0, ring: on.ink }, .Hug, .Fixed(20.0), ui.Box { gap: 4.0, align: .Center }, .Some(move toggle)) { v, over =>
+        words(mut v, "label", label, look.kind(.Body), if over { on.ink } else { on.second })
+        words(mut v, "time", work.time, look.kind(.BodyFigures), on.third)
+        icon(mut v, "chevron", if work.open { .ChevronDown } else { .ChevronRight }, if over { on.ink } else { on.second })
+    }
+}
+
+/// What a bot did or does, one line each. Only the last one can still be going.
+pub fn steps<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, done: [str], now: str = "") {
+    v.col("steps", ui.Box {}) { v =>
+        for i in 0..done.len() {
+            v.row_ix(i, bar(24.0, 8.0)) { v =>
+                icon(mut v, "icon", .Check, on.third)
+                cut_words(mut v, "text", done[i], look.kind(.Body), on.second)
+            }
+        }
+        if now.len() > 0 {
+            v.row("now", bar(24.0, 8.0)) { v =>
+                spinner(mut v, look, "icon", on.second)
+                cut_words(mut v, "text", now, look.kind(.Body), on.ink)
+            }
+        }
+    }
+}
+
+/// `crew_count` on a phone, where the line with the name has no room for it. Draw it first in an `answer`.
+pub fn crew_row<Msg>(mut v: ui.View<Msg>, look: Look, faces: [Face], text: str, move msg: Msg) {
+    // It is taller than this column, which it leaves at the top, so it comes closer to the name.
+    v.col("crew", ui.Box { h: .Fixed(20.0), align: .End, justify: .End }) { v => crew_count(mut v, look, "count", faces, text, move msg) }
+}
+
+/// Who else works on an answer, and how far they are, such as "2 of 4 done". Draw it at the end of a row.
+pub fn crew_count<Msg>(mut v: ui.View<Msg>, look: Look, key: str, faces: [Face], text: str, move msg: Msg) {
+    let on = look.card
+    let shape = Press { fill: on.fill, hover: on.hover, pressed: on.pressed, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink }
+    press(mut v, look, key, text, shape, .Hug, .Fixed(32.0), ui.Box { gap: 8.0, align: .Center, pad: sides(4.0, 12.0) }, .Some(move msg)) { v, _ =>
+        v.row("faces", ui.Box { w: .Hug, gap: 2.0 }) { v =>
+            for i in 0..faces.len() { v.row_ix(i, ui.Box.hug()) { v => avatar(mut v, look, on, "who", faces[i], 24.0) } }
+        }
+        words(mut v, "text", text, .Figures, on.ink)
+    }
+}
+
+/// What the person can do next, below an answer. Use buttons of `Size.Large`, and one of them can be solid.
+@inline
+pub fn actions<Msg>(mut v: ui.View<Msg>, body: |mut ui.View<Msg>| -> ()) { v.row("actions", ui.Box { gap: 8.0 }) { v => body(mut v) } }
+
+@inline
+pub fn reactions<Msg>(mut v: ui.View<Msg>, body: |mut ui.View<Msg>| -> ()) { v.row("reactions", ui.Box { gap: 4.0 }) { v => body(mut v) } }
+
+pub struct Tool { icon: Icon, label: str }
+
+/// The bar of a message, at its top right. It shows while the pointer or the keyboard is on the message.
+/// Draw the message in the body.
+@inline
+pub fn with_toolbar<Msg>(mut v: ui.View<Msg>, look: Look, key: str, tools: [Tool], pick: |u64| -> Msg, body: |mut ui.View<Msg>| -> ()) {
+    v.stack(key, ui.Box {}) { v =>
+        let whole = v.scope_id()
+        // `ui` knows where the pointer is only over things that take it. This takes a drag, and does nothing with it.
+        v.on_drag({ _ => .None })
+        body(mut v)
+        let bar = whole.child("at").child("tools")
+        let shown = v.hover_within(whole)
+        for i in 0..tools.len() { if look.live.focus == bar.index(i).child("tool").child("press") { shown = true } }
+        // It is taller than this column, which it leaves at the top, so it lies over the end of the message above.
+        v.col("at", ui.Box { h: .Fixed(6.0), align: .End, justify: .End, style: v.style(ui.Style { opacity: v.spring("shown", if shown { 1.0 } else { 0.0 }, ui.motion.SWIFT) }) }) { v =>
+            toolbar(mut v, look, "tools", tools) { i => pick(i) }
+        }
+    }
+}
+
+/// Icon buttons that float together.
+@inline
+pub fn toolbar<Msg>(mut v: ui.View<Msg>, look: Look, key: str, tools: [Tool], pick: |u64| -> Msg) {
+    let style = v.style(ui.Style { radius: PANEL_RADIUS, bg: .Some(look.card.fill), border: .Some(look.card_line), ..floating(look, look.menu_shadow) })
+    v.row(key, ui.Box { style, gap: 2.0, ..tight(38.0, 2.0, ui.Insets.all(5.0)) }) { v =>
+        for i in 0..tools.len() {
+            v.row_ix(i, ui.Box.hug()) { v => icon_button(mut v, look, look.card, "tool", tools[i].label, tools[i].icon, .Some(pick(i))) }
+        }
+    }
+}
+
+/// Goes to the end of a chat, when something came in below what the person reads.
+pub fn jump<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, move msg: Msg) {
+    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.menu_shadow, ring: look.card.ink, shrink: 0.97 }
+    press(mut v, look, key, label, shape, .Hug, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(11.0, 13.0) }, .Some(move msg)) { v, _ =>
+        icon(mut v, "icon", .ArrowDown, look.card.ink)
+        words(mut v, "label", label, .BodyStrong, look.card.ink)
+    }
+}

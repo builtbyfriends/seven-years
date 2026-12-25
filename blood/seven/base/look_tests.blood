@@ -1,0 +1,36 @@
+namespace seven
+
+priv const HUES: [Hue; 9] = [Hue.Green, .Cyan, .Blue, .Purple, .Magenta, .Orange, .Red, .Accent, .Gray]
+
+/// How bright a color is to the eye, from 0 to 1. `ui` keeps colors as light.
+priv fn bright(color: ui.Color) -> f32 { 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b }
+
+priv fn contrast(a: ui.Color, b: ui.Color) -> f32 {
+    let (x, y) = (bright(a), bright(b))
+    (std.f32.max(x, y) + 0.05) / (std.f32.min(x, y) + 0.05)
+}
+
+test "text can be read on every surface, in light and dark" {
+    for dark in [false, true] {
+        let look = Look.new(dark, 300.0)
+        for on in [look.page, look.card, look.tray, look.base, look.sidebar, look.solid] {
+            assert contrast(on.ink, on.fill) >= 7.0
+            assert contrast(on.second, on.fill) >= 4.5
+        }
+    }
+}
+
+test "words in a color can be read on a card" {
+    for dark in [false, true] {
+        let look = Look.new(dark, 255.0)
+        for hue in HUES { assert contrast(look.tone(hue).text, look.card.fill) >= 3.0 }
+    }
+}
+
+test "a panel stands out from its base" {
+    for dark in [false, true] {
+        let look = Look.new(dark, 300.0)
+        assert bright(look.card.fill) > bright(look.tray.fill)
+        assert bright(look.card.fill) > bright(look.base.fill)
+    }
+}

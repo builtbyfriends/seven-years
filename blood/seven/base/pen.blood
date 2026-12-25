@@ -1,0 +1,62 @@
+/// Draws the icons: lines of 1.25 on a grid of 16, with round ends.
+namespace seven
+
+@derive(Copy)
+struct Pen { scale: f32, ink: ui.Color }
+
+
+priv fn Pen.stroke(p: Pen, width: f32 = 1.25) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle { width: width * p.scale, ink: p.ink, caps: ui.CAP_ROUND }
+}
+
+priv fn Pen.at(p: Pen, x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(x * p.scale, y * p.scale) }
+
+fn Pen.line(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, to_x: f32, to_y: f32) {
+    c.line(p.at(x, y), p.at(to_x, to_y), p.stroke())
+}
+
+fn Pen.quad(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, bx: f32, by: f32, to_x: f32, to_y: f32) {
+    c.quad_bezier(p.at(x, y), p.at(bx, by), p.at(to_x, to_y), p.stroke())
+}
+
+fn Pen.cubic(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, to_x: f32, to_y: f32) {
+    c.cubic_bezier(p.at(x, y), p.at(ax, ay), p.at(bx, by), p.at(to_x, to_y), p.stroke())
+}
+
+fn Pen.arc(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, radius: f32, from: f32, to: f32) {
+    c.arc(p.at(x, y), radius * p.scale, from, to, p.stroke())
+}
+
+/// A canvas has only strokes, so a dot is an arc as wide as its own radius.
+fn Pen.dot(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, radius: f32) {
+    c.arc(p.at(x, y), radius * p.scale * 0.5, 0.0, ui.motion.TAU, ui.canvas.StrokeStyle { width: radius * p.scale, ink: p.ink })
+}
+
+/// A ring of short lines, which starts at the right as a browser's does.
+fn Pen.dashes(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, radius: f32, on: f32, off: f32) {
+    let step = (on + off) / radius
+    let from: f32 = 0.0
+    while from + on / radius <= ui.motion.TAU {
+        p.arc(mut c, x, y, radius, from, from + on / radius)
+        from += step
+    }
+}
+
+/// A filled square with round corners: a line as wide as the corner, and the middle.
+fn Pen.tile(p: Pen, mut c: ui.canvas.Ctx, x: f32, y: f32, side: f32, radius: f32) {
+    let half = radius / 2.0
+    let (left, top, right, bottom) = (x + half, y + half, x + side - half, y + side - half)
+    let edge = p.stroke(radius)
+    c.line(p.at(left, top), p.at(right, top), edge)
+    c.line(p.at(right, top), p.at(right, bottom), edge)
+    c.line(p.at(right, bottom), p.at(left, bottom), edge)
+    c.line(p.at(left, bottom), p.at(left, top), edge)
+    let middle = y + side / 2.0
+    c.line(p.at(x + radius, middle), p.at(x + side - radius, middle), ui.canvas.StrokeStyle { width: (side - 2.0 * radius) * p.scale + 0.5, ink: p.ink })
+}
+
+/// An icon of 16 points. A phone has some of 20 and 22 in its sidebar.
+pub fn icon<Msg>(mut v: ui.View<Msg>, key: str, which: Icon, ink: ui.Color, size: f32 = 16.0) {
+    v.canvas_static(key, ui.Size { w: size, h: size }) { c => paint_icon(which, Pen { scale: size / 16.0, ink }, mut c) }
+    v.decorative()
+}

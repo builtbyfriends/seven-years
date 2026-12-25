@@ -1,0 +1,48 @@
+/// Threads on a board.
+namespace seven
+
+/// The threads that go the same way. The width is what the board gives it.
+@inline
+pub fn board_column<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, count: u64, move add: Option<Msg>, body: |mut ui.View<Msg>| -> ()) {
+    tray(mut v, look, key) { v =>
+        v.row("head", bar(28.0, 8.0, sides(8.0, 2.0))) { v =>
+            status_head(mut v, look, status, count, add.clone())
+        }
+        body(mut v)
+    }
+}
+
+pub struct BoardCard {
+    thread: Thread
+    /// The thread it is under.
+    parent: str = ""
+    /// Who works on it.
+    owner: Option<Face> = .None
+    /// It has a foot, which the body fills with chips.
+    foot: bool = false
+}
+
+@inline
+pub fn board_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardCard, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
+    let thread = shape.thread
+    v.stack(key, ui.Box {}) { v =>
+        let id = v.scope_id().child("press")
+        let surface = Press { fill: on.fill, hover: on.fill, pressed: on.hover, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink }
+        press_flat(mut v, look, "${thread.id} ${thread.title}", surface, .Some(move msg))
+        v.col("in", ui.Box {}) { v =>
+            v.col("words", ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v =>
+                v.row("head", bar(20.0, 6.0)) { v =>
+                    status_icon(mut v, look, on, "status", thread.status)
+                    words(mut v, "id", thread.id, .Figures, on.third)
+                    if shape.parent.len() > 0 { cut_words(mut v, "parent", "› ${shape.parent}", .Meta, on.third) } else { push(mut v, "rest") }
+                    priority(mut v, look, on, "priority", thread.priority)
+                    if shape.owner is .Some(face) { avatar(mut v, look, on, "owner", face, 16.0) }
+                }
+                paragraph(mut v, "title", thread.title, .BodyStrong, on.ink)
+            }
+            if shape.foot { card_foot_of(mut v, look, 36.0, 4.0, 10.0) { v => body(mut v) } }
+        }
+        ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_OUT)
+    }
+}
