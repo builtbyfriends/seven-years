@@ -113,3 +113,14 @@ test "the arrows go through a menu, Enter picks and Escape closes it" {
     scene.input_with(mut state, .Key { key: .Escape }, draw_menu, choose)
     assert !state.open
 }
+
+test "a logo keeps its shape and takes the ink of the look" {
+    let colors: [u8; 8] = [255, 0, 0, 255, 0, 255, 0, 40]
+    let (light, dark) = (logo_pixels(colors, false), logo_pixels(colors, true))
+    assert(light.len() == 8 && dark.len() == 8)
+    assert(light[3] == 255 && light[7] == 40 && dark[3] == 255 && dark[7] == 40)
+    for i in 0u64..3u64 {
+        assert(light[i] == light[i + 4] && dark[i] == dark[i + 4])
+        assert(light[i] < 60 && dark[i] > 200)
+    }
+}

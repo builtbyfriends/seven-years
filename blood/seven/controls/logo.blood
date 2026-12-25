@@ -1,0 +1,31 @@
+/// The logo of another company, such as a tool or the maker of a model. The app brings the picture.
+namespace seven
+
+/// One logo in the ink of each appearance. Make the pixels for both with `logo_pixels`, and upload them once.
+@derive(Copy)
+pub struct Logo { light: ui.ImageId, dark: ui.ImageId }
+
+/// The shape of `picture` in the one ink of the light or the dark look. `picture` is straight RGBA, and only
+/// its alpha counts, so it must have a clear background. 48 by 48 is enough for every size here.
+pub fn logo_pixels(picture: [u8], dark: bool) -> Vec<u8> {
+    let ink = Look.new(dark, 0.0).card.ink
+    let (r, g, b) = (ui.linear_to_srgb_u8(ink.r), ui.linear_to_srgb_u8(ink.g), ui.linear_to_srgb_u8(ink.b))
+    let pixels: Vec<u8> = Vec.with_capacity(picture.len())
+    for at in 0..picture.len() / 4 {
+        pixels.push(r)
+        pixels.push(g)
+        pixels.push(b)
+        pixels.push(picture[at * 4 + 3])
+    }
+    pixels
+}
+
+/// The logo, or `plain` in `ink` when the app has none.
+fn logo_or_icon<Msg>(mut v: ui.View<Msg>, look: Look, logo: Option<Logo>, plain: Icon, ink: ui.Color, size: f32 = 16.0) {
+    if logo is .Some(own) {
+        v.image("logo", ui.Size { w: size, h: size }, if look.dark { own.dark } else { own.light })
+        v.decorative()
+    } else {
+        icon(mut v, "icon", plain, ink, size)
+    }
+}

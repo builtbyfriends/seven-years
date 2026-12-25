@@ -1,4 +1,4 @@
-/// Who is in the gallery: live bots from Glorb, and the marks of three servers.
+/// Who is in the gallery: live bots from Glorb, the marks of three servers, and the logos of two made-up companies.
 namespace gallery
 
 pub struct Bot {
@@ -8,7 +8,7 @@ pub struct Bot {
     small: ui.ImageId
 }
 
-pub struct Cast { scout: Bot, asks: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, atlas: Bot, patch: Bot, mint: Bot, servers: Vec<ui.ImageId> }
+pub struct Cast { scout: Bot, asks: Bot, pixel: Bot, juno: Bot, ledger: Bot, pad: Bot, atlas: Bot, patch: Bot, mint: Bot, servers: Vec<ui.ImageId>, logos: Vec<seven.Logo> }
 
 /// Pixels for every picture. The largest bot here is 30 points wide.
 priv const SIDE: u64 = 90
@@ -18,6 +18,7 @@ priv const SMALL_SIDE: u64 = 72
 priv const SMALL_WHOLE: u64 = 106
 /// An idle bot hangs a little below the middle.
 priv const SMALL_DROP: u64 = 4
+priv const LOGO_SIDE: u64 = 48
 /// How far into its life an idle bot faces ahead with its eyes open.
 priv const AHEAD: f64 = 13.5
 
@@ -37,11 +38,16 @@ fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Task
     for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
         servers.push(window.upload_image(mark(colors), SIDE, SIDE))
     }
+    let logos: Vec<seven.Logo> = []
+    for stripes in [false, true] {
+        let shape = logo(stripes)
+        logos.push(seven.Logo { light: window.upload_image(seven.logo_pixels(shape, false), LOGO_SIDE, LOGO_SIDE), dark: window.upload_image(seven.logo_pixels(shape, true), LOGO_SIDE, LOGO_SIDE) })
+    }
     // Each one wakes at a moment when its face shows, for the pictures.
     Cast {
         scout: Bot.new(mut window, .Blue, .Idle, AHEAD - 1.0), asks: Bot.new(mut window, .Blue, .NeedsYou, 0.4), pixel: Bot.new(mut window, .Purple, .Idle, AHEAD - 1.1), juno: Bot.new(mut window, .Orange, .Working, 3.1)
         ledger: Bot.new(mut window, .Cyan, .Idle, AHEAD - 1.2), pad: Bot.new(mut window, .Yellow, .Idle, AHEAD - 0.9), atlas: Bot.new(mut window, .Red, .Asleep, 4.0)
-        patch: Bot.new(mut window, .Orange, .Idle, AHEAD - 0.8), mint: Bot.new(mut window, .Green, .Idle, AHEAD - 0.7), servers
+        patch: Bot.new(mut window, .Orange, .Idle, AHEAD - 0.8), mint: Bot.new(mut window, .Green, .Idle, AHEAD - 0.7), servers, logos
     }
 }
 
@@ -98,4 +104,24 @@ priv fn mark(colors: [u32; 3]) -> Vec<u8> {
 priv fn near(x: f32, y: f32, to_x: f32, to_y: f32, side: f32) -> f32 {
     let far = ((x - to_x) * (x - to_x) + (y - to_y) * (y - to_y)) / (side * side)
     1.0 / (far * far + 0.03)
+}
+
+/// A disc cut in bands, or a ring with a dot in it. Real logos belong to their companies, so an app brings its own.
+priv fn logo(stripes: bool) -> Vec<u8> {
+    let pixels: Vec<u8> = Vec.with_capacity(LOGO_SIDE * LOGO_SIDE * 4)
+    let middle = LOGO_SIDE.to_f32() / 2.0
+    for y in 0..LOGO_SIDE {
+        for x in 0..LOGO_SIDE {
+            let (dx, dy) = (x.to_f32() + 0.5 - middle, y.to_f32() + 0.5 - middle)
+            let far = std.f32.sqrt(dx * dx + dy * dy)
+            let inside = if stripes {
+                std.f32.min(middle - 2.0 - far, std.f32.abs((dx + dy) * 0.7071) - 3.0)
+            } else {
+                std.f32.max(std.f32.min(middle - 2.0 - far, far - middle + 8.0), 7.0 - far)
+            }
+            for _ in 0u64..3u64 { pixels.push(0) }
+            pixels.push((std.f32.clamp(inside + 0.5, 0.0, 1.0) * 255.0).to_u8())
+        }
+    }
+    pixels
 }

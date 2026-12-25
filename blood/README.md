@@ -39,6 +39,9 @@ Four things are up to the app. `gallery/main.blood` does them all.
 
 Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.
 
+The library has no logos of other companies, because they aren't ours to share. An app gives its own as a `seven.Logo`:
+`logo_pixels` turns a picture into one ink for light and for dark, and the app uploads both. Without one, the plain icon shows.
+
 ## On a phone
 
 Set `phone: true` in the `Look`. Messages, the composer, the sidebar, thread groups and the bots' costs then have the sizes for a
