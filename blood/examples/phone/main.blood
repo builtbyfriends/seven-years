@@ -3,9 +3,9 @@
 /// `--screen Board` starts on another screen, and `--dark` in the dark. `--headless-render out.png` makes a picture.
 namespace phone
 
-pub enum Msg { Nothing, Open(u64), Dark, Hue(f32), Turn, Fold, Write(seven.LinesEdit), Send, Call(seven.CallAct), Range(u64), Days(u64), Metric(u64), Color(u64) }
+pub enum Msg { Nothing, Open(u64), Dark, Hue(f32), Turn, Fold, Write(seven.LinesEdit), Send, Call(seven.CallAct), Range(u64), Days(u64), Metric(u64), Color(u64), Asked(seven.AskedAct) }
 
-pub struct Fields { message: ui.TextField, bot: ui.TextField, tone: ui.TextField }
+pub struct Fields { message: ui.TextField, bot: ui.TextField, tone: ui.TextField, own: ui.TextField }
 
 pub struct App {
     look: seven.Look
@@ -22,6 +22,7 @@ pub struct App {
     days: u64 = 1
     metric: u64 = 0
     color: u64 = 0
+    answer: u64 = 1
     /// What goes to the clipboard, and that the message waits for what is on it.
     copied: str = ""
     pasting: bool = false
@@ -52,6 +53,14 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .Days(at) => s.days = at
         .Metric(at) => s.metric = at
         .Color(at) => s.color = at
+        .Asked(act) => match move act {
+            .Pick { at, row } => {
+                s.answer = at
+                if row is .Some(id) { cmds.focus(id) }
+            }
+            .Write(change) => { let _ = s.fields.own.apply_change(change) }
+            .Send | .Later => ()
+        }
     }
     cmds
 }
@@ -68,7 +77,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { message: ui.TextField {}, bot: typed("Patch"), tone: typed("Plain and short") }
+        let fields = Fields { message: ui.TextField {}, bot: typed("Patch"), tone: typed("Plain and short"), own: typed("") }
+        if wanted == "Asks" { seven.set_lines(mut fields.message, "Ship the streaks on Friday. Before that:\n- fix the deep link\n- pick an empty state for the board") }
         let state = App { look: seven.Look { phone: true, ..seven.Look.new(dark, 300.0) }, screen: SCREENS.find_index({ x => x == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }
         state.cast.advance(mut window, 1.0)
         let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)

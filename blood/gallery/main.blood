@@ -7,7 +7,7 @@ namespace gallery
 pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64) }
 
 /// What is typed in the fields.
-pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField }
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField, long: ui.TextField }
 
 pub struct App {
     look: seven.Look
@@ -33,9 +33,9 @@ pub struct App {
 
 pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-pub const PAGES: [str; 11] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks"]
+pub const PAGES: [str; 12] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread"]
 
-priv const WIDTH: f32 = 1040.0
+priv const WIDTH: f32 = 1120.0
 priv const HEIGHT: f32 = 900.0
 
 fn draw(s: App, mut v: ui.View<Msg>) {
@@ -65,7 +65,8 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         7 => calls(mut v, s)
                         8 => bots(mut v, s)
                         9 => diffs(mut v, s)
-                        _ => questions(mut v, s)
+                        10 => questions(mut v, s)
+                        _ => one_thread(mut v, s)
                     }
                 }
             }
@@ -146,8 +147,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), lines: typed("") }
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), lines: typed(""), long: typed("") }
         seven.set_lines(mut fields.lines, "Ship the streaks on Friday. Before that:\n- fix the deep link\n- pick an empty state for the board, and tell everyone in the general channel which one it is")
+        seven.set_lines(mut fields.long, "Ship the streaks on Friday.\nBefore that:\n- fix the deep link\n- pick an empty state for the board\n- write the text of the reminder\n- ask Maya to read it\n- import the old habits\n- check the summary email\n- tell everyone in the general channel\n- open the thread for the next week")
         let state = App { look: seven.Look.new(dark, 300.0), page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }
         state.cast.advance(mut window, 1.0)
         let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)

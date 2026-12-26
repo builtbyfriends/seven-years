@@ -46,3 +46,24 @@ pub fn board_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardCa
         ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_OUT)
     }
 }
+
+/// The states that the board doesn't show. Draw a `hidden_column` for each.
+@inline
+pub fn hidden_columns<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(look.tray.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) })
+    v.col(key, ui.Box { style, w: .Fixed(184.0), gap: 2.0, pad: ui.Insets.all(GAP) }) { v =>
+        v.row("label", bar(28.0, 0.0, sides(6.0, 6.0))) { v => words(mut v, "text", "HIDDEN COLUMNS", .Label, look.tray.second) }
+        body(mut v)
+    }
+}
+
+/// A press shows it again.
+pub fn hidden_column<Msg>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, count: u64, move msg: Msg) {
+    let on = look.card
+    let shape = Press { fill: on.fill, hover: on.hover, pressed: on.pressed, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink, shrink: 0.97 }
+    press(mut v, look, key, "Show ${status.name()}, ${count}", shape, .Fill, .Fixed(28.0), ui.Box { gap: 6.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        status_icon(mut v, look, on, "status", status)
+        cut_words(mut v, "name", status.name(), .Body, on.second)
+        words(mut v, "count", "${count}", .Figures, on.third)
+    }
+}

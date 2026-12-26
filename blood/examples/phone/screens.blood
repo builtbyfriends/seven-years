@@ -1,7 +1,7 @@
 /// What each screen shows. `pages.blood` has the ones that open on top of these.
 namespace phone
 
-pub const SCREENS: [str; 15] = ["Chat", "Sheet", "Board", "Bots", "Sidebar", "Inbox", "Direct", "Library", "Schedules", "Schedule", "Settings", "Card", "Bot", "MakeBot", "Call"]
+pub const SCREENS: [str; 16] = ["Chat", "Sheet", "Board", "Bots", "Sidebar", "Inbox", "Direct", "Library", "Schedules", "Schedule", "Settings", "Card", "Bot", "MakeBot", "Call", "Asks"]
 
 pub const WIDTH: f32 = 390.0
 pub const HEIGHT: f32 = 844.0
@@ -31,6 +31,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
             12 => one_bot(mut v, s)
             13 => bot_draft(mut v, s)
             14 => standup(mut v, s)
+            15 => asks(mut v, s)
             _ => direct(mut v, s, screen == 1)
         }
         if screen == 1 { sheet(mut v, look) }
@@ -73,6 +74,31 @@ priv fn writer(mut v: ui.View<Msg>, look: seven.Look, hint: str, text: ui.TextFi
     seven.composer(mut v, look, "field", seven.Composer { place: .InTray, height }, .Some(.Nothing), send.clone(), { _ => () }, { _ => () }) { v =>
         seven.composer_field(mut v, look, hint, text, room, send.clone()) { move change => .Write(move change) }
     }
+}
+
+/// What a bot asks, in a chat and in what came while the person was away.
+priv fn asks(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let page = look.page
+    let answers = [seven.Answer { title: "Quiet", text: "One line of text" }, seven.Answer { title: "Waving bots", text: "The first thread is already typed" }, seven.Answer { title: "Something else", text: "Say it in your own words" }]
+    let pixel = seven.CatchUpItem { face: s.cast.pixel.small_face(), title: [seven.strong("Pixel"), seven.plain("needs you to pick one")], status: .Needs, detail: "LP-9 Pick an empty state for the board", action: "Close" }
+    v.col("page", ui.Box { h: .Fill }) { v =>
+        project_bar(mut v, look, 0)
+        talk(mut v, s, "Ask Launch Pad") { v =>
+            seven.question(mut v, look, "ask", seven.Asked { answers, picked: s.answer, hint: "Tell Pixel what to draw" }, s.fields.own, { move act => .Asked(move act) }) { v, i => sketch(mut v, s, i) }
+            seven.catch_up(mut v, look, page, "away", "2h 14m") { v =>
+                seven.catch_up_open(mut v, look, "pixel", pixel, .Nothing) { v =>
+                    seven.question(mut v, look, "ask", seven.Asked { answers, picked: s.answer, hint: "Tell Pixel what to draw", on_card: true }, s.fields.own, { move act => .Asked(move act) }) { v, i => sketch(mut v, s, i) }
+                }
+            }
+        }
+    }
+}
+
+priv fn sketch(mut v: ui.View<Msg>, s: App, at: u64) {
+    if at == 2 { return }
+    let face: Option<seven.Face> = if at == 1 { .Some(s.cast.pixel.small_face()) } else { .None }
+    seven.answer_picture(mut v, s.look, 1, face)
 }
 
 priv fn project_chat(mut v: ui.View<Msg>, s: App) {

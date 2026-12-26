@@ -191,3 +191,59 @@ fn usage(mut v: ui.View<Msg>, look: seven.Look, key: str, width: f32) {
     let all = seven.Usage { title: "All bots", total: "$68.40", note: "of $84 this week", hue: .Green, budget: 12.0, budget_name: "Budget $12.00" }
     seven.usage_summary(mut v, look, key, all, shares, width)
 }
+
+fn one_thread(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let on = look.page
+    let scout = s.cast.scout.small_face()
+    let parts = [
+        seven.Property { text: "Needs you", sign: .Status(.Needs) }, seven.Property { text: "Urgent", sign: .Priority(.Urgent) }, seven.Property { text: "Scout", sign: .Face(scout) }
+        seven.Property { text: "Fri, Dec 11", sign: .Icon(.Clock) }, seven.Property { text: "deep links" }, seven.Property { text: "LP-1 Ship the habit streaks", sign: .Status(.Working) }
+    ]
+    v.row("path", ui.Box { gap: 4.0 }) { v =>
+        seven.crumb(mut v, look, on, "project", "Launch Pad", .Some(.Board), .Blue, .Nothing)
+        seven.crumb(mut v, look, on, "threads", "Threads", .None, .Gray, .Nothing)
+        seven.crumb_here(mut v, on, "LP-14", "Merge the deep link fix into main")
+    }
+    v.row("page", ui.Box { gap: 24.0 }) { v =>
+        v.col("main", ui.Box { w: .Fixed(440.0), gap: 24.0 }) { v =>
+            seven.panel_head(mut v, look, on, "Launch Pad", .Project { icon: .Board, hue: .Blue }) { v =>
+                seven.filter_button(mut v, look, on, "off", 0, .Nothing)
+                seven.filter_button(mut v, look, on, "filter", 2, .Nothing)
+            }
+            seven.properties(mut v, look, "properties", parts, 440.0) { _ => .Nothing }
+            seven.hidden_columns(mut v, look, "hidden") { v => seven.hidden_column(mut v, look, "done", .Done, 9, .Nothing) }
+            writer(mut v, look, "long", s.fields.long, false, .Floating, "", 440.0)
+        }
+        v.col("side", ui.Box { w: .Fixed(280.0), gap: 26.0 }) { v =>
+            seven.side_tray(mut v, look, "pull", "Pull request") { v =>
+                seven.card(mut v, look, "parts") { v =>
+                    seven.part(mut v, look, "lines", seven.Item { icon: .PullRequest, title: "PR #219", text: "frontend → main" }, true) { v => seven.diff_stat(mut v, look, "lines", 24, 5) }
+                    seven.part(mut v, look, "checks", seven.Item { icon: .StatusDone, hue: .Some(.Green), title: "Checks", text: "4 passed" }, false) { _ => () }
+                }
+                seven.button(mut v, look, look.tray, "yes", "Approve", seven.Button { kind: .Solid, wide: true, on_tray: true }, .Some(.Nothing))
+            }
+            seven.side_list(mut v, look, "files", "Files") { v =>
+                seven.file_row(mut v, look, "a", "deep-link.ts", 11, 4)
+                seven.file_row(mut v, look, "b", "deep-link.test.ts", 6, 0)
+            }
+            seven.side_list(mut v, look, "log", "Activity") { v =>
+                seven.log_row(mut v, look, "a", .Face(scout), [seven.strong("Scout"), seven.plain("began it")], "9:13 AM")
+                seven.log_row(mut v, look, "b", .Status(.Done), [seven.plain("Checks passed")], "10:52 AM")
+                seven.log_row(mut v, look, "c", .Status(.Needs), [seven.strong("Scout"), seven.plain("moved it to Needs you")], "10:53 AM")
+            }
+        }
+    }
+    let pad = seven.Author { name: "Launch Pad", face: s.cast.pad.face(), bot: true }
+    let crew = [
+        seven.CrewMember { face: scout, name: "Scout", text: "Fixed the deep link", status: .Done }
+        seven.CrewMember { face: s.cast.pixel.small_face(), name: "Pixel", text: "Drew three empty states", status: .Done }
+        seven.CrewMember { face: s.cast.juno.small_face(), name: "Juno", text: "Built the 8 PM reminder", status: .Done }
+    ]
+    seven.crew_answer(mut v, look, on, "folded", pad, seven.Work { time: "2h 20m", going: true }, crew, "2 of 3 done", .Nothing) { v =>
+        seven.prose(mut v, look, on, "text", [seven.plain("One reminder is left.")], .Message, on.ink, 740.0)
+    }
+    seven.crew_answer(mut v, look, on, "finished", pad, seven.Work { time: "2h 41m", open: true }, crew, "3 of 3 done", .Nothing) { v =>
+        seven.prose(mut v, look, on, "text", [seven.plain("All three are done.")], .Message, on.ink, 740.0)
+    }
+}
