@@ -15,7 +15,7 @@ pub fn crumb<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: 
 /// The page itself, with the number of its thread. It gets the room that is left.
 pub fn crumb_here<Msg>(mut v: ui.View<Msg>, on: Ground, id: str, title: str) {
     v.row("here", bar(24.0, 6.0, sides(4.0, 4.0))) { v =>
-        if id.len() > 0 { words(mut v, "id", id, .Code, on.third) }
+        if id.len() > 0 { words(mut v, "id", id, .Figures, on.third) }
         cut_words(mut v, "title", title, .BodyStrong, on.ink)
     }
 }
@@ -66,7 +66,7 @@ pub fn properties<Msg>(mut v: ui.View<Msg>, look: Look, key: str, items: [Proper
         x += wide + 6.0
     }
     lines.push((from, items.len() + 1))
-    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.97 }
+    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.97 }
     v.col(key, ui.Box { gap: 6.0 }) { v =>
         for at in 0..lines.len() {
             let (first, end) = lines[at]
@@ -86,7 +86,7 @@ pub fn properties<Msg>(mut v: ui.View<Msg>, look: Look, key: str, items: [Proper
 }
 
 priv fn property_width<Msg>(mut v: ui.View<Msg>, item: Property) -> f32 {
-    std.f32.ceil(v.measure_text(item.text, Type.Figures.font())) + 18.0 + if item.sign is .None { 0.0 } else { 22.0 }
+    std.f32.ceil(v.measure_text(item.text, Type.Meta.font())) + 18.0 + if item.sign is .None { 0.0 } else { 22.0 }
 }
 
 priv fn property<Msg>(mut v: ui.View<Msg>, look: Look, item: Property) {
@@ -98,7 +98,7 @@ priv fn property<Msg>(mut v: ui.View<Msg>, look: Look, item: Property) {
         .Face(face) => avatar(mut v, look, on, "sign", face, 16.0)
         .Icon(which) => icon(mut v, "sign", which, on.second)
     }
-    words(mut v, "text", item.text, .Figures, on.second)
+    words(mut v, "text", item.text, .Meta, on.second)
 }
 
 /// A tray at the side of a page, with a name and a card. Put `file_row` or `log_row` in the body.

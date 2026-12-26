@@ -31,7 +31,7 @@ pub fn board_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardCa
         let surface = Press { fill: on.fill, hover: on.fill, pressed: on.hover, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink }
         press_flat(mut v, look, "${thread.id} ${thread.title}", surface, .Some(move msg))
         v.col("in", ui.Box {}) { v =>
-            v.col("words", ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, 10.0) }) { v =>
+            v.col("words", ui.Box { gap: 4.0, pad: insets(12.0, 10.0, 12.0, look.fit(14.0, 10.0)) }) { v =>
                 v.row("head", bar(20.0, 6.0)) { v =>
                     status_icon(mut v, look, on, "status", thread.status)
                     words(mut v, "id", thread.id, .Figures, on.third)
@@ -39,7 +39,8 @@ pub fn board_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: BoardCa
                     priority(mut v, look, on, "priority", thread.priority)
                     if shape.owner is .Some(face) { avatar(mut v, look, on, "owner", face, 16.0) }
                 }
-                paragraph(mut v, "title", thread.title, .BodyStrong, on.ink)
+                let done = thread.status is .Done
+                paragraph(mut v, "title", thread.title, if done { .Body } else { .BodyStrong }, if done { on.second } else { on.ink })
             }
             if shape.foot { card_foot_of(mut v, look, 36.0, 4.0, 10.0) { v => body(mut v) } }
         }
