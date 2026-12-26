@@ -36,7 +36,11 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
         .Nothing => ()
         .Open(at) => s.screen = at
-        .Dark => s.look = seven.Look { live: s.look.live, phone: true, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
+        .Dark => {
+            let glass = s.look.glass
+            s.look = seven.Look { live: s.look.live, phone: true, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
+            if glass { s.look.on_glass() }
+        }
         .Hue(hue) => s.look.accent_hue = hue
         .Turn => s.runs = !s.runs
         .Fold => s.open = !s.open
@@ -112,6 +116,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
             }
             return 0
         }
+        state.look.on_glass()
         let events = std.buf.filled<ui.engine.HostEvent>(32, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
         let clock = std.time.Timer.start()
         let drawn = 0u64

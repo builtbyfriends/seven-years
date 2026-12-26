@@ -8,10 +8,10 @@ pub fn base<Msg>(mut v: ui.View<Msg>, look: Look, key: str, width: f32, body: |m
     v.col(key, ui.Box { style, w: .Fixed(width), gap: GAP, pad: ui.Insets.all(GAP + 1.0) }) { v => body(mut v) }
 }
 
-/// On a Mac, `ui` blurs what lies under it. Elsewhere it is nearly solid, as in the canvas.
+/// On a Mac, `ui` blurs what lies under it, but only in the layer of what floats.
 fn floating(look: Look, shadow: Shadow) -> ui.Style {
     ui.Style {
-        bg: .Some(look.base.fill.with_alpha(if look.dark { 0.92 } else { 0.96 }))
+        bg: .Some(look.over.base)
         frost: 1.0
         radius: BASE_RADIUS
         border_w: 1.0
@@ -49,10 +49,23 @@ pub fn menu_label<Msg>(mut v: ui.View<Msg>, look: Look, text: str) {
     v.row("label", bar(24.0, 0.0, sides(8.0, 8.0))) { v => words(mut v, "text", text, .MetaStrong, look.base.third) }
 }
 
+/// Who a menu is about, on the base above its panels. The menu is `ACCOUNT_WIDTH` wide.
+pub fn menu_header<Msg>(mut v: ui.View<Msg>, look: Look, face: Face, name: str, detail: str) {
+    v.row("header", ui.Box { gap: 8.0, pad: insets(10.0, 8.0, 10.0, 10.0) }) { v =>
+        v.col("face", ui.Box { w: .Hug, pad: insets(0.0, 3.0, 0.0, 0.0) }) { v => avatar(mut v, look, look.base, "face", face, 30.0) }
+        v.col("text", ui.Box {}) { v =>
+            cut_words(mut v, "name", name, .BodyTitle, look.base.ink)
+            cut_words(mut v, "detail", detail, .Meta, look.base.third)
+        }
+    }
+}
+
+pub const ACCOUNT_WIDTH: f32 = 264.0
+
 /// The rows that belong together.
 @inline
 pub fn menu_panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
-    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap: 2.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
+    v.col(key, ui.Box { style: v.style(floating_panel(look)), gap: 2.0, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
 }
 
 pub struct MenuItem {
@@ -74,6 +87,8 @@ pub struct MenuItem {
     more: bool = false
     /// That menu is open.
     open: bool = false
+    /// 32 high, as in a menu with a `menu_header`.
+    roomy: bool = false
 }
 
 pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: MenuItem, move msg: Option<Msg>) {
@@ -81,12 +96,11 @@ pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, sha
     let can = msg is .Some(_)
     let red = look.tone(.Red)
     let ink = if shape.destructive { red.text } else if can { card.ink } else { card.fourth }
-    // What floats has a stronger veil than a card on the page, which shows in the dark.
-    let lit = ui.Color.over_srgb(card.fill, card.ink, if look.dark { 0.1 } else { 0.06 })
+    let lit = look.over.row
     // The keyboard lights a row up as the pointer does, and there is no ring.
     let here = look.live.focus == v.scope_id().child(key).child("press")
     let row = Press { fill: if shape.checked || shape.open || here { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: ui.Color.clear() }
-    row_of(mut v, look, key, label, row, look.fit(28.0, 44.0), ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
+    row_of(mut v, look, key, label, row, look.fit(if shape.roomy { 32.0 } else { 28.0 }, 44.0), ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
         if shape.face is .Some(who) { avatar(mut v, look, card, "face", who, 16.0) } else if shape.icon is .Some(which) {
             icon(mut v, "icon", which, if shape.destructive { red.text } else if !can { card.fourth } else if shape.hue is .Some(hue) { look.tone(hue).mark } else { card.second })
         }
@@ -114,7 +128,7 @@ pub fn menu_keys<Msg>(mut v: ui.View<Msg>, look: Look, rows: [ui.Id], picked: u6
 /// White, on the base of a popover or a dialog. A form has its fields 12 apart.
 @inline
 pub fn panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, gap: f32 = 4.0, body: |mut ui.View<Msg>| -> ()) {
-    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), gap, pad: ui.Insets.all(12.0) }) { v => body(mut v) }
+    v.col(key, ui.Box { style: v.style(floating_panel(look)), gap, pad: ui.Insets.all(12.0) }) { v => body(mut v) }
 }
 
 /// What an icon does, in a word or two, and the keys for it.

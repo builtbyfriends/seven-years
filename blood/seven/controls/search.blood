@@ -1,0 +1,144 @@
+/// The window that finds a thread, a message, a person or a page, and that runs what has no place of its own.
+namespace seven
+
+/// One line of what was found. Those with the same `group` follow each other.
+pub struct Hit {
+    group: str
+    label: str
+    /// The number of a thread.
+    code: str = ""
+    /// At the end: where it is, or who wrote it and when.
+    note: str = ""
+    /// The keys that do the same, which take the place of the note.
+    keys: str = ""
+    icon: Icon = .Channel
+    /// Either takes the place of the icon.
+    status: Option<Status> = .None
+    face: Option<Face> = .None
+}
+
+pub enum SearchAct { Type(str), Move(i64), Pick(u64), Close }
+
+pub const SEARCH_WIDTH: f32 = 640.0
+priv const SEARCH_TOP: f32 = 120.0
+priv const SEARCH_MOST: f32 = 400.0
+priv const HIT: f32 = 32.0
+
+/// Draw it last in a stack that fills the window, and give the keyboard to `search_field` when it opens.
+/// The arrows move `chosen`, and Enter picks it. What was typed is strong in every line.
+pub fn search_window<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, query: str, hits: [Hit], chosen: u64, act: |move SearchAct| -> Msg) {
+    let size = v.vp()
+    let width = std.f32.min(SEARCH_WIDTH, size.w - 24.0)
+    let top = std.f32.min(SEARCH_TOP, std.f32.max(12.0, (size.h - 200.0) / 4.0))
+    v.stack(key, ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: true, fade_enter: true }), ..ui.Box.fill() }) { v =>
+        v.key(.Escape, ui.Mods {}, act(.Close))
+        v.rect("scrim", ui.Box { style: v.style(ui.Style { bg: .Some(look.scrim) }), ..ui.Box.fill() })
+        v.on_click(act(.Close))
+        v.col("place", ui.Box { align: .Center, pad: insets(0.0, top, 0.0, 0.0) }) { v =>
+            v.col("window", ui.Box { style: v.style(floating(look, look.dialog_shadow)), w: .Fixed(width), pad: ui.Insets.all(GAP + 1.0) }) { v =>
+                search_top(mut v, look, query, chosen, act)
+                let most = std.f32.min(SEARCH_MOST, size.h - top - 118.0)
+                v.col("panel", ui.Box { style: v.style(floating_panel(look)) }) { v =>
+                    if hits.len == 0 {
+                        v.row("none", ui.Box { h: .Fixed(100.0), ..middle() }) { v => words(mut v, "text", "Nothing found", .Body, look.card.second) }
+                    } else {
+                        v.scroll("list", ui.Box { h: .Fixed(std.f32.min(hits_height(hits), most)), pad: ui.Insets.all(GAP) }) { v =>
+                            for i in 0..hits.len {
+                                if starts_group(hits, i) { v.row("group ${hits[i].group}", ui.Box { h: .Fixed(30.0), pad: insets(8.0, 10.0, 8.0, 4.0) }) { v => words(mut v, "text", hits[i].group, .MetaStrong, look.card.third) } }
+                                hit_row(mut v, look, i, hits[i], std.text.lower(std.text.trim(query)), i == chosen, act(.Pick(i)))
+                            }
+                        }
+                    }
+                }
+                v.row("foot", ui.Box { h: .Fixed(40.0), gap: 16.0, align: .Center, pad: insets(10.0, 8.0, 10.0, 4.0) }) { v =>
+                    key_hint(mut v, look, "move", ["↑", "↓"], "Move")
+                    key_hint(mut v, look, "open", ["↵"], "Open")
+                    push(mut v, "push")
+                    key_hint(mut v, look, "close", ["esc"], "Close")
+                }
+            }
+        }
+    }
+}
+
+/// The field of the search window that has this id.
+pub fn search_field(window: ui.Id) -> ui.Id { window.child("place").child("window").child("top").child("query") }
+
+/// How far to turn the wheel over the list so that the chosen line can be seen, or 0. `ui` can't scroll to a place by itself.
+pub fn search_turn<Msg>(scene: ui.Scene<Msg>, window: ui.Id, chosen: u64) -> f32 {
+    let list = window.child("place").child("window").child("panel").child("list")
+    let (.Some(box), .Some(row)) = (scene.rect_of(list), scene.rect_of(list.child("hit ${chosen}"))) else { return 0.0 }
+    // The first line brings the name of its group along.
+    let above = if chosen == 0 { 30.0 + GAP } else { GAP }
+    if row.y - above < box.y { row.y - above - box.y } else { std.f32.max(0.0, row.y + row.h + GAP - box.y - box.h) }
+}
+
+priv fn search_top<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, query: str, chosen: u64, act: |move SearchAct| -> Msg) {
+    v.row("top", bar(44.0, 10.0, sides(12.0, 12.0))) { v =>
+        icon(mut v, "icon", .Search, look.base.third)
+        let clear = ui.Color.clear()
+        let ink = if query.len() == 0 { look.base.third } else { look.base.ink }
+        let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.base.ink), bg: .Some(clear), font: Type.PhoneMessage.font(), text_align: .Some(.Left) })
+        v.field("query", "Search or run a command", query, ui.FieldSpec { w: .Fill, h: .Fixed(24.0), style }) { move text => act(.Type(move text)) }
+        v.on_key(.Down, ui.Mods {}, act(.Move(1)))
+        v.on_key(.Up, ui.Mods {}, act(.Move(-1)))
+        v.on_key(.Enter, ui.Mods {}, act(.Pick(chosen)))
+    }
+}
+
+priv fn starts_group(hits: [Hit], at: u64) -> bool { at == 0 || hits[at - 1].group != hits[at].group }
+
+priv fn hits_height(hits: [Hit]) -> f32 {
+    let high = 2.0 * GAP
+    for i in 0..hits.len { high += if starts_group(hits, i) { HIT + 30.0 } else { HIT } }
+    high
+}
+
+priv fn hit_row<Msg>(mut v: ui.View<Msg>, look: Look, at: u64, hit: Hit, query: str, chosen: bool, move msg: Msg) {
+    let card = look.card
+    let veil = look.over.row
+    let label = if hit.code.len() > 0 { "${hit.code} ${hit.label}" } else { hit.label.clone() }
+    let shape = Press { fill: if chosen { veil } else { ui.Color.clear() }, hover: veil, pressed: veil, ring: card.ink, out: RING_IN }
+    row_of(mut v, look, "hit ${at}", label, shape, HIT, ui.Box { gap: 10.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        if hit.status is .Some(status) { status_icon(mut v, look, card, "status", status) } else if hit.face is .Some(face) {
+            avatar(mut v, look, card, "face", face, 24.0)
+        } else {
+            v.row("sign", ui.Box { w: .Fixed(20.0), h: .Fixed(16.0), ..middle() }) { v => icon(mut v, "icon", hit.icon, card.second) }
+        }
+        if hit.code.len() > 0 { words(mut v, "code", hit.code, .Code, card.third) }
+        v.row("label", bar(20.0, 0.0)) { v => marked(mut v, hit.label, query, card.ink) }
+        if hit.keys.len() > 0 { shortcut(mut v, hit.keys, card.third) } else if hit.note.len() > 0 { words(mut v, "note", hit.note, .Meta, card.third) }
+    }
+    if chosen { v.describe(ui.SELECTED, "") }
+}
+
+/// One line with the part that matches in a strong weight. The end is cut off when there is no room.
+priv fn marked<Msg>(mut v: ui.View<Msg>, text: str, query: str, ink: ui.Color) {
+    let (from, to) = match_of(text, query)
+    if from > 0 { words(mut v, "before", text[..from], .Body, ink) }
+    if to > from { words(mut v, "match", text[from..to], .BodyTitle, ink) }
+    cut_words(mut v, "after", text[to..], .Body, ink)
+}
+
+/// Where `query`, which is in small letters, is in `text`. Both ends are 0 when it isn't there.
+fn match_of(text: str, query: str) -> (u64, u64) {
+    let small = std.text.lower(text)
+    // A letter may be longer when it is small, and then the places are not the same.
+    if query.len() == 0 || small.len() != text.len() { return (0, 0) }
+    if !std.text.contains(small, query) { return (0, 0) }
+    let at = std.text.find(small, query) ?? 0
+    (at, at + query.len())
+}
+
+priv fn key_hint<Msg>(mut v: ui.View<Msg>, look: Look, key: str, caps: [str], text: str) {
+    v.row(key, tight(20.0, 6.0)) { v =>
+        v.row("keys", tight(20.0, 4.0)) { v => for cap in caps { key_cap(mut v, look, cap) } }
+        words(mut v, "text", text, .Meta, look.base.third)
+    }
+}
+
+/// A key as it looks on a keyboard.
+pub fn key_cap<Msg>(mut v: ui.View<Msg>, look: Look, name: str) {
+    let wide = std.f32.max(20.0, v.measure_text(name, Type.Meta.font()) + 10.0)
+    v.row(name, ui.Box { style: v.style(control(look, 4.0)), w: .Fixed(wide), h: .Fixed(20.0), ..middle() }) { v => words(mut v, "text", name, .Meta, look.card.second) }
+}

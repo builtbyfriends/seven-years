@@ -4,7 +4,7 @@
 /// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
 namespace gallery
 
-pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64) }
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Find(seven.SearchAct) }
 
 /// What is typed in the fields.
 pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField, long: ui.TextField }
@@ -29,11 +29,14 @@ pub struct App {
     copied: str = ""
     pasting: bool = false
     from: u64 = 0
+    /// What is typed in the search window, and the line that Enter picks.
+    query: str = "deep link"
+    chosen: u64 = 0
 }
 
 pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-pub const PAGES: [str; 13] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread", "Channel"]
+pub const PAGES: [str; 14] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread", "Channel", "Search"]
 
 priv const WIDTH: f32 = 1200.0
 priv const HEIGHT: f32 = 900.0
@@ -67,6 +70,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         9 => diffs(mut v, s)
                         10 => questions(mut v, s)
                         11 => one_thread(mut v, s)
+                        SEARCH => ()
                         _ => channel(mut v, s)
                     }
                 }
@@ -77,11 +81,13 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                 seven.model_menu(mut v, look, "models", "Scout", MODELS, s.model, { i => .Model(i) }) { id => .Go(id) }
             }
         }
+        if s.page == SEARCH { seven.search_window(mut v, look, "search", s.query, hits(s), s.chosen, { move act => .Find(move act) }) }
         if s.asks { seven.confirm(mut v, look, "ask", delete_chat(), .Ask(false), .Ask(false)) }
     }
 }
 
 priv const COMMENTS: u64 = 3
+priv const SEARCH: u64 = 13
 
 priv fn composer_id() -> ui.Id { ui.key("all").child("window").child("page").child("in").child("composers").child("live") }
 
@@ -90,7 +96,21 @@ priv fn model_id() -> ui.Id { composer_id().child("in").child("card").child("in"
 fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
         .Nothing => ()
-        .Page(at) => s.page = at
+        .Page(at) => {
+            s.page = at
+            if at == SEARCH { cmds.focus(seven.search_field(ui.key("all").child("search"))) }
+        }
+        .Find(act) => match move act {
+            .Type(query) => {
+                s.query = move query
+                s.chosen = 0
+            }
+            .Move(by) => {
+                let n = hits(s).len().to_i64()
+                if n > 0 { s.chosen = ((s.chosen.to_i64() + by + n) % n).to_u64() }
+            }
+            .Pick(_) | .Close => s.page = 0
+        }
         .Dark => {
             let glass = s.look.glass
             s.look = seven.Look { live: s.look.live, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }

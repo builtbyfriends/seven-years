@@ -39,7 +39,12 @@ fn raised(look: Look, radius: f32) -> ui.Style {
     }
 }
 
-/// The same with a line of a whole point, for a control.
+/// A panel in what floats. Where that is glass the panel is too, and it has no shadow, which would show through it.
+fn floating_panel(look: Look) -> ui.Style {
+    ui.Style { bg: .Some(look.over.panel), shadow_alpha: if look.glass { 0.0 } else { look.card_shadow.alpha }, ..raised(look, PANEL_RADIUS) }
+}
+
+/// `raised` with a line of a whole point, for a control.
 fn control(look: Look, radius: f32) -> ui.Style { ui.Style { border_w: 1.0, border: .Some(look.card_line), ..raised(look, radius) } }
 
 /// Pushes what follows to the end of a row or a column.

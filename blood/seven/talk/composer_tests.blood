@@ -1,0 +1,52 @@
+namespace seven
+
+priv enum WriteMsg { Text(LinesEdit), Send, Behind }
+
+priv struct Writer { look: Look, text: ui.TextField = ui.TextField {}, sent: bool = false, behind: bool = false }
+
+/// A composer over a page that is one large button.
+priv fn draw_writer(s: Writer, mut v: ui.View<WriteMsg>) {
+    v.stack("page", ui.Box.fill()) { v =>
+        press(mut v, s.look, "behind", "Behind", Press { ring: s.look.page.ink }, .Fill, .Fill, middle(), .Some(.Behind)) { _, _ => () }
+        v.col("dock", ui.Box { h: .Fill, justify: .End }) { v =>
+            let send: Option<WriteMsg> = if s.text.value.len() > 0 { .Some(.Send) } else { .None }
+            composer(mut v, s.look, "composer", Composer { over: true }, .None, send, { _ => () }, { _ => () }) { v =>
+                composer_field(mut v, s.look, "Say something", s.text, composer_text_width(500.0), .None) { move edit => .Text(move edit) }
+            }
+        }
+    }
+}
+
+priv fn write_on(mut s: Writer, move msg: WriteMsg, move cmds: ui.Cmds<WriteMsg>) -> ui.Cmds<WriteMsg> {
+    match move msg {
+        .Text(edit) => { let _ = edit_lines(mut s.text, move edit) }
+        .Send => s.sent = true
+        .Behind => s.behind = true
+    }
+    cmds
+}
+
+test "a composer takes what is typed and clicked in it, on glass and without" {
+    for glass in [false, true] {
+        let s = Writer { look: Look.new(true, 300.0) }
+        if glass { s.look.glaze() }
+        let window = ui.Window.headless(.Dark)
+        let scene = ui.Scene.new<WriteMsg>(500.0, 400.0)
+        let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_writer)
+        let id = ui.key("page").child("dock").child("composer")
+        let field = scene.rect_of(composer_text(id)) ?? ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+        assert field.w > 300.0
+        scene.input_with(mut s, .Down { x: field.x + 9.0, y: field.y + 9.0 }, draw_writer, write_on)
+        scene.input_with(mut s, .Up { x: field.x + 9.0, y: field.y + 9.0 }, draw_writer, write_on)
+        scene.input_with(mut s, .Commit { text: "Hello" }, draw_writer, write_on)
+        assert s.text.value == "Hello"
+        let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_writer)
+        scene.input_with(mut s, .Down { x: 470.0, y: 370.0 }, draw_writer, write_on)
+        scene.input_with(mut s, .Up { x: 470.0, y: 370.0 }, draw_writer, write_on)
+        assert s.sent
+        assert !s.behind
+        scene.input_with(mut s, .Down { x: 250.0, y: 100.0 }, draw_writer, write_on)
+        scene.input_with(mut s, .Up { x: 250.0, y: 100.0 }, draw_writer, write_on)
+        assert s.behind
+    }
+}

@@ -1,0 +1,57 @@
+namespace seven
+
+priv struct Finder { look: Look, query: str = "", chosen: u64 = 0, picked: Option<u64> = .None, closed: bool = false }
+
+priv fn Finder.hits(s: Finder) -> Vec<Hit> {
+    let list: Vec<Hit> = []
+    for i in 0..20 { list.push(Hit { group: if i < 10 { "Threads" } else { "Pages" }, label: "Line ${i}" }) }
+    list.retain({ x => std.text.contains(std.text.lower(x.label), std.text.lower(s.query)) })
+    list
+}
+
+priv fn draw_finder(s: Finder, mut v: ui.View<SearchAct>) { search_window(mut v, s.look, "search", s.query, s.hits(), s.chosen, { move act => move act }) }
+
+priv fn find_on(mut s: Finder, move act: SearchAct, move cmds: ui.Cmds<SearchAct>) -> ui.Cmds<SearchAct> {
+    match move act {
+        .Type(text) => s.query = move text
+        .Move(by) => s.chosen = (s.chosen.to_i64() + by).to_u64()
+        .Pick(at) => s.picked = .Some(at)
+        .Close => s.closed = true
+    }
+    cmds
+}
+
+test "the arrows go through what was found, the list follows, and Enter picks" {
+    let s = Finder { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<SearchAct>(900.0, 700.0)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_finder)
+    let field = scene.rect_of(search_field(ui.key("search"))) ?? ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    assert field.w > 500.0
+    scene.input_with(mut s, .Down { x: field.x + 9.0, y: field.y + 9.0 }, draw_finder, find_on)
+    scene.input_with(mut s, .Up { x: field.x + 9.0, y: field.y + 9.0 }, draw_finder, find_on)
+    assert search_turn(scene, ui.key("search"), s.chosen) == 0.0
+    for _ in 0..15 { scene.input_with(mut s, .Key { key: .Down }, draw_finder, find_on) }
+    scene.input_with(mut s, .Key { key: .Up }, draw_finder, find_on)
+    assert s.chosen == 14
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_finder)
+    let turn = search_turn(scene, ui.key("search"), s.chosen)
+    assert turn > 0.0
+    scene.input_with(mut s, .Wheel { x: field.x, y: field.y + 90.0, dy: turn, precise: true }, draw_finder, find_on)
+    scene.invalidate()
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_finder)
+    assert std.f32.abs(search_turn(scene, ui.key("search"), s.chosen)) < 1.0
+    scene.input_with(mut s, .Key { key: .Enter }, draw_finder, find_on)
+    assert s.picked is .Some(14)
+    scene.input_with(mut s, .Commit { text: "line 7" }, draw_finder, find_on)
+    assert s.hits().len() == 1
+    scene.input_with(mut s, .Key { key: .Escape }, draw_finder, find_on)
+    assert s.closed
+}
+
+test "what was typed is found in a line whatever its capitals are" {
+    assert match_of("Deep links for the app", "deep link") == (0, 9)
+    assert match_of("Fix the streak", "streak") == (8, 14)
+    assert match_of("Fix the streak", "") == (0, 0)
+    assert match_of("Fix the streak", "board") == (0, 0)
+}
