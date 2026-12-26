@@ -72,7 +72,8 @@ pub struct MenuItem {
     icon: Option<Icon> = .None
     /// The color of the icon, for a state or a project.
     hue: Option<Hue> = .None
-    /// It takes the place of the icon.
+    /// Either takes the place of the icon.
+    status: Option<Status> = .None
     face: Option<Face> = .None
     /// How many there are of it. Zero shows nothing.
     count: u64 = 0
@@ -101,7 +102,7 @@ pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, sha
     let here = look.live.focus == v.scope_id().child(key).child("press")
     let row = Press { fill: if shape.checked || shape.open || here { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: ui.Color.clear() }
     row_of(mut v, look, key, label, row, look.fit(if shape.roomy { 32.0 } else { 28.0 }, 44.0), ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
-        if shape.face is .Some(who) { avatar(mut v, look, card, "face", who, 16.0) } else if shape.icon is .Some(which) {
+        if shape.face is .Some(who) { avatar(mut v, look, card, "face", who, 16.0) } else if shape.status is .Some(status) { status_icon(mut v, look, card, "status", status) } else if shape.icon is .Some(which) {
             icon(mut v, "icon", which, if shape.destructive { red.text } else if !can { card.fourth } else if shape.hue is .Some(hue) { look.tone(hue).mark } else { card.second })
         }
         cut_words(mut v, "label", label, if look.phone { .Message } else { .Body }, ink)
