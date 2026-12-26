@@ -34,3 +34,28 @@ test "a panel stands out from its base" {
         assert bright(look.card.fill) > bright(look.base.fill)
     }
 }
+
+/// What a person sees: `ui` mixes light, and macOS lays that over the desktop by color values.
+priv fn seen(layers: [ui.Color], desktop: f32) -> f32 {
+    let (light, alpha): (f32, f32) = (0.0, 0.0)
+    for x in layers {
+        light = x.r * x.a + light * (1.0 - x.a)
+        alpha = x.a + alpha * (1.0 - x.a)
+    }
+    color_value(light) + desktop * (1.0 - alpha)
+}
+
+test "what lies on glass looks as it does in the canvas" {
+    for dark in [false, true] {
+        let look = Look.new(dark, 300.0)
+        look.glaze()
+        let sheet: f32 = if dark { 0.142 } else { 0.977 }
+        for desktop in [0.15f32, 0.5, 0.9] {
+            let bare = seen([look.veil], desktop)
+            assert std.f32.abs(bare - (sheet * 0.3 + desktop * 0.7)) < 0.01
+            // A row under the pointer is only a little different.
+            let step = seen([look.veil, look.sidebar.hover], desktop) - bare
+            assert if dark { step > 0.0 && step < 0.04 } else { step < 0.0 && step > -0.04 }
+        }
+    }
+}

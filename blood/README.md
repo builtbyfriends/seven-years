@@ -38,11 +38,13 @@ seven.dialog(mut v, look, "invite", 520.0, .Close) { v =>
 Most components take the `Ground` they lie on, such as `look.page`, `look.tray` or `look.base`. It has the colors that can be
 read there.
 
-Five things are up to the app. `gallery/main.blood` does them all.
+Six things are up to the app. `gallery/main.blood` does them all.
 
 - Call `seven.load_fonts` once, with the folder of the fonts.
 - After each step, put `seven.Live.read(scene, seconds)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
 - Count `seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
+- For glass behind the sidebar on a Mac: call `look.on_glass()` when the look is made, and `seven.sidebar_glass(mut window, look, width)`
+  before each `present`, with 0 while the sidebar is hidden. Without both the sidebar is one flat color.
 - For a `lines_field`, such as a `composer_field`: put `seven.Writing.read(scene)` in `look.writing` after each step, let it
   `follow` the field, and move the clipboard for `Copy`, `Cut` and `Paste`.
 - When `menu_keys`, `model_menu`, `filter_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
@@ -69,7 +71,7 @@ Everything here is one workspace, made for Blood 0.0.23. Glorb, which draws the 
 blood run gallery.main -- --fonts fonts
 ```
 
-This has not been tried on a Mac yet. On Linux, a package outside Blood's own repository can't link `ui` yet. There, copy `seven`,
+On Linux, a package outside Blood's own repository can't link `ui` yet. There, copy `seven`,
 `gallery`, `examples/cast` and `examples/phone` into `pkg/` of a checkout of Blood, and the folders `character`, `sim` and `glass`
 of Glorb into `pkg/glorb`. Take the `source` of each dependency out, and copy the grant to the `workspace.blood` there.
 
@@ -92,7 +94,9 @@ The other screens are `Chat`, `Sheet`, `Card`, `Library`, `Bots`, `Bot`, `MakeBo
 
 ## What `ui` can't do yet
 
-- Glass: only what floats can blur what is behind it, only on a Mac, and at most eight at a time. Elsewhere it is nearly solid.
+- Glass: only on a Mac. The sidebar shows the desktop, and only what floats can blur the page behind it, at most eight at a time.
+  Elsewhere it is nearly solid.
+- On a Mac, `ui` mixes light and macOS then mixes color values, so what lies on the sidebar's glass goes through `glazed`.
 - A box has one shadow, so the two of the design are one here.
 - Text in a message can't be selected.
 - On Linux, a text of several lines is drawn closer together than its line height. `prose` places each line itself, so it isn't.
