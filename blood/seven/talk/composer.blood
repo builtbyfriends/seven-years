@@ -54,17 +54,18 @@ pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Composer,
     let on = if disabled { look.tray } else { look.card }
     let ready = send is .Some(_)
     v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad: ui.Insets.all(if place is .InTray { 0.0 } else { GAP }) }) { v =>
+        let whole = v.scope_id()
         if shape.has_files { v.row("files", ui.Box { gap: GAP }) { v => files(mut v) } }
         v.row("in", ui.Box { gap: GAP, align: .End }) { v =>
             v.stack("card", ui.Box { h: .Fixed(room + around) }) { v =>
                 v.rect("surface", ui.Box { h: .Fill, style: v.style(if disabled { quiet(look) } else { raised(look, PANEL_RADIUS) }) })
                 v.row("in", ui.Box { h: .Fill, gap: 4.0, align: .End, pad: insets(8.0, 8.0, 12.0, 8.0) }) { v =>
-                    icon_button(mut v, look, on, "attach", "Attach", .Add, move attach, .Ghost, .Large)
+                    icon_button(mut v, look, on, "attach", "Add", .Add, move attach, .Ghost, .Large)
                     v.stack("field", ui.Box { h: .Fill, pad: insets(4.0, look.fit(5.0, 4.0), 4.0, look.fit(5.0, 4.0)) }) { v => field(mut v) }
                     if shape.end > 0.0 { v.row("end", ui.Box { w: .Fixed(shape.end), h: .Fixed(30.0) }) { v => end(mut v) } }
                 }
                 // The ring goes around the card, and the text in it is what has the keyboard.
-                if look.live.focus == v.scope_id().child("in").child("field").child("text") {
+                if look.live.focus == composer_text(whole) {
                     glow(mut v, look, look.live.w + BEFORE + after + AFTER, room + around, on.ink.with_alpha(0.5), even(PANEL_RADIUS), RING_IN)
                 }
             }
@@ -101,8 +102,10 @@ fn tray_style(look: Look, part: f32, hue: Option<Hue>) -> ui.Style {
 }
 
 pub struct Note {
-    /// Without an icon it has the spinner.
+    /// Without an icon and a face it has the spinner.
     icon: Option<Icon> = .None
+    /// The bot that the line is about.
+    face: Option<Face> = .None
     text: str
     /// The same as the hue of its tray.
     hue: Option<Hue> = .None
@@ -115,7 +118,7 @@ pub fn composer_note<Msg>(mut v: ui.View<Msg>, look: Look, key: str, note: Note,
     let on = look.tinted_tray(note.hue, note_part(note.hue))
     let own: Option<ui.Color> = if note.hue is .Some(hue) { .Some(look.tone(hue).text) } else { .None }
     v.row(key, bar(36.0, 8.0, sides(10.0, 4.0))) { v =>
-        if note.icon is .Some(sign) { icon(mut v, "icon", sign, own ?? on.second) } else { spinner(mut v, look, "icon", own ?? on.second) }
+        if note.face is .Some(who) { avatar(mut v, look, on, "face", who, 16.0) } else if note.icon is .Some(sign) { icon(mut v, "icon", sign, own ?? on.second) } else { spinner(mut v, look, "icon", own ?? on.second) }
         cut_words(mut v, "text", note.text, .Body, own ?? on.ink)
         if note.action.len() > 0 {
             v.row("link", tight(24.0, 0.0, sides(0.0, 8.0))) { v => link(mut v, look, "act", note.action, .MetaStrong, own ?? on.ink, move msg) }
@@ -130,6 +133,9 @@ pub fn composer_text_width(width: f32, end: f32 = 0.0) -> f32 { width - 2.0 * GA
 
 /// The height of a composer whose text is this high, without files.
 pub fn composer_height(look: Look, text: f32) -> f32 { std.f32.clamp(text, COMPOSER_LINE, COMPOSER_MOST) + look.fit(26.0, 24.0) }
+
+/// The field in a composer with this id. An app needs it to know which text the caret is in.
+pub fn composer_text(composer: ui.Id) -> ui.Id { composer.child("in").child("card").child("in").child("field").child("text") }
 
 /// What the person writes, in as many lines as it takes. `width` is the `composer_text_width`, and `lines_height` with it
 /// is the `height` of the composer. Enter sends.

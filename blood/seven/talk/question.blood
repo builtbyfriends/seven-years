@@ -21,8 +21,8 @@ pub struct Asked {
 
 /// What the person does with a question.
 pub enum AskedAct {
-    /// `row` is the answer to focus: give it to `ui.Cmds.focus`.
-    Pick { at: u64, row: ui.Id }
+    /// After a key, `row` is the answer to focus: give it to `ui.Cmds.focus`.
+    Pick { at: u64, row: Option<ui.Id> }
     /// A change of the person's own words, for `ui.TextField.apply_change`.
     Write(ui.FieldChange)
     Send
@@ -46,7 +46,7 @@ pub fn question<Msg>(mut v: ui.View<Msg>, look: Look, key: str, asked: Asked, ow
                 }
                 let answer = asked.answers[i]
                 v.stack("row", ui.Box { h: .Fill }) { v =>
-                    press_flat(mut v, look, answer.title, shape, .Some(act(.Pick { at: i, row: answer_id(whole, i) })))
+                    press_flat(mut v, look, answer.title, shape, .Some(act(.Pick { at: i, row: .None })))
                     v.describe(if i == asked.picked { ui.SELECTED } else { 0u8 }, "")
                     answer_keys(mut v, whole, i, asked.answers.len(), act)
                     v.row("in", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: sides(12.0, 12.0) }) { v =>
@@ -79,9 +79,9 @@ fn answer_id(whole: ui.Id, at: u64) -> ui.Id { whole.child("answer").index(at).c
 fn answer_keys<Msg>(mut v: ui.View<Msg>, whole: ui.Id, at: u64, count: u64, act: |move AskedAct| -> Msg) {
     let up = (at + count - 1) % count
     let down = (at + 1) % count
-    v.on_key(.Up, ui.Mods {}, act(.Pick { at: up, row: answer_id(whole, up) }))
-    v.on_key(.Down, ui.Mods {}, act(.Pick { at: down, row: answer_id(whole, down) }))
-    for i in 0..count { v.on_key(.Char { ch: 'a' + i.to_u32() }, ui.Mods {}, act(.Pick { at: i, row: answer_id(whole, i) })) }
+    v.on_key(.Up, ui.Mods {}, act(.Pick { at: up, row: .Some(answer_id(whole, up)) }))
+    v.on_key(.Down, ui.Mods {}, act(.Pick { at: down, row: .Some(answer_id(whole, down)) }))
+    for i in 0..count { v.on_key(.Char { ch: 'a' + i.to_u32() }, ui.Mods {}, act(.Pick { at: i, row: .Some(answer_id(whole, i)) })) }
 }
 
 /// The name of the answer at this place: A, B, C or D.
