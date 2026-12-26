@@ -137,6 +137,18 @@ fn break_lines<Msg>(mut v: ui.View<Msg>, spans: [Span], kind: Type, width: f32) 
     lines
 }
 
+/// Points below each other, each with a dot in front of its first line. `width` is for the dot too.
+pub fn bullets<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, points: [Vec<Span>], kind: Type, ink: ui.Color, width: f32) {
+    v.col(key, ui.Box {}) { v =>
+        for i in 0..points.len() {
+            v.row_ix(i, ui.Box { gap: 11.0, pad: sides(4.0, 0.0) }) { v =>
+                v.row("mark", tight(look.fit(22.0, 24.0), 0.0)) { v => disc(mut v, "dot", ink, 5.0) }
+                prose(mut v, look, on, "text", points[i], kind, ink, width - 20.0)
+            }
+        }
+    }
+}
+
 /// One line with strong words in it: what stands out is `on.ink` and the rest is `on.second`. The last span is cut when there is no room.
 fn phrase<Msg>(mut v: ui.View<Msg>, on: Ground, key: str, spans: [Span]) {
     v.row(key, ui.Box { h: .Fixed(20.0), gap: 3.5 }) { v =>

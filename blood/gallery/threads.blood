@@ -244,6 +244,8 @@ fn one_thread(mut v: ui.View<Msg>, s: App) {
         seven.prose(mut v, look, on, "text", [seven.plain("One reminder is left.")], .Message, on.ink, 740.0)
     }
     seven.crew_answer(mut v, look, on, "finished", pad, seven.Work { time: "2h 41m", open: true }, crew, "3 of 3 done", .Nothing) { v =>
-        seven.prose(mut v, look, on, "text", [seven.plain("All three are done.")], .Message, on.ink, 740.0)
+        seven.prose(mut v, look, on, "text", [seven.plain("All three are done:")], .Message, on.ink, 740.0)
+        let points: Vec<Vec<seven.Span>> = [[seven.plain("Links open "), seven.code("/c/:key")], [seven.plain("The board has an empty state")]]
+        seven.bullets(mut v, look, on, "points", points, .Message, on.ink, 740.0)
     }
 }

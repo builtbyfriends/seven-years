@@ -64,7 +64,8 @@ pub fn button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label:
     let (dressed, ink) = dress(look, on, shape.kind, shape.size)
     let dressed = if shape.on_tray { Press { radius: PANEL_RADIUS, ..dressed } } else { dressed }
     let small = shape.size is .Small
-    let side: f32 = if shape.kind is .Retry { 0.0 } else if small { 9.0 } else { 13.0 }
+    // A wide one has room to spare, and in a narrow column none to lose.
+    let side: f32 = if shape.kind is .Retry { 0.0 } else if shape.wide { 4.0 } else if small { 9.0 } else { 13.0 }
     let w: ui.Sizing = if shape.wide { .Fill } else { .Hug }
     let inside = ui.Box { gap: 6.0, align: .Center, justify: .Center, pad: sides(side, side) }
     let sent: Option<Msg> = if shape.loading { .None } else { move msg }
