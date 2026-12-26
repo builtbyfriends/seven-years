@@ -11,7 +11,7 @@ priv fn hear_asks(mut s: Asks, move msg: AskedAct, move cmds: ui.Cmds<AskedAct>)
     match move msg {
         .Pick { at, row } => {
             s.picked = at
-            cmds.focus(row)
+            if row is .Some(id) { cmds.focus(id) }
         }
         .Write(change) => { let _ = s.own.apply_change(change) }
         .Send => s.sent = true

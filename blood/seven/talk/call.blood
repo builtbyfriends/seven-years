@@ -36,6 +36,9 @@ priv const CALL_ROW: f32 = 36.0
 
 priv fn transcript_height(lines: u64) -> f32 { std.f32.min(lines.to_f32() * 26.0 + 10.0, LINES_MOST) }
 
+/// The place of the body in a `call_tray` with this id.
+pub fn call_inside(tray: ui.Id) -> ui.Id { tray.child("tray") }
+
 /// Draw a `composer` that is `InTray` in the body. While the transcript is closed, a button for it shows above the tray
 /// when the pointer is on it, so leave 32 free there.
 pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lines: [Line], act: |CallAct| -> Msg, body: |mut ui.View<Msg>| -> ()) {

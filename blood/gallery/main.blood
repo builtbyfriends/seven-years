@@ -103,7 +103,7 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         .Asked(act) => match move act {
             .Pick { at, row } => {
                 s.answer = at
-                cmds.focus(row)
+                if row is .Some(id) { cmds.focus(id) }
             }
             .Write(change) => { let _ = s.fields.message.apply_change(change) }
             .Send | .Later => ()
