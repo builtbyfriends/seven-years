@@ -18,3 +18,9 @@ test "the scale has at most three even steps and holds the highest bar" {
         assert scale_top(most) >= most
     }
 }
+
+test "a line stays in its plot, with the highest value at the top" {
+    assert height_of(4.0, 0.0, 4.0) == 6.0
+    assert height_of(0.0, 0.0, 4.0) == 138.0
+    assert height_of(9.0, 0.0, 4.0) == 6.0
+}

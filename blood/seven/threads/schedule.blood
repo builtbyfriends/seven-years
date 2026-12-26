@@ -21,6 +21,9 @@ pub struct ScheduleRow {
     every: str
     runs: Runs = .Well
     first: bool = false
+    last: bool = false
+    /// Its page is open next to the list.
+    open: bool = false
 }
 
 /// Schedules, in a card with a `schedule_row` for each.
@@ -34,9 +37,11 @@ pub fn schedule_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, row: Schedul
     let on = look.card
     let strong = look.kind(.BodyStrong)
     let plain = look.kind(.Body)
+    let (top, bottom): (f32, f32) = (if row.first { PANEL_RADIUS } else { 0.0 }, if row.last { PANEL_RADIUS } else { 0.0 })
+    let shape = Press { radii: .Some(ui.CornerRadii { tl: top, tr: top, br: bottom, bl: bottom }), ..open_row(on, row.open) }
     v.col(key, ui.Box {}) { v =>
         if !row.first { v.col("above", ui.Box { h: .Fixed(1.0), justify: .End }) { v => across(mut v, "line", on.line) } }
-        row_of(mut v, look, "row", "${row.who} ${row.does}", Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 48.0, ui.Box { gap: 12.0, align: .Center, pad: sides(10.0, 28.0) }, .Some(move msg)) { v, _ =>
+        row_of(mut v, look, "row", "${row.who} ${row.does}", shape, 48.0, ui.Box { gap: 12.0, align: .Center, pad: sides(10.0, 28.0) }, .Some(move msg)) { v, _ =>
             avatar(mut v, look, on, "face", row.face, 30.0, row.presence)
             v.col("words", ui.Box {}) { v =>
                 v.row("first", bar(20.0, 8.0)) { v =>
@@ -56,6 +61,7 @@ pub fn schedule_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, row: Schedul
                 }
             }
         }
+        v.describe(if row.open { ui.SELECTED } else { 0u8 }, "")
     }
 }
 
@@ -76,7 +82,7 @@ pub fn flow_step<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, hue:
 /// What a step is, in large words, with a line below it.
 pub fn flow_text<Msg>(mut v: ui.View<Msg>, look: Look, title: str, text: str = "") {
     v.col("text", ui.Box { gap: 4.0, pad: insets(16.0, 12.0, 16.0, 12.0) }) { v =>
-        paragraph(mut v, "title", title, .PhoneRowStrong, look.card.ink)
+        paragraph(mut v, "title", title, if look.phone { .PhoneRowStrong } else { .PanelTitle }, look.card.ink)
         if text.len() > 0 { paragraph(mut v, "text", text, .Body, look.card.second) }
     }
 }
@@ -115,11 +121,11 @@ pub fn flow_link<Msg>(mut v: ui.View<Msg>, look: Look, key: str) {
     }
 }
 
-/// One time that it ran, in an `item_list`.
-pub fn run_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, status: Status, text: str, time: str, move msg: Msg) {
+/// One time that it ran, or one thing that a bot did, in an `item_list`.
+pub fn run_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, sign: Sign, text: str, time: str, move msg: Msg) {
     let on = look.card
-    row_of(mut v, look, key, text, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, 32.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
-        status_icon(mut v, look, on, "status", status)
+    row_of(mut v, look, key, text, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }, look.fit(28.0, 32.0), ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        sign_of(mut v, look, on, sign)
         cut_words(mut v, "text", text, .Body, on.second)
         words(mut v, "time", time, .Figures, on.third)
     }

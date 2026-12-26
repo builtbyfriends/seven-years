@@ -51,7 +51,7 @@ pub fn bar_head<Msg>(mut v: ui.View<Msg>, look: Look, head: BarHead, body: |mut 
         avatar(mut v, look, on, "face", head.face, 34.0, head.presence)
         v.col("words", ui.Box {}) { v =>
             v.row("first", bar(24.0, 8.0)) { v =>
-                words(mut v, "name", head.name, .PhoneTitle, on.ink)
+                words(mut v, "name", head.name, if look.phone { .PhoneTitle } else { .PanelTitle }, on.ink)
                 if head.tag.len() > 0 { tag(mut v, on, head.tag) }
             }
             cut_words(mut v, "text", head.text, .Meta, on.third)

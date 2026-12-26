@@ -75,21 +75,21 @@ fn schedules(mut v: ui.View<Msg>, s: App) {
                     seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Scout", does: "triages new Sentry errors", face: cast.scout.face(), next: "in 12m", every: "Every hour", first: true }, .Open(9))
                     seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Maya", does: "posts the design check-in", face: maya, presence: .Some(.Away), next: "4 PM", every: "Thursdays at 4 PM" }, .Open(9))
                     seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Juno", does: "sends streak reminders", face: cast.patch.face(), next: "8 PM", every: "Every day at 8 PM" }, .Open(9))
-                    seven.schedule_row(mut v, look, "d", seven.ScheduleRow { who: "PR Steward", does: "rebases open pull requests on main", face: cast.ledger.face(), next: "in 3h", every: "Every 6 hours · last run failed", runs: .Failed }, .Open(9))
+                    seven.schedule_row(mut v, look, "d", seven.ScheduleRow { who: "PR Steward", does: "rebases open pull requests on main", face: cast.ledger.face(), next: "in 3h", every: "Every 6 hours · last run failed", runs: .Failed, last: true }, .Open(9))
                 }
             }
             seven.fold_tray(mut v, look, "week", "This week", 3, true, .Nothing) { v =>
                 seven.schedule_list(mut v, look, "list") { v =>
                     seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Ledger", does: "writes the standup notes", face: cast.ledger.face(), next: "Fri 9 AM", every: "Weekdays at 9 AM", first: true }, .Open(9))
                     seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Atlas", does: "sorts new threads", face: .Picture { image: cast.atlas.small }, next: "Sun", every: "Sundays at 6 PM" }, .Open(9))
-                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Nora", does: "posts the Monday plan", face: nora, presence: .Some(.Online), next: "Mon", every: "Mondays at 9 AM" }, .Open(9))
+                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Nora", does: "posts the Monday plan", face: nora, presence: .Some(.Online), next: "Mon", every: "Mondays at 9 AM", last: true }, .Open(9))
                 }
             }
         }
         if s.range != 1 {
             seven.fold_tray(mut v, look, "paused", "Paused", 1, true, .Nothing) { v =>
                 seven.schedule_list(mut v, look, "list") { v =>
-                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Echo", does: "answers the #help backlog", face: cast.ledger.face(), next: "Paused", every: "Every day at noon", runs: .Paused, first: true }, .Open(9))
+                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Echo", does: "answers the #help backlog", face: cast.ledger.face(), next: "Paused", every: "Every day at noon", runs: .Paused, first: true, last: true }, .Open(9))
                 }
             }
         }
@@ -127,7 +127,7 @@ fn schedule(mut v: ui.View<Msg>, s: App) {
         seven.fold_tray(mut v, look, "runs", "Earlier runs", 3, s.open, .Fold) { v =>
             seven.item_list(mut v, look, "list") { v =>
                 let times = ["Dec 7 9:00 AM", "Nov 30 9:00 AM", "Nov 23 9:00 AM"]
-                for i in 0..times.len() { v.col_ix(i, ui.Box {}) { v => seven.run_row(mut v, look, "run", .Done, "Posted to #general", times[i], .Nothing) } }
+                for i in 0..times.len() { v.col_ix(i, ui.Box {}) { v => seven.run_row(mut v, look, "run", .Status(.Done), "Posted to #general", times[i], .Nothing) } }
             }
         }
     }

@@ -77,7 +77,7 @@ pub fn facts<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |
 /// One fact: its name, and what the body draws at the end.
 @inline
 pub fn fact<Msg>(mut v: ui.View<Msg>, look: Look, name: str, body: |mut ui.View<Msg>| -> ()) {
-    v.row(name, bar(28.0, 8.0, sides(12.0, 12.0))) { v =>
+    v.row(name, bar(28.0, 6.0, sides(8.0, 8.0))) { v =>
         cut_words(mut v, "name", name, .Body, look.card.second)
         body(mut v)
     }
