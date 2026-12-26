@@ -56,6 +56,15 @@ pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, rem
     v.row(key, ui.Box { style: v.style(raised(look, 12.0)), ..tight(24.0, 0.0, sides(8.0, 8.0)) }) { v => diff_stat(mut v, look, "lines", added, removed) }
 }
 
+/// A file that changed, below the message that says so.
+pub fn changed_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, added: u64, removed: u64) {
+    v.row(key, ui.Box { style: v.style(raised(look, 12.0)), ..tight(24.0, 4.0, sides(8.0, 8.0)) }) { v =>
+        icon(mut v, "icon", .File, look.card.second)
+        words(mut v, "name", name, .Meta, look.card.second)
+        diff_stat(mut v, look, "lines", added, removed)
+    }
+}
+
 /// A file that will go with a message, and a button that takes it out again. On a message box, with `on_base`, only a
 /// folder has a sign.
 pub fn file_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, size: str, move remove: Option<Msg>, sign: Option<Icon> = .Some(.File), on_base: bool = false) {

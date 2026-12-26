@@ -114,7 +114,7 @@ pub fn answer<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, key: 
 pub struct CrewMember { face: Face, name: str, text: str, status: Status }
 
 /// An answer that several bots work on: a tray with a row for each of them. `done` is how far they are, such as "2 of 4 done".
-/// While it is folded, their faces are at the end of the line with the name.
+/// While it is folded, their faces are at the end of the line with the name. Fold it when the last of them is done.
 @inline
 pub fn crew_answer<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, author: Author, work: Work, crew: [CrewMember], done: str, move toggle: Msg, body: |mut ui.View<Msg>| -> ()) {
     message_with(mut v, look, key, { v => crew_tray(mut v, look, on, author, work, crew, done, toggle) }) { v => body(mut v) }
@@ -233,6 +233,27 @@ pub fn actions<Msg>(mut v: ui.View<Msg>, body: |mut ui.View<Msg>| -> ()) { v.row
 
 @inline
 pub fn reactions<Msg>(mut v: ui.View<Msg>, body: |mut ui.View<Msg>| -> ()) { v.row("reactions", ui.Box { gap: 4.0 }) { v => body(mut v) } }
+
+/// Opens the chat thread below a message. `faces` are the ones who wrote in it, and `last` says when, such as "Last at 9:24 AM".
+/// Draw it last in a `message`, and `open` while the thread is next to the chat. Its words start a little left of the message, so that its faces lie below the text.
+pub fn replies<Msg>(mut v: ui.View<Msg>, look: Look, key: str, faces: [Face], count: u64, last: str, open: bool, move msg: Msg) {
+    let on = if open { look.card } else { look.page }
+    let text = if count == 1 { "1 reply" } else { "${count} replies" }
+    let shape = if open {
+        Press { fill: on.fill, hover: on.hover, pressed: on.pressed, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink }
+    } else {
+        Press { hover: on.hover, pressed: on.pressed, ring: on.ink }
+    }
+    // It is wider than this row, which it leaves at the left.
+    let wide = std.f32.ceil(v.measure_text(text, Type.BodyStrong.font()) + v.measure_text(last, Type.BodyFigures.font())) + 12.0 * faces.len().to_f32() + 32.0
+    v.row(key, ui.Box { w: .Fixed(wide - 8.0), justify: .End }) { v =>
+        press(mut v, look, "open", text, shape, .Fixed(wide), .Fixed(look.fit(28.0, 44.0)), ui.Box { gap: 6.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+            avatar_group(mut v, look, on, "faces", faces, 16.0)
+            words(mut v, "count", text, .BodyStrong, on.ink)
+            words(mut v, "last", last, .BodyFigures, on.third)
+        }
+    }
+}
 
 pub struct Tool { icon: Icon, label: str }
 

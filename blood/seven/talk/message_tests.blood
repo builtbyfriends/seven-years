@@ -34,3 +34,44 @@ test "a message knows that the pointer is on it, and its toolbar can be used" {
     scene.input_with(mut state, .Up { x: copy.x + 5.0, y: copy.y + 5.0 }, draw_chat, hear)
     assert state.used == .Some(1)
 }
+
+test "columns get their longest word first, and then what they want" {
+    let wide = share_width([60.0, 80.0], [100.0, 300.0], 260.0)
+    assert wide[0] == 60.0 + 40.0 * 120.0 / 260.0
+    assert std.f32.abs(wide[0] + wide[1] - 260.0) < 0.01
+    let roomy = share_width([60.0, 80.0], [100.0, 300.0], 800.0)
+    assert roomy[0] == 200.0 && roomy[1] == 600.0
+}
+
+priv struct Letter { look: Look, opened: Option<u64> = .None }
+
+priv fn draw_letter(s: Letter, mut v: ui.View<u64>) {
+    v.col("letter", ui.Box { pad: ui.Insets.all(20.0) }) { v =>
+        linked_prose(mut v, s.look, s.look.page, "text", [plain("See "), link_to("PR #214")], .Message, s.look.page.ink, 300.0) { at => at }
+        replies(mut v, s.look, "replies", [Face.person("Sam", .Red)], 2, "Last at 9:24 AM", true, 9)
+    }
+}
+
+priv fn open_letter(mut s: Letter, move msg: u64, move cmds: ui.Cmds<u64>) -> ui.Cmds<u64> {
+    s.opened = .Some(msg)
+    cmds
+}
+
+test "a link opens its span, and replies start left of the message" {
+    let state = Letter { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<u64>(400.0, 200.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_letter)
+    let letter = ui.key("letter")
+    let link = letter.child("text").index(0).child("piece").index(1).child("link").child("press")
+    for (id, wanted) in [(link, 1u64), (letter.child("replies").child("open").child("press"), 9)] {
+        let at = scene.rect_of(id) ?? ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+        assert at.w > 0.0
+        let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0)
+        scene.input_with(mut state, .Down { x, y }, draw_letter, open_letter)
+        scene.input_with(mut state, .Up { x, y }, draw_letter, open_letter)
+        assert state.opened == .Some(wanted)
+    }
+    assert scene.rect_of(letter.child("replies").child("open")) is .Some(at) && at.x == 12.0
+}

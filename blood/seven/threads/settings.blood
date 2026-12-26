@@ -83,6 +83,23 @@ pub fn fact<Msg>(mut v: ui.View<Msg>, look: Look, name: str, body: |mut ui.View<
     }
 }
 
+/// What there is to know about someone, with a line between the rows. Put `data_row`s in the body.
+@inline
+pub fn data_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
+    tray(mut v, look, key) { v => card(mut v, look, "rows") { v => v.col("in", ui.Box { pad: ui.Insets.xy(12.0, 4.0) }) { v => body(mut v) } } }
+}
+
+pub fn data_row<Msg>(mut v: ui.View<Msg>, look: Look, name: str, value: str, first: bool) {
+    let on = look.card
+    v.stack(name, ui.Box { h: .Fixed(look.fit(32.0, 44.0)) }) { v =>
+        if !first { across(mut v, "line", on.strong_line) }
+        v.row("in", ui.Box { h: .Fill, gap: 12.0, align: .Center }) { v =>
+            cut_words(mut v, "name", name, look.kind(.Body), on.third)
+            words(mut v, "value", value, look.kind(.Body), on.ink)
+        }
+    }
+}
+
 priv const STEPS: u64 = 36
 
 /// The color that a person picks for themselves. `hue` goes from 0 to 360, and so does what `pick` gets. The arrow keys

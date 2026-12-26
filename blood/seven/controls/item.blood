@@ -13,6 +13,9 @@ pub struct Item {
     hue: Option<Hue> = .None
     title: str
     text: str
+    /// Someone, in place of the icon.
+    face: Option<Face> = .None
+    bot: bool = false
 }
 
 /// A document, a link or a file, in an `item_list`.
@@ -24,6 +27,25 @@ pub fn item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Item, move ms
             cut_words(mut v, "title", shape.title, look.kind(.Body), on.second)
             cut_words(mut v, "text", shape.text, .Meta, on.third)
         }
+    }
+}
+
+/// The same in a card of its own, 4 apart from the next one. Put these in a `side_tray`. Without a message it only says what it is.
+pub fn item_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Item, move msg: Option<Msg>) {
+    let on = look.card
+    v.stack(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)), h: .Fixed(look.fit(44.0, 48.0)) }) { v =>
+        if msg is .Some(go) { press_flat(mut v, look, shape.title, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, radius: PANEL_RADIUS }, .Some(go)) }
+        v.row("in", ui.Box { h: .Fill, gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }) { v =>
+            if shape.face is .Some(face) { avatar(mut v, look, on, "face", face, 30.0) } else { item_sign(mut v, look, shape, sign_plate(look, CONTROL_RADIUS)) }
+            v.col("words", ui.Box {}) { v =>
+                v.row("first", bar(20.0, 6.0)) { v =>
+                    words(mut v, "title", shape.title, look.kind(.Body), on.second)
+                    if shape.bot { tag(mut v, on, "BOT") }
+                }
+                cut_words(mut v, "text", shape.text, .Meta, on.third)
+            }
+        }
+        ring(mut v, look, v.scope_id().child("press"), on.ink, PANEL_RADIUS, RING_OUT)
     }
 }
 
@@ -70,6 +92,49 @@ pub fn image_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, ima
 
 /// How wide each of `count` pictures next to each other is, in an `item_list` that is `width` wide. Their row has 8 around and between them.
 pub fn image_width(width: f32, count: u64) -> f32 { (width - 2.0 * GAP - 8.0 * (count.to_f32() + 1.0)) / count.to_f32() }
+
+pub struct ImageCard {
+    /// Below the picture. An empty name leaves only the picture.
+    name: str = ""
+    image: Option<ui.ImageId> = .None
+    /// The person took this one, or a bot did for them.
+    picked: bool = false
+    width: f32 = 176.0
+}
+
+/// A picture that someone sent, or one of a few to pick from. It is empty while it loads. Draw several in a row, 8 apart.
+pub fn image_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: ImageCard, move msg: Option<Msg>) {
+    let on = look.card
+    let size = ui.Size { w: shape.width - 12.0, h: (shape.width - 12.0) * 0.625 }
+    let named = shape.name.len() > 0
+    let high = size.h + 12.0 + if named { 24.0 } else { 0.0 }
+    let can = msg is .Some(_)
+    // What is picked lies higher than the others.
+    let shadow = if shape.picked { Shadow { alpha: look.menu_shadow.alpha * 0.7, ..look.menu_shadow } } else { look.card_shadow }
+    let plate = Press { fill: on.fill, hover: on.fill, pressed: on.hover, line: look.card_edge, line_width: HAIRLINE, shadow, radius: PANEL_RADIUS, ring: on.ink }
+    v.stack(key, ui.Box { w: .Fixed(shape.width), h: .Fixed(high) }) { v =>
+        if can {
+            press_flat(mut v, look, shape.name, plate, move msg)
+            v.describe(if shape.picked { ui.SELECTED } else { 0u8 }, "")
+        } else {
+            v.rect("plate", ui.Box { style: v.style(raised(look, PANEL_RADIUS)), h: .Fill })
+        }
+        v.col("in", ui.Box { gap: 6.0, pad: ui.Insets.all(6.0) }) { v =>
+            let style = v.style(ui.Style { bg: .Some(look.inset.fill), radius: 6.0, clip_children: true })
+            v.stack("picture", ui.Box { style, h: .Fixed(size.h) }) { v => if shape.image is .Some(id) { v.image("image", size, id) } }
+            if named { v.row("name", ui.Box { pad: sides(4.0, 4.0) }) { v => cut_words(mut v, "text", shape.name, .MetaStrong, on.ink) } }
+        }
+        if shape.picked {
+            v.row("picked", ui.Box { justify: .End, pad: insets(0.0, 10.0, 10.0, 0.0) }) { v =>
+                v.stack("mark", ui.Box { w: .Fixed(16.0), h: .Fixed(16.0) }) { v =>
+                    disc(mut v, "disc", on.ink, 16.0)
+                    v.row("check", ui.Box { h: .Fill, ..middle() }) { v => icon(mut v, "icon", .Check, on.fill, 12.0) }
+                }
+            }
+        }
+        if can { ring(mut v, look, v.scope_id().child("press"), on.ink, PANEL_RADIUS, RING_OUT) }
+    }
+}
 
 /// A tray whose head opens and folds what is in it.
 @inline
