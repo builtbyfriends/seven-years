@@ -1,0 +1,102 @@
+namespace seven
+
+priv enum Came { Name(ui.FieldChange), Code(ui.FieldChange), Next, Did(u64) }
+
+priv struct Door { look: Look, name: ui.TextField = ui.TextField {}, code: ui.TextField = ui.TextField {}, went: u64 = 0, did: Vec<u64> = [] }
+
+priv fn draw_door(s: Door, mut v: ui.View<Came>) {
+    let look = s.look
+    v.stack("window", ui.Box.fill()) { v =>
+        gate(mut v, look, "gate", "Check your email", "We sent a code.", { v => gate_faces(mut v, look, [Face.person("Maya", .Cyan)]) }) { v =>
+            gate_card(mut v, look, "card", { v => gate_link(mut v, look, "other", "Sign in", .Some(.Next)) }) { v =>
+                text_field(mut v, look, look.card, "name", Field { label: "Your name" }, s.name, .Some(.Next)) { move change => .Name(move change) }
+                code_field(mut v, look, look.card, "code", CodeField { label: "Code" }, s.code, if is_code(s.code) { .Some(.Next) } else { .None }) { move change => .Code(move change) }
+            }
+            let tasks = [Task { icon: .Link, title: "Invite", text: "", action: "Copy link", done: true }, Task { icon: .Message, title: "Ask", text: "", action: "Ask" }]
+            checklist(mut v, look, "tasks", "First steps", tasks) { i => .Did(i) }
+        }
+    }
+}
+
+priv fn come(mut s: Door, move msg: Came, move cmds: ui.Cmds<Came>) -> ui.Cmds<Came> {
+    match move msg {
+        .Name(change) => { let _ = s.name.apply_change(change) }
+        .Code(change) => edit_code(mut s.code, change)
+        .Next => s.went += 1
+        .Did(at) => s.did.push(at)
+    }
+    cmds
+}
+
+priv struct Visit { scene: ui.Scene<Came>, window: ui.Window }
+
+priv fn visit(s: Door) -> Visit {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Came>(900.0, 900.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_door)
+    Visit { scene, window }
+}
+
+priv fn Visit.does(mut to: Visit, mut s: Door, input: ui.Input) {
+    to.scene.input_with(mut s, input, draw_door, come)
+    s.look.writing = Writing.read(to.scene)
+    to.scene.invalidate()
+    let _ = to.scene.step_with(s, mut to.window, ui.OutlineText {}, draw_door)
+}
+
+priv fn Visit.click(mut to: Visit, mut s: Door, id: ui.Id) {
+    let .Some(at) = to.scene.rect_of(id) else { assert false; return }
+    let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0)
+    to.does(mut s, .Down { x, y })
+    to.does(mut s, .Up { x, y })
+}
+
+priv fn in_card() -> ui.Id { ui.key("window").child("gate").child("card").child("tray").child("card").child("in") }
+
+test "a code takes digits only, and a paste fills every box" {
+    let s = Door { look: Look.new(false, 300.0) }
+    let to = visit(s)
+    let field = in_card().child("code").child("box").child("press")
+    to.click(mut s, field)
+    assert s.look.writing.field == field
+    for key in ["4", "x", "7", " "] { to.does(mut s, .Commit { text: key.clone() }) }
+    assert s.code.value == "47"
+    to.does(mut s, .Key { key: .Backspace })
+    assert s.code.value == "4"
+    to.does(mut s, .Key { key: .Enter })
+    assert s.went == 0
+    // The hidden caret can be anywhere, and the digit still goes in at the end.
+    to.does(mut s, .Key { key: .Home })
+    to.does(mut s, .Commit { text: "9" })
+    assert s.code.value == "49"
+    to.does(mut s, .Commit { text: "Your code is 471-902." })
+    assert s.code.value == "471902" && is_code(s.code)
+    to.does(mut s, .Commit { text: "5" })
+    assert s.code.value == "471902"
+    to.does(mut s, .Key { key: .Enter })
+    assert s.went == 1
+    to.does(mut s, .Key { key: .Char { ch: 97u32 }, mods: ui.Mods { cmd: true } })
+    to.does(mut s, .Commit { text: "8" })
+    assert s.code.value == "8"
+}
+
+test "Enter in a field goes on, and the foot has another way" {
+    let s = Door { look: Look.new(false, 300.0) }
+    let to = visit(s)
+    to.click(mut s, in_card().child("name").child("box").child("press"))
+    to.does(mut s, .Commit { text: "Robin" })
+    to.does(mut s, .Key { key: .Enter })
+    assert s.name.value == "Robin" && s.went == 1
+    to.click(mut s, ui.key("window").child("gate").child("card").child("tray").child("foot").child("other").child("press"))
+    assert s.went == 2
+}
+
+test "a task has a button until it is done" {
+    let s = Door { look: Look.new(false, 300.0) }
+    let to = visit(s)
+    let tasks = ui.key("window").child("gate").child("tasks").child("tasks")
+    assert to.scene.rect_of(tasks.child("task").index(0).child("in").child("act")) is .None
+    to.click(mut s, tasks.child("task").index(1).child("in").child("act").child("press"))
+    assert s.did == [1]
+}

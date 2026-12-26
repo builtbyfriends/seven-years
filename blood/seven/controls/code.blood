@@ -1,0 +1,81 @@
+/// A code that came by email, with a box for each digit.
+namespace seven
+
+/// How many digits a code has.
+pub const CODE_LENGTH: u64 = 6
+priv const CODE_HEIGHT: f32 = 48.0
+
+pub struct CodeField {
+    /// Above the boxes.
+    label: str
+    /// Below them. `error` takes its place, with a red line around the boxes.
+    help: str = ""
+    error: str = ""
+}
+
+/// The person writes in one field, so that a paste fills every box, and the boxes are drawn here. Give what it sends to
+/// `edit_code`. `enter` is what Enter does. The caret needs `look.writing`, as for a `lines_field`.
+pub fn code_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: CodeField, value: ui.TextField, move enter: Option<Msg> = .None, send: |move ui.FieldChange| -> Msg) {
+    v.col(key, ui.Box { gap: 8.0 }) { v =>
+        field_label(mut v, on, shape.label)
+        v.stack("box", ui.Box { h: .Fixed(CODE_HEIGHT) }) { v =>
+            let id = v.scope_id().child("press")
+            let held = look.writing.field == id
+            let wrong = shape.error.len() > 0
+            let all = held && value.value.len() > 0 && value.selection.start() == 0 && value.selection.end() == value.value.len()
+            let next = std.num.min<u64>(value.value.len(), CODE_LENGTH - 1)
+            v.row("digits", ui.Box { h: .Fill, gap: 8.0 }) { v =>
+                for i in 0..CODE_LENGTH {
+                    let here = held && (all || i == next)
+                    let line = if wrong { look.tone(.Red).mark } else if here { look.card.ink } else { look.card_line }
+                    let plate = ui.Style { border: .Some(line), ..control(look, CONTROL_RADIUS) }
+                    v.row_at("digit", i, ui.Box { style: v.style(plate), h: .Fill, ..middle() }) { v =>
+                        if i < value.value.len() { words(mut v, "text", value.value[i..i + 1], .Figure, look.card.ink) } else if here {
+                            v.rect("caret", ui.Box { style: v.style(ui.Style { bg: .Some(look.card.ink) }), w: .Fixed(1.5), h: .Fixed(22.0) })
+                        }
+                    }
+                    v.decorative()
+                }
+            }
+            // A field that is fully clear gets no keys, so it is nearly clear.
+            let clear: Option<ui.Color> = .Some(ui.Color.clear())
+            v.text_field("press", shape.label, value, ui.FieldSpec { w: .Fill, h: .Fill, style: v.style(ui.Style { color: clear, hover_color: clear, pressed_color: clear, caret_ink: clear, bg: clear, opacity: 0.002, font: ui.Font.sized(13.0, Type.Body.font().face) }) }, { move change => send(move change) })
+            if move enter is .Some(msg) { v.on_key(.Enter, ui.Mods {}, move msg) }
+        }
+        if shape.error.len() > 0 { paragraph(mut v, "error", shape.error, .Meta, look.tone(.Red).text) } else if shape.help.len() > 0 { paragraph(mut v, "help", shape.help, .Meta, on.third) }
+    }
+}
+
+/// Only digits stay, and no more than there are boxes. They go in at the end, wherever the hidden caret is.
+pub fn edit_code(mut f: ui.TextField, change: ui.FieldChange) {
+    let all = change.selection.start() == 0 && change.selection.end() == f.value.len()
+    let code = match change.operation {
+        .Type | .Commit | .Paste => {
+            let new = digits_of(change.text)
+            // Something else than a digit changes nothing, also when all of it is picked.
+            if new.len() == 0 { return }
+            if all || new.len() >= CODE_LENGTH { new } else { "${f.value}${new}" }
+        }
+        .Backspace | .ForwardDelete | .Cut => if all || f.value.len() == 0 { "" } else { f.value[0..f.value.len() - 1].clone() }
+        .Select => {
+            // All of it can be picked, and nothing less.
+            let _ = f.apply_change(change)
+            if !all { f.select(f.value.len(), f.value.len()) }
+            return
+        }
+        .Undo | .Redo => return
+    }
+    f.set(code[0..std.num.min<u64>(code.len(), CODE_LENGTH)])
+}
+
+/// The whole code is there.
+pub fn is_code(f: ui.TextField) -> bool { f.value.len() == CODE_LENGTH }
+
+priv fn digits_of(text: str) -> str {
+    let digits = std.bytes.Bytes.new()
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= 48u8 && b <= 57u8 { digits.push_byte(b) }
+    }
+    std.text.from_utf8_lossy(digits.view_of())
+}

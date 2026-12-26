@@ -183,3 +183,38 @@ fn hits(s: App) -> Vec<seven.Hit> {
     all.push(seven.Hit { group: "Actions", label: "New thread “${query}”", icon: .Add })
     all
 }
+
+/// Before the app: who invites and the fields, the emailed code, and then the first things to do.
+fn sign_up(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let card = look.card
+    let faces = [s.cast.scout.face(), seven.Face.person("Maya", .Purple), s.cast.juno.face()]
+    v.row("gates", ui.Box { h: .Fixed(560.0) }) { v =>
+        seven.gate(mut v, look, "invite", "Maya invited you to Acme Studio", "Maya and Sam build things there with three bots.", { v => seven.gate_faces(mut v, look, faces) }) { v =>
+            seven.gate_card(mut v, look, "card", { v =>
+                seven.gate_words(mut v, look, "have", "Have an account?")
+                seven.gate_link(mut v, look, "in", "Sign in", .Some(.Nothing))
+            }) { v =>
+                seven.text_field(mut v, look, card, "name", seven.Field { label: "Your name" }, s.fields.empty) { move _ => .Nothing }
+                seven.text_field(mut v, look, card, "email", seven.Field { label: "Email", help: "We send a code to this address. No password." }, s.fields.email) { move _ => .Nothing }
+                seven.button(mut v, look, card, "join", "Join Acme Studio", seven.Button { kind: .Solid, size: .Large, wide: true }, .Some(.Nothing))
+            }
+        }
+        seven.gate(mut v, look, "code", "Check your email", "We sent a six digit code to robin@example.com.", { v => seven.gate_faces(mut v, look, faces) }) { v =>
+            seven.gate_card(mut v, look, "card", { v =>
+                seven.gate_link(mut v, look, "again", "Send it again", .Some(.Nothing))
+                seven.gate_link(mut v, look, "change", "Change email", .Some(.Nothing))
+            }) { v =>
+                seven.code_field(mut v, look, card, "code", seven.CodeField { label: "Code" }, s.fields.code) { move change => .Code(move change) }
+                seven.code_field(mut v, look, card, "wrong", seven.CodeField { label: "Code", error: "That isn’t the code. Look at the newest email." }, s.fields.code) { move _ => .Nothing }
+                seven.button(mut v, look, card, "go", "Continue", seven.Button { kind: .Solid, size: .Large, wide: true }, .Some(.Nothing))
+            }
+        }
+    }
+    let tasks = [
+        seven.Task { icon: .PersonAdd, title: "Invite a friend", text: "Send a link. They land right here.", action: "Copy link", done: true }
+        seven.Task { icon: .Message, title: "Ask for something", text: "Habit tracker plans it and picks bots to help.", action: "Ask" }
+        seven.Task { icon: .Bot, title: "Connect a model", text: "Bots think with your own account or key.", action: "Sign in" }
+    ]
+    v.col("first", ui.Box { w: .Fixed(592.0) }) { v => seven.checklist(mut v, look, "tasks", "First steps", tasks) { _ => .Nothing } }
+}

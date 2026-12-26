@@ -15,9 +15,9 @@ pub struct Field {
     disabled: bool = false
 }
 
-/// One line. Its message is a change for `ui.TextField.apply_change`.
+/// One line. Its message is a change for `ui.TextField.apply_change`. `enter` is what Enter does.
 @inline
-pub fn text_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: Field, value: ui.TextField, send: |move ui.FieldChange| -> Msg) {
+pub fn text_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, shape: Field, value: ui.TextField, move enter: Option<Msg> = .None, send: |move ui.FieldChange| -> Msg) {
     v.col(key, ui.Box { gap: 6.0 }) { v =>
         if shape.label.len() > 0 { field_label(mut v, on, shape.label, shape.optional) }
         v.stack("box", ui.Box { h: .Fixed(32.0) }) { v =>
@@ -39,6 +39,7 @@ pub fn text_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, sh
                 let ink = if !empty { look.card.ink } else if shape.hint.len() > 0 || shape.label.len() == 0 { look.card.third } else { ui.Color.clear() }
                 let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(13.0, Type.Body.font().face), text_align: .Some(.Left), pad: sides(left, 9.0) })
                 v.text_field("press", if shape.hint.len() > 0 { shape.hint } else { shape.label }, value, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(move change) })
+                if move enter is .Some(msg) { v.on_key(.Enter, ui.Mods {}, move msg) }
                 ring(mut v, look, v.scope_id().child("press"), if shape.error.len() > 0 { look.tone(.Red).mark } else { look.card.ink }, CONTROL_RADIUS, RING_FIELD)
             }
         }
