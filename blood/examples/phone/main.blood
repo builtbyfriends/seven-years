@@ -3,7 +3,7 @@
 /// `--screen Board` starts on another screen, and `--dark` in the dark. `--headless-render out.png` makes a picture.
 namespace phone
 
-pub enum Msg { Nothing, Open(u64), Dark, Hue(f32), Turn, Fold, Write(seven.LinesEdit), Send, Call(seven.CallAct), Range(u64), Days(u64), Metric(u64), Color(u64), Asked(seven.AskedAct) }
+pub enum Msg { Nothing, Open(u64), Dark, Hue(f32), Turn, Fold, Write(seven.LinesEdit), Send, Call(seven.CallAct), Range(u64), Days(u64), Metric(u64), Color(u64), Asked(seven.AskedAct), Filter(seven.FilterAct), Filters(bool) }
 
 pub struct Fields { message: ui.TextField, bot: ui.TextField, tone: ui.TextField, own: ui.TextField }
 
@@ -23,6 +23,10 @@ pub struct App {
     metric: u64 = 0
     color: u64 = 0
     answer: u64 = 1
+    /// The filter of the inbox: if it is open, and what is on in it.
+    filters: bool = false
+    unread: bool = false
+    wanted: Vec<str> = []
     /// What goes to the clipboard, and that the message waits for what is on it.
     copied: str = ""
     pasting: bool = false
@@ -48,6 +52,20 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
             .Deafen => s.hearing = if s.hearing is .Deafened { .On } else { .Deafened }
             .Transcript => s.transcript = !s.transcript
             .Open | .Leave | .Camera | .Share => ()
+        }
+        .Filters(open) => s.filters = open
+        .Filter(act) => match act {
+            .Unread => s.unread = !s.unread
+            .Value { group, value } => {
+                let name = filter_groups(s)[group].values[value].label.clone()
+                if s.wanted.any({ x => x == name }) { s.wanted.retain({ x => x != name }) } else { s.wanted.push(name) }
+            }
+            .Clear => {
+                s.unread = false
+                s.wanted = []
+            }
+            .Focus(id) => cmds.focus(id)
+            .Open { .. } | .Shut { .. } => ()
         }
         .Range(at) => s.range = at
         .Days(at) => s.days = at
@@ -78,8 +96,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
         let fields = Fields { message: ui.TextField {}, bot: typed("Patch"), tone: typed("Plain and short"), own: typed("") }
+        let filters = wanted == "InboxFilter"
         if wanted == "Asks" { seven.set_lines(mut fields.message, "Before Friday:\n- fix the deep link\n- pick an empty state") }
-        let state = App { look: seven.Look { phone: true, ..seven.Look.new(dark, 300.0) }, screen: SCREENS.find_index({ x => x == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }
+        let state = App { look: seven.Look { phone: true, ..seven.Look.new(dark, 300.0) }, screen: SCREENS.find_index({ x => x == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window), filters, unread: filters, wanted: if filters { ["Replies"] } else { [] } }
         state.cast.advance(mut window, 1.0)
         let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)
         if has(args, "--headless-render") {

@@ -73,7 +73,7 @@ fn small_parts(mut v: ui.View<Msg>, look: seven.Look, fields: Fields, logos: [se
     }
 }
 
-fn floating(mut v: ui.View<Msg>, look: seven.Look) {
+fn floating(mut v: ui.View<Msg>, look: seven.Look, all: cast.Cast) {
     v.row("menus", ui.Box { gap: 24.0 }) { v =>
         seven.base(mut v, look, "servers", 248.0) { v =>
             seven.menu_label(mut v, look, "Servers")
@@ -99,6 +99,7 @@ fn floating(mut v: ui.View<Msg>, look: seven.Look) {
         seven.model_menu(mut v, look, "models", "Scout", MODELS, 1, { _ => .Nothing }) { _ => .Nothing }
         }
     }
+    filters(mut v, look, all)
     seven.tray(mut v, look, "tray") { v =>
         seven.tray_label(mut v, look, "Needs you", .Some(.Purple)) { v => seven.pill(mut v, look, "open", "2 open", .Some(.Orange)) }
         seven.card(mut v, look, "thread") { v =>
@@ -112,5 +113,32 @@ fn floating(mut v: ui.View<Msg>, look: seven.Look) {
             }
         }
         seven.button_pair(mut v, look, "Approve", .Some(.Nothing), "Ask for changes", .Some(.Nothing))
+    }
+}
+
+/// The filter of an inbox with one of its groups open.
+priv fn filters(mut v: ui.View<Msg>, look: seven.Look, all: cast.Cast) {
+    let kinds: Vec<seven.FilterValue> = [
+        seven.FilterValue { label: "Needs you", icon: .StatusNeeds, hue: .Some(.Orange), count: 2, checked: true }
+        seven.FilterValue { label: "Mentions", icon: .Message, count: 1 }
+        seven.FilterValue { label: "Replies", icon: .Reply, count: 1, checked: true }
+        seven.FilterValue { label: "Updates", icon: .StatusDone, count: 3 }
+    ]
+    let from: Vec<seven.FilterValue> = [
+        seven.FilterValue { label: "Scout", face: .Some(all.scout.small_face()), count: 1 }
+        seven.FilterValue { label: "Maya", face: .Some(seven.Face.person("Maya", .Cyan)), count: 1, checked: true }
+        seven.FilterValue { label: "Juno", face: .Some(all.juno.small_face()), count: 1 }
+    ]
+    let groups = [
+        seven.FilterGroup { name: "Kind", icon: .Status, values: kinds }
+        seven.FilterGroup { name: "Project", icon: .Board, values: [seven.FilterValue { label: "Launch Pad", hue: .Some(.Blue), count: 5 }] }
+        seven.FilterGroup { name: "From", icon: .Person, values: from }
+    ]
+    v.row("filters", ui.Box { gap: 24.0 }) { v =>
+        seven.filter_menu(mut v, look, "filter", groups, false, .Some(0), 400.0) { _ => .Nothing }
+        v.row("button", ui.Box { gap: 6.0 }) { v =>
+            seven.sidebar_tool(mut v, look, "off", "Filter", .Filter, .Nothing)
+            seven.sidebar_tool(mut v, look, "on", "Filter", .Filter, .Nothing, seven.filters_on(groups, false))
+        }
     }
 }

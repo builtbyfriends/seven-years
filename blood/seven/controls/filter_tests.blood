@@ -1,0 +1,92 @@
+namespace seven
+
+@derive(Copy)
+priv enum Narrow { Did(FilterAct), Closed }
+
+priv struct Shelf { look: Look, unread: bool = false, on: Vec<str> = [], open: Option<u64> = .None, closed: bool = false }
+
+priv fn Shelf.groups(s: Shelf) -> Vec<FilterGroup> {
+    let list: Vec<FilterGroup> = []
+    for (name, labels) in [("Kind", ["Needs you", "Replies"]), ("From", ["Scout", "Maya"])] {
+        let values: Vec<FilterValue> = []
+        for label in labels { values.push(FilterValue { label: label.clone(), count: 1, checked: s.on.any({ x => x == label }) }) }
+        list.push(FilterGroup { name: name.clone(), icon: .Status, values })
+    }
+    list
+}
+
+priv fn draw_shelf(s: Shelf, mut v: ui.View<Narrow>) {
+    float_over(mut v, "over", 10.0, 10.0, .Closed) { v => filter_menu(mut v, s.look, "filter", s.groups(), s.unread, s.open, 400.0) { act => .Did(act) } }
+}
+
+priv fn narrow(mut s: Shelf, move msg: Narrow, move cmds: ui.Cmds<Narrow>) -> ui.Cmds<Narrow> {
+    match move msg {
+        .Closed => s.closed = true
+        .Did(act) => match act {
+            .Unread => s.unread = !s.unread
+            .Value { group, value } => {
+                let name = s.groups()[group].values[value].label.clone()
+                if s.on.any({ x => x == name }) { s.on.retain({ x => x != name }) } else { s.on.push(name) }
+            }
+            .Open { group, row } => {
+                s.open = .Some(group)
+                if row is .Some(id) { cmds.focus(id) }
+            }
+            .Shut { row } => {
+                s.open = .None
+                cmds.focus(row)
+            }
+            .Clear => {
+                s.unread = false
+                s.on = []
+            }
+            .Focus(id) => cmds.focus(id)
+        }
+    }
+    cmds
+}
+
+priv fn hit(mut scene: ui.Scene<Narrow>, mut s: Shelf, mut window: ui.Window, key: ui.KeyIn) {
+    scene.input_with(mut s, .Key { key }, draw_shelf, narrow)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_shelf)
+    s.look.live = Live.read(scene, 0.0)
+    scene.invalidate()
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_shelf)
+}
+
+test "the keyboard goes through the filter, into a group and back" {
+    let s = Shelf { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Narrow>(700.0, 500.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_shelf)
+    hit(mut scene, mut s, mut window, .Down)
+    hit(mut scene, mut s, mut window, .Space)
+    assert s.unread
+    hit(mut scene, mut s, mut window, .Down)
+    hit(mut scene, mut s, mut window, .Right)
+    assert s.open == .Some(0)
+    hit(mut scene, mut s, mut window, .Down)
+    hit(mut scene, mut s, mut window, .Space)
+    assert s.on.len() == 1 && s.on[0] == "Replies"
+    hit(mut scene, mut s, mut window, .Left)
+    assert s.open is .None
+    hit(mut scene, mut s, mut window, .Down)
+    hit(mut scene, mut s, mut window, .Right)
+    hit(mut scene, mut s, mut window, .Space)
+    assert s.open == .Some(1) && s.on.len() == 2 && filters_on(s.groups(), s.unread) == 3
+    hit(mut scene, mut s, mut window, .Left)
+    hit(mut scene, mut s, mut window, .Down)
+    hit(mut scene, mut s, mut window, .Space)
+    assert filters_on(s.groups(), s.unread) == 0
+    hit(mut scene, mut s, mut window, .Escape)
+    assert s.closed
+}
+
+test "values of one group widen the list, and groups narrow it" {
+    let s = Shelf { look: Look.new(false, 300.0), on: ["Needs you", "Replies", "Maya"] }
+    let groups = s.groups()
+    assert filter_passes(groups, ["Replies", "Maya"]) && filter_passes(groups, ["Needs you", "Maya"])
+    assert !filter_passes(groups, ["Replies", "Scout"]) && !filter_passes(groups, ["Updates", "Maya"])
+    assert !filter_passes(groups, ["Replies", ""])
+}

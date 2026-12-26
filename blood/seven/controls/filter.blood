@@ -1,0 +1,133 @@
+/// A menu that narrows a list. Several values can be on. Values of one group widen the list, and different groups narrow it.
+namespace seven
+
+pub struct FilterValue {
+    label: str
+    icon: Icon = .Board
+    hue: Option<Hue> = .None
+    /// It takes the place of the icon.
+    face: Option<Face> = .None
+    /// How many things in the list have it.
+    count: u64
+    checked: bool = false
+}
+
+/// A group has at least one value. Leave out one that has none.
+pub struct FilterGroup { name: str, icon: Icon, values: Vec<FilterValue> }
+
+/// What the person does in the menu. A `row` is what gets the keyboard, and the app gives it to `ui.Cmds.focus`.
+@derive(Copy)
+pub enum FilterAct {
+    Unread
+    Value { group: u64, value: u64 }
+    /// The values of a group show next to the menu.
+    Open { group: u64, row: Option<ui.Id> }
+    Shut { row: ui.Id }
+    Clear
+    Focus(ui.Id)
+}
+
+pub const FILTER_WIDTH: f32 = 256.0
+/// From the top of the menu to the values of its first group, whose first row is next to the name of the group.
+priv const VALUES_TOP: f32 = 69.0
+priv const FILTER_ROW: f32 = 28.0
+
+/// If something stays in the list. `tags` are the labels of its values, one for each group, and empty where it has none.
+pub fn filter_passes(groups: [FilterGroup], tags: [str]) -> bool {
+    for i in 0..groups.len() {
+        if checked_in(groups[i]) > 0 && !groups[i].values.any({ x => x.checked && x.label == tags[i] }) { return false }
+    }
+    true
+}
+
+/// How many values are on, and `unread` counts as one.
+pub fn filters_on(groups: [FilterGroup], unread: bool) -> u64 {
+    let on: u64 = if unread { 1 } else { 0 }
+    for group in groups { on += checked_in(group) }
+    on
+}
+
+priv fn checked_in(group: FilterGroup) -> u64 {
+    let on = 0u64
+    for x in group.values { if x.checked { on += 1 } }
+    on
+}
+
+/// Put it in `float_over`, which closes it. On a desk the values of the group at `open` are in a second menu beside it.
+/// A phone shows all of them at once, `width` wide and no higher than `height`, and it scrolls.
+/// The arrows go through the rows and into a group and back.
+pub fn filter_menu<Msg>(mut v: ui.View<Msg>, look: Look, key: str, groups: [FilterGroup], unread: bool, open: Option<u64>, height: f32, act: |FilterAct| -> Msg, width: f32 = FILTER_WIDTH) {
+    if look.phone { return all_filters(mut v, look, key, groups, unread, width, height, act) }
+    let here = v.scope_id().child(key)
+    let some = filters_on(groups, unread) > 0
+    let parts = here.child("menu").child("parts")
+    let rows: Vec<ui.Id> = [parts.child("all").child("unread").child("press")]
+    for i in 0..groups.len() { rows.push(parts.child("groups").child(groups[i].name).child("press")) }
+    if some { rows.push(here.child("menu").child("end").child("clear").child("press")) }
+    let inner: Vec<ui.Id> = []
+    if open is .Some(at) { if at < groups.len() { for x in groups[at].values { inner.push(here.child("beside").child("values").child("list").child(x.label).child("press")) } } }
+    let inside = inner.any({ id => id == look.live.focus })
+    filter_keys(mut v, look, if inside { inner } else { rows }, act)
+    v.stack(key, ui.Box { w: .Fixed(FILTER_WIDTH * 2.0), h: .Hug }) { v =>
+        if inside && open is .Some(at) { v.key(.Left, ui.Mods {}, act(.Shut { row: rows[at + 1] })) }
+        base(mut v, look, "menu", FILTER_WIDTH) { v =>
+            menu_label(mut v, look, "Filter by")
+            // One card with a line from side to side, which a panel has no room for.
+            v.col("parts", ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v =>
+                v.col("all", ui.Box { pad: ui.Insets.all(GAP) }) { v => menu_item(mut v, look, "unread", "Unread only", MenuItem { icon: .Some(.Inbox), several: true, checked: unread }, .Some(act(.Unread))) }
+                across(mut v, "line", look.card.line)
+                v.col("groups", ui.Box { pad: ui.Insets.all(GAP) }) { v =>
+                    for i in 0..groups.len() {
+                        let group = groups[i]
+                        let first = here.child("beside").child("values").child("list").child(group.values[0].label).child("press")
+                        // A click opens the group, and the keyboard goes into it too.
+                        let go = look.live.focus == rows[i + 1]
+                        if go { v.key(.Right, ui.Mods {}, act(.Open { group: i, row: .Some(first) })) }
+                        menu_item(mut v, look, group.name, group.name, MenuItem { icon: .Some(group.icon), count: checked_in(group), more: true, open: open == .Some(i) }, .Some(act(.Open { group: i, row: if go { .Some(first) } else { .None } })))
+                    }
+                }
+            }
+            if some { menu_panel(mut v, look, "end") { v => menu_item(mut v, look, "clear", "Clear filters", MenuItem { icon: .Some(.Close) }, .Some(act(.Clear))) } }
+        }
+        if open is .Some(at) {
+            if at < groups.len() {
+                v.col("beside", ui.Box { w: .Hug, pad: insets(FILTER_WIDTH - GAP - 1.0, VALUES_TOP + at.to_f32() * FILTER_ROW, 0.0, 0.0) }) { v =>
+                    base(mut v, look, "values", FILTER_WIDTH) { v => menu_panel(mut v, look, "list") { v => filter_values(mut v, look, groups[at], at, act) } }
+                }
+            }
+        }
+    }
+}
+
+priv fn filter_keys<Msg>(mut v: ui.View<Msg>, look: Look, rows: [ui.Id], act: |FilterAct| -> Msg) {
+    menu_keys(mut v, look, rows, 0) { id => act(.Focus(id)) }
+}
+
+priv fn filter_values<Msg>(mut v: ui.View<Msg>, look: Look, group: FilterGroup, at: u64, act: |FilterAct| -> Msg) {
+    for i in 0..group.values.len() {
+        let x = group.values[i]
+        menu_item(mut v, look, x.label, x.label, MenuItem { icon: .Some(x.icon), hue: x.hue, face: x.face, count: x.count, several: true, checked: x.checked }, .Some(act(.Value { group: at, value: i })))
+    }
+}
+
+priv fn all_filters<Msg>(mut v: ui.View<Msg>, look: Look, key: str, groups: [FilterGroup], unread: bool, width: f32, height: f32, act: |FilterAct| -> Msg) {
+    let some = filters_on(groups, unread) > 0
+    let row: f32 = 44.0
+    let high = row + 2.0 * GAP
+    for group in groups { high += GAP + 24.0 + 2.0 * GAP + group.values.len().to_f32() * (row + 2.0) - 2.0 }
+    if some { high += row + 3.0 * GAP }
+    base(mut v, look, key, width) { v =>
+        v.scroll("scroll", ui.Box { h: .Fixed(std.f32.min(high, height)) }) { v =>
+            v.col("in", ui.Box { gap: GAP }) { v =>
+                menu_panel(mut v, look, "all") { v => menu_item(mut v, look, "unread", "Unread only", MenuItem { icon: .Some(.Inbox), several: true, checked: unread }, .Some(act(.Unread))) }
+                for i in 0..groups.len() {
+                    v.col(groups[i].name, ui.Box {}) { v =>
+                        menu_label(mut v, look, groups[i].name)
+                        menu_panel(mut v, look, "list") { v => filter_values(mut v, look, groups[i], i, act) }
+                    }
+                }
+                if some { menu_panel(mut v, look, "end") { v => menu_item(mut v, look, "clear", "Clear filters", MenuItem { icon: .Some(.Close) }, .Some(act(.Clear))) } }
+            }
+        }
+    }
+}
