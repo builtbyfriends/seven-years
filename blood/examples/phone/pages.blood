@@ -1,5 +1,5 @@
-/// The pages that a phone opens on top of the ones in `phone`.
-namespace gallery
+/// The screens that open on top of the ones in `screens.blood`.
+namespace phone
 
 /// How wide a tray is, with 16 next to it on each side.
 priv const TRAY: f32 = 358.0
@@ -62,7 +62,7 @@ fn schedules(mut v: ui.View<Msg>, s: App) {
     let nora = seven.Face.person("Nora", .Accent)
     let views = [seven.Segment { label: "All" }, seven.Segment { label: "On" }, seven.Segment { label: "Paused" }]
     page(mut v, 4.0, 8.0, { v =>
-        seven.bar_button(mut v, look, "places", "Open the sidebar", .Sidebar, .Some(.Phone(4)), true)
+        seven.bar_button(mut v, look, "places", "Open the sidebar", .Sidebar, .Some(.Open(4)), true)
         v.row("title", ui.Box { w: .Fixed(89.0), h: .Fixed(28.0) }) { v => seven.bar_title(mut v, look, "Schedules") }
         seven.segmented(mut v, look, look.page, "views", views, s.range, .Some(156.0)) { i => .Range(i) }
         v.spacer("rest", .Fill, .Fill)
@@ -72,24 +72,24 @@ fn schedules(mut v: ui.View<Msg>, s: App) {
         if s.range != 2 {
             seven.fold_tray(mut v, look, "soon", "Next 24 hours", 4, s.open, .Fold) { v =>
                 seven.schedule_list(mut v, look, "list") { v =>
-                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Scout", does: "triages new Sentry errors", face: cast.scout.face(), next: "in 12m", every: "Every hour", first: true }, .Phone(9))
-                    seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Maya", does: "posts the design check-in", face: maya, presence: .Some(.Away), next: "4 PM", every: "Thursdays at 4 PM" }, .Phone(9))
-                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Juno", does: "sends streak reminders", face: cast.patch.face(), next: "8 PM", every: "Every day at 8 PM" }, .Phone(9))
-                    seven.schedule_row(mut v, look, "d", seven.ScheduleRow { who: "PR Steward", does: "rebases open pull requests on main", face: cast.ledger.face(), next: "in 3h", every: "Every 6 hours · last run failed", runs: .Failed }, .Phone(9))
+                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Scout", does: "triages new Sentry errors", face: cast.scout.face(), next: "in 12m", every: "Every hour", first: true }, .Open(9))
+                    seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Maya", does: "posts the design check-in", face: maya, presence: .Some(.Away), next: "4 PM", every: "Thursdays at 4 PM" }, .Open(9))
+                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Juno", does: "sends streak reminders", face: cast.patch.face(), next: "8 PM", every: "Every day at 8 PM" }, .Open(9))
+                    seven.schedule_row(mut v, look, "d", seven.ScheduleRow { who: "PR Steward", does: "rebases open pull requests on main", face: cast.ledger.face(), next: "in 3h", every: "Every 6 hours · last run failed", runs: .Failed }, .Open(9))
                 }
             }
             seven.fold_tray(mut v, look, "week", "This week", 3, true, .Nothing) { v =>
                 seven.schedule_list(mut v, look, "list") { v =>
-                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Ledger", does: "writes the standup notes", face: cast.ledger.face(), next: "Fri 9 AM", every: "Weekdays at 9 AM", first: true }, .Phone(9))
-                    seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Atlas", does: "sorts new threads", face: .Picture { image: cast.atlas.small }, next: "Sun", every: "Sundays at 6 PM" }, .Phone(9))
-                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Nora", does: "posts the Monday plan", face: nora, presence: .Some(.Online), next: "Mon", every: "Mondays at 9 AM" }, .Phone(9))
+                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Ledger", does: "writes the standup notes", face: cast.ledger.face(), next: "Fri 9 AM", every: "Weekdays at 9 AM", first: true }, .Open(9))
+                    seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Atlas", does: "sorts new threads", face: .Picture { image: cast.atlas.small }, next: "Sun", every: "Sundays at 6 PM" }, .Open(9))
+                    seven.schedule_row(mut v, look, "c", seven.ScheduleRow { who: "Nora", does: "posts the Monday plan", face: nora, presence: .Some(.Online), next: "Mon", every: "Mondays at 9 AM" }, .Open(9))
                 }
             }
         }
         if s.range != 1 {
             seven.fold_tray(mut v, look, "paused", "Paused", 1, true, .Nothing) { v =>
                 seven.schedule_list(mut v, look, "list") { v =>
-                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Echo", does: "answers the #help backlog", face: cast.ledger.face(), next: "Paused", every: "Every day at noon", runs: .Paused, first: true }, .Phone(9))
+                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Echo", does: "answers the #help backlog", face: cast.ledger.face(), next: "Paused", every: "Every day at noon", runs: .Paused, first: true }, .Open(9))
                 }
             }
         }
@@ -99,15 +99,15 @@ fn schedules(mut v: ui.View<Msg>, s: App) {
 fn schedule(mut v: ui.View<Msg>, s: App) {
     let look = s.look
     page(mut v, 12.0, 0.0, { v =>
-        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Phone(8)), true)
+        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Open(8)), true)
         seven.bar_head(mut v, look, seven.BarHead { name: "Monday plan", face: seven.Face.person("Nora", .Accent), text: "Nora", presence: .Some(.Online) }) { v =>
             seven.button(mut v, look, look.page, "send", "Send now", seven.Button {}, .Some(.Nothing))
             seven.bar_button(mut v, look, "more", "More", .More, .Some(.Nothing), true)
         }
     }) { v =>
         seven.flow_step(mut v, look, "trigger", "Trigger", .Orange, { v =>
-            seven.pill(mut v, look, "on", if s.web { "On" } else { "Off" }, .Some(if s.web { seven.Hue.Green } else { seven.Hue.Gray }))
-            seven.switch(mut v, look, look.tray, "switch", "Run this schedule", s.web, .Some(.Web))
+            seven.pill(mut v, look, "on", if s.runs { "On" } else { "Off" }, .Some(if s.runs { seven.Hue.Green } else { seven.Hue.Gray }))
+            seven.switch(mut v, look, look.tray, "switch", "Run this schedule", s.runs, .Some(.Turn))
         }) { v =>
             seven.flow_text(mut v, look, "Mondays at 9:00 AM", "Next run Mon, Dec 14 at 9:00 AM")
             seven.flow_foot(mut v, look) { v => seven.flow_fact(mut v, look, .Clock, "Runs", "every week", .None) }
@@ -137,7 +137,7 @@ fn appearance(mut v: ui.View<Msg>, s: App) {
     let look = s.look
     let themes = [seven.Segment { label: "Light" }, seven.Segment { label: "Dark" }, seven.Segment { label: "System" }]
     page(mut v, 8.0, 0.0, { v =>
-        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Phone(4)), true)
+        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Open(4)), true)
         seven.bar_title(mut v, look, "Appearance")
     }) { v =>
         seven.tray(mut v, look, "settings") { v =>
@@ -163,7 +163,7 @@ fn thread_card(mut v: ui.View<Msg>, s: App) {
     let on = look.page
     v.col("page", ui.Box { h: .Fill }) { v =>
         seven.phone_bar(mut v, "bar") { v =>
-            seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Phone(2)))
+            seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Open(2)))
             seven.bar_title(mut v, look, "Merge the deep link fix into main")
             seven.bar_button(mut v, look, "more", "More", .More, .Some(.Nothing), true)
         }
@@ -202,10 +202,10 @@ fn one_bot(mut v: ui.View<Msg>, s: App) {
         seven.Metric { name: "Cache", value: "66%", note: "$4.10 saved" }
     ]
     page(mut v, 8.0, 0.0, { v =>
-        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Phone(3)), true)
+        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Open(3)), true)
         seven.bar_head(mut v, look, seven.BarHead { name: "Scout", face: s.cast.scout.face(), text: "Fixes bugs and opens pull requests", tag: "BOT" }) { v =>
-            seven.bar_button(mut v, look, "message", "Message", .Message, .Some(.Phone(0)), true)
-            seven.bar_button(mut v, look, "edit", "Edit", .Edit, .Some(.Phone(13)), true)
+            seven.bar_button(mut v, look, "message", "Message", .Message, .Some(.Open(0)), true)
+            seven.bar_button(mut v, look, "edit", "Edit", .Edit, .Some(.Open(13)), true)
             seven.bar_button(mut v, look, "more", "More", .More, .Some(.Nothing), true)
         }
     }) { v =>
@@ -235,7 +235,7 @@ fn bot_draft(mut v: ui.View<Msg>, s: App) {
     let faces = [cast.patch.small_face(), cast.scout.small_face(), cast.pixel.small_face(), cast.ledger.small_face(), cast.mint.small_face(), cast.pad.small_face(), cast.atlas.small_face()]
     let names = ["Orange", "Blue", "Purple", "Cyan", "Green", "Yellow", "Red"]
     page(mut v, 8.0, 16.0, { v =>
-        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Phone(3)), true)
+        seven.bar_button(mut v, look, "back", "Back", .Back, .Some(.Open(3)), true)
         seven.bar_head(mut v, look, seven.BarHead { name: "Patch", face: faces[s.color], text: "Made by you in Launch Pad", tag: "DRAFT" }) { v =>
             seven.button(mut v, look, on, "make", "Make Patch", seven.Button { kind: .Solid }, .Some(.Nothing))
         }
@@ -285,7 +285,7 @@ fn standup(mut v: ui.View<Msg>, s: App) {
     ]
     v.col("page", ui.Box { h: .Fill }) { v =>
         seven.phone_bar(mut v, "bar") { v =>
-            seven.bar_button(mut v, look, "places", "Open the sidebar", .Sidebar, .Some(.Phone(4)))
+            seven.bar_button(mut v, look, "places", "Open the sidebar", .Sidebar, .Some(.Open(4)))
             seven.bar_call(mut v, look, "Standup", "3 in call · 12:04")
             seven.bar_button(mut v, look, "invite", "Add people", .PersonAdd, .Some(.Nothing), true)
             seven.bar_button(mut v, look, "more", "More", .More, .Some(.Nothing), true)

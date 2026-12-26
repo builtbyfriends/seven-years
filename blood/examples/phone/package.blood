@@ -1,0 +1,10 @@
+/// An app on a phone, made of the components: the screens of a project, and what each one opens.
+Package {
+    name: "phone"
+    entry: "phone.main"
+    deps: [
+        Dep { name: "seven", source: .Path { path: "../../seven" } }
+        Dep { name: "cast", source: .Path { path: "../cast" }, allow_ffi: true, caps: [.Scheduler] }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

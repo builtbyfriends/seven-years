@@ -1,0 +1,111 @@
+/// A bot asks the person to pick one of a few answers.
+namespace seven
+
+pub struct Answer {
+    title: str
+    /// One line about it.
+    text: str
+}
+
+pub struct Asked {
+    answers: [Answer]
+    /// A bot's own pick is picked first.
+    picked: u64 = 0
+    /// The hint of a field for the person's own words. It shows while the last answer is picked.
+    hint: str = ""
+    /// The person can decide later. Then it stays in the inbox.
+    later: bool = true
+    /// It lies in a card, such as a `catch_up_open`, and not on the page.
+    on_card: bool = false
+}
+
+/// What the person does with a question.
+pub enum AskedAct {
+    /// `row` is the answer to focus: give it to `ui.Cmds.focus`.
+    Pick { at: u64, row: ui.Id }
+    /// A change of the person's own words, for `ui.TextField.apply_change`.
+    Write(ui.FieldChange)
+    Send
+    Later
+}
+
+/// The letters pick an answer while the keyboard is on one, and Up and Down go through them.
+/// `own` has the person's own words. `picture` draws an `answer_picture` for the answer at that place, or nothing.
+pub fn question<Msg>(mut v: ui.View<Msg>, look: Look, key: str, asked: Asked, own: ui.TextField, act: |move AskedAct| -> Msg, picture: |mut ui.View<Msg>, u64| -> ()) {
+    let on = if asked.on_card { look.card } else { look.tray }
+    let frame = if asked.on_card { ui.Style {} } else { ui.Style { bg: .Some(on.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) } }
+    let pad = if asked.on_card { insets(0.0, 0.0, 0.0, 8.0) } else { ui.Insets.all(GAP) }
+    v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad }) { v =>
+        let whole = v.scope_id()
+        for i in 0..asked.answers.len() {
+            v.row_at("answer", i, ui.Box { h: .Fixed(44.0) }) { v =>
+                let shape = if i == asked.picked {
+                    Press { fill: look.card.fill, hover: look.card.fill, pressed: look.card.fill, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink }
+                } else {
+                    Press { hover: on.hover, pressed: on.pressed, radius: PANEL_RADIUS, ring: on.ink }
+                }
+                let answer = asked.answers[i]
+                v.stack("row", ui.Box { h: .Fill }) { v =>
+                    press_flat(mut v, look, answer.title, shape, .Some(act(.Pick { at: i, row: answer_id(whole, i) })))
+                    v.describe(if i == asked.picked { ui.SELECTED } else { 0u8 }, "")
+                    answer_keys(mut v, whole, i, asked.answers.len(), act)
+                    v.row("in", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: sides(12.0, 12.0) }) { v =>
+                        v.row("letter", ui.Box { w: .Fixed(if asked.on_card { 24.0 } else { 12.0 }) }) { v => words(mut v, "text", letter(i), .Meta, on.second) }
+                        v.col("text", ui.Box {}) { v =>
+                            cut_words(mut v, "title", answer.title, .BodyStrong, on.ink)
+                            cut_words(mut v, "about", answer.text, .Meta, on.third)
+                        }
+                        picture(mut v, i)
+                    }
+                    ring(mut v, look, v.scope_id().child("press"), on.ink, PANEL_RADIUS, RING_IN)
+                }
+            }
+        }
+        let writes = asked.hint.len() > 0 && asked.picked + 1 == asked.answers.len()
+        v.col("end", ui.Box { gap: GAP, pad: sides(if asked.on_card { 44.0 } else { 0.0 }, if asked.on_card { 12.0 } else { 0.0 }) }) { v =>
+            if writes { text_field(mut v, look, on, "own", Field { label: "", hint: asked.hint.clone() }, own) { move change => act(.Write(move change)) } }
+            let shape = Button { size: .Large, on_tray: !asked.on_card }
+            v.row("buttons", ui.Box { gap: GAP }) { v =>
+                let send: Option<Msg> = if writes && std.text.trim(own.value).len() == 0 { .None } else { .Some(act(.Send)) }
+                button(mut v, look, on, "send", if writes { "Send" } else { "Use ${letter(asked.picked)}" }, Button { kind: .Solid, ..shape }, move send)
+                if asked.later { button(mut v, look, on, "later", "Decide later", Button { kind: .Ghost, ..shape }, .Some(act(.Later))) }
+            }
+        }
+    }
+}
+
+fn answer_id(whole: ui.Id, at: u64) -> ui.Id { whole.child("answer").index(at).child("row").child("press") }
+
+fn answer_keys<Msg>(mut v: ui.View<Msg>, whole: ui.Id, at: u64, count: u64, act: |move AskedAct| -> Msg) {
+    let up = (at + count - 1) % count
+    let down = (at + 1) % count
+    v.on_key(.Up, ui.Mods {}, act(.Pick { at: up, row: answer_id(whole, up) }))
+    v.on_key(.Down, ui.Mods {}, act(.Pick { at: down, row: answer_id(whole, down) }))
+    for i in 0..count { v.on_key(.Char { ch: 'a' + i.to_u32() }, ui.Mods {}, act(.Pick { at: i, row: answer_id(whole, i) })) }
+}
+
+/// The name of the answer at this place: A, B, C or D.
+pub fn letter(at: u64) -> str { ["A", "B", "C", "D"][at].clone() }
+
+/// A small sketch of an answer: lines of text, and maybe a face above them.
+pub fn answer_picture<Msg>(mut v: ui.View<Msg>, look: Look, lines: u64, face: Option<Face> = .None) {
+    let on = look.page
+    let style = v.style(ui.Style { bg: .Some(on.fill), radius: 6.0, border_w: HAIRLINE, border: .Some(on.strong_line) })
+    v.col("picture", ui.Box { style, w: .Fixed(52.0), h: .Fixed(36.0), gap: 4.0, align: .Center, justify: .Center }) { v =>
+        if face is .Some(who) { avatar(mut v, look, on, "face", who, 16.0) }
+        for i in 0..lines { v.row_ix(i, ui.Box { w: .Fixed(if lines > 1 { 28.0 } else { 24.0 }) }) { v => v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.third), radius: 1.5 }), h: .Fixed(3.0) }) } }
+    }
+    v.decorative()
+}
+
+/// What the person picked, until the bot starts with it. `change` asks again.
+pub fn question_done<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: [Span], move change: Option<Msg>) {
+    let on = look.card
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v =>
+        v.row("in", bar(40.0, 12.0, sides(12.0, 8.0))) { v =>
+            status_icon(mut v, look, on, "status", .Done)
+            phrase(mut v, on, "title", title)
+            if change is .Some(_) { button(mut v, look, on, "change", "Change", Button { kind: .Ghost, size: .Small }, move change) }
+        }
+    }
+}

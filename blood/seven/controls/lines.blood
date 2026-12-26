@@ -1,0 +1,275 @@
+/// A field with several lines. `ui` has typing, undo and the clipboard only for one line, so a break is a
+/// character of its own in that one line, and the lines, the caret and what is selected are drawn here.
+namespace seven
+
+/// Stands for a new line. It is the invisible separator, which people don't write. `ui` keeps it, and ends a word there.
+priv const BREAK: str = "\u{2063}"
+/// How many lines show before the first ones move out of sight.
+priv const MOST: u64 = 8
+
+/// Where the person writes: read it with `Writing.read` after each step, and give `follow` the field that has this id.
+pub struct Writing {
+    /// What has the keyboard, also when the ring doesn't show.
+    field: ui.Id = ui.Id.none()
+    picked: Option<ui.FieldSelection> = .None
+    /// What an input method is composing.
+    marked: str = ""
+}
+
+pub fn Writing.read<Msg>(scene: ui.Scene<Msg>) -> Writing {
+    let field = scene.focused()
+    let picked: Option<ui.FieldSelection> = if scene.eph.selection is .Some(sel) && sel.field == field {
+        .Some(ui.FieldSelection { anchor: sel.anchor.to_u64(), caret: sel.head.to_u64() })
+    } else if scene.eph.caret is .Some(c) && c.field == field {
+        .Some(ui.FieldSelection { anchor: c.at.to_u64(), caret: c.at.to_u64() })
+    } else { .None }
+    let marked = if scene.eph.preedit is .Some(p) && p.field == field { std.text.from_utf8_lossy(scene.eph.preedit_bytes.view_of()[0..p.len.to_u64()]) } else { "" }
+    Writing { field, picked, marked }
+}
+
+/// Draw again when it does.
+pub fn Writing.differs(writing: Writing, other: Writing) -> bool { writing.field != other.field || writing.marked != other.marked }
+
+/// The window moves the caret and the field doesn't know. True when it was somewhere else.
+pub fn Writing.follow(writing: Writing, mut f: ui.TextField) -> bool {
+    let .Some(now) = writing.picked else { return false }
+    if f.selection.anchor == now.anchor && f.selection.caret == now.caret { return false }
+    f.selection = now
+    true
+}
+
+/// What a person does in a `lines_field`. Give it to `edit_lines`.
+pub enum LinesEdit {
+    Typed(ui.FieldChange)
+    Place { at: u64, extend: bool, id: ui.Id }
+    Put(str)
+    Copy
+    Cut
+    /// The app reads the clipboard, and gives what is on it as `Put`.
+    Paste
+}
+
+/// Where a line starts and ends. A break after it isn't in it.
+@derive(Copy)
+priv struct Row { from: u64, to: u64 }
+
+/// The caret goes to `at` when the mouse is left of `until`, and not left of the place before it.
+@derive(Copy)
+priv struct Place { row: u64, at: u64, until: f32 }
+
+/// What is in the field, with its new lines.
+pub fn lines_text(f: ui.TextField) -> str { std.text.replace(f.value, BREAK, "\n") }
+
+pub fn set_lines(mut f: ui.TextField, text: str) { f.set(one_line(text)) }
+
+priv fn one_line(text: str) -> str { std.text.replace(std.text.replace(std.text.replace(text, "\r\n", "\n"), "\r", "\n"), "\n", BREAK) }
+
+/// Does what was asked, and gives back what goes to the clipboard.
+pub fn edit_lines(mut f: ui.TextField, move what: LinesEdit) -> str {
+    let picked = std.text.replace(f.selected(), BREAK, "\n")
+    match move what {
+        .Typed(change) => { let _ = f.apply_change(change) }
+        .Place { at, extend, .. } => {
+            f.select(if extend { f.selection.anchor } else { at }, at)
+            // The window takes a selection from here only with a new version of the text.
+            f.rev += 1
+        }
+        .Put(text) => { let _ = f.paste(one_line(text)) }
+        .Copy => return picked
+        .Cut => {
+            let _ = f.cut()
+            return picked
+        }
+        .Paste => ()
+    }
+    ""
+}
+
+/// Breaks the text where the person did, and between words where a line is full.
+priv fn rows_of<Msg>(mut v: ui.View<Msg>, text: str, look: ui.Font, width: f32) -> Vec<Row> {
+    let rows: Vec<Row> = []
+    let from = 0u64
+    let at = 0u64
+    // The end of the last word that fits, with the spaces after it.
+    let fits = 0u64
+    while at < text.len() {
+        let c = std.text.decode_char(text, at)
+        let next = at + c.len
+        if text[at..next] == BREAK {
+            rows.push(Row { from, to: at })
+            from = next
+            fits = next
+            at = next
+            continue
+        }
+        let ends_word = c.c == ' ' || next == text.len() || std.text.byte(text, next) == 32u8 || text[next..next + std.text.decode_char(text, next).len] == BREAK
+        if c.c == ' ' {
+            fits = next
+        } else if ends_word && v.measure_text(text[from..next], look) > width {
+            if fits > from {
+                rows.push(Row { from, to: fits })
+                from = fits
+            }
+            // A word that is longer than a line breaks inside.
+            while v.measure_text(text[from..next], look) > width {
+                let cut = before(text, from, near_x(mut v, text, look, Row { from, to: next }, width))
+                rows.push(Row { from, to: cut })
+                from = cut
+            }
+            fits = from
+        }
+        at = next
+    }
+    rows.push(Row { from, to: text.len() })
+    rows
+}
+
+/// The place one character back, when there is more than one in the line.
+priv fn before(text: str, from: u64, at: u64) -> u64 {
+    let last = from
+    let i = from
+    while i < at {
+        last = i
+        i += std.text.decode_char(text, i).len
+    }
+    if last > from { last } else { i }
+}
+
+priv fn row_at(rows: Vec<Row>, at: u64) -> u64 {
+    let found = 0u64
+    for i in 0..rows.len() { if rows[i].from <= at { found = i } }
+    found
+}
+
+/// The place in the line that is nearest to `x`.
+priv fn near_x<Msg>(mut v: ui.View<Msg>, text: str, look: ui.Font, row: Row, x: f32) -> u64 {
+    let places: Vec<u64> = [row.from]
+    let at = row.from
+    while at < row.to {
+        at += std.text.decode_char(text, at).len
+        places.push(at)
+    }
+    let (low, high) = (0u64, places.len() - 1)
+    while low < high {
+        let middle = (low + high) / 2
+        let left = v.measure_text(text[row.from..places[middle]], look)
+        let right = v.measure_text(text[row.from..places[middle + 1]], look)
+        if x > (left + right) / 2.0 { low = middle + 1 } else { high = middle }
+    }
+    places[low]
+}
+
+/// The end of a line. Where the text goes on in the next one, that is before the last space.
+priv fn end_of(text: str, rows: Vec<Row>, i: u64) -> u64 {
+    if i + 1 < rows.len() && rows[i + 1].from == rows[i].to { before(text, rows[i].from, rows[i].to) } else { rows[i].to }
+}
+
+/// How high a `lines_field` is with this text: a line of `kind` for each line, and eight at most.
+pub fn lines_height<Msg>(mut v: ui.View<Msg>, value: ui.TextField, kind: Type, width: f32) -> f32 {
+    kind.line() * std.num.min<u64>(rows_of(mut v, value.value, kind.font(), width).len(), MOST).to_f32()
+}
+
+/// It grows with its text, so give it the height that `lines_height` says for the same `width`. Draw it in a stack.
+/// `enter` is what Enter does, and Shift with Enter starts a new line. `send` gets what the person does, for `edit_lines`.
+/// With one line `ui` draws the field, and with more it is drawn here.
+pub fn lines_field<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, hint: str, f: ui.TextField, kind: Type, width: f32, move enter: Option<Msg>, send: |move LinesEdit| -> Msg) {
+    let id = v.scope_id().child(key)
+    let held = look.writing.field == id
+    // What an input method is still composing is in the text already, but not in the field.
+    let composing = held && look.writing.marked.len() > 0
+    let (from, to) = (f.selection.start(), f.selection.end())
+    let text = if composing { "${f.value[0..from]}${look.writing.marked}${f.value[to..]}" } else { f.value.clone() }
+    let caret = if composing { from + look.writing.marked.len() } else { f.selection.caret }
+    let font = kind.font()
+    let high = kind.line()
+    let rows = rows_of(mut v, text, font, width)
+    let many = rows.len() > 1
+    let clear = ui.Color.clear()
+    let ink = if many { clear } else if f.value.len() == 0 { on.third } else { on.ink }
+    // A field that is fully clear gets no keys, so it is nearly clear.
+    let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(if many { clear } else { on.ink }), opacity: if many { 0.002 } else { 1.0 }, bg: .Some(clear), font: ui.Font.sized(font.size_pt, font.face), text_align: .Some(.Left), pad: ui.Insets.zero() })
+    v.text_field(key, hint, f, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(.Typed(move change)) })
+    if move enter is .Some(msg) { v.on_key(.Enter, ui.Mods {}, move msg) }
+    v.on_key(.Enter, ui.Mods { shift: true }, send(.Put("\n")))
+    let chord = ui.Mods { cmd: true }
+    v.on_key(.Char { ch: 'v' }, chord, send(.Paste))
+    v.on_key(.Char { ch: 'c' }, chord, send(.Copy))
+    v.on_key(.Char { ch: 'x' }, chord, send(.Cut))
+    if !many { return }
+    let now = row_at(rows, caret)
+    if !composing { line_keys(mut v, text, font, rows, caret, id, send) }
+    // The line with the caret is always in sight.
+    let first = if now >= MOST { now + 1 - MOST } else { 0 }
+    let shown = std.num.min<u64>(rows.len(), first + MOST)
+    let marked = if composing { Row { from, to: caret } } else { Row { from, to } }
+    v.col("lines", ui.Box { h: .Fill }) { v =>
+        for i in first..shown { line(mut v, on, kind, i, text, rows[i], marked, if held && i == now { .Some(caret) } else { .None }, composing) }
+    }
+    v.decorative()
+    v.rect("mouse", ui.Box { h: .Fill })
+    // A drag can't measure, so where the characters are is ready before it. The sum of their widths is near enough.
+    let places: Vec<Place> = []
+    for i in first..shown {
+        let end = end_of(text, rows, i)
+        let at = rows[i].from
+        let x: f32 = 0.0
+        while at < end {
+            let next = at + std.text.decode_char(text, at).len
+            let wide = v.measure_text(text[at..next], font)
+            places.push(Place { row: i, at, until: x + wide / 2.0 })
+            x += wide
+            at = next
+        }
+        places.push(Place { row: i, at: end, until: std.f32.INFINITY })
+    }
+    v.on_drag({ e =>
+        if e.kind is .End || e.kind is .Cancel { return .None }
+        let down = std.f32.max(0.0, (e.y - e.rect.y) / high).to_u64()
+        let row = std.num.min<u64>(first + down, shown - 1)
+        let x = e.x - e.rect.x
+        let at = 0u64
+        for place in places { if place.row == row && x <= place.until { at = place.at; break } }
+        .Some(send(.Place { at, extend: !(e.kind is .Start), id }))
+    })
+}
+
+/// The keys that go through the lines. On the first and the last line, `ui` does what it does in one line.
+priv fn line_keys<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, rows: Vec<Row>, caret: u64, id: ui.Id, send: |move LinesEdit| -> Msg) {
+    let now = row_at(rows, caret)
+    let x = v.measure_text(text[rows[now].from..caret], font)
+    for extend in [false, true] {
+        let mods = ui.Mods { shift: extend }
+        if now > 0 { v.on_key(.Up, mods, send(.Place { at: std.num.min<u64>(near_x(mut v, text, font, rows[now - 1], x), end_of(text, rows, now - 1)), extend, id })) }
+        if now + 1 < rows.len() { v.on_key(.Down, mods, send(.Place { at: std.num.min<u64>(near_x(mut v, text, font, rows[now + 1], x), end_of(text, rows, now + 1)), extend, id })) }
+        v.on_key(.Home, mods, send(.Place { at: rows[now].from, extend, id }))
+        v.on_key(.End, mods, send(.Place { at: end_of(text, rows, now), extend, id }))
+        if std.os.macos() {
+            let line = ui.Mods { shift: extend, cmd: true }
+            v.on_key(.Left, line, send(.Place { at: rows[now].from, extend, id }))
+            v.on_key(.Right, line, send(.Place { at: end_of(text, rows, now), extend, id }))
+        }
+    }
+}
+
+priv fn line<Msg>(mut v: ui.View<Msg>, on: Ground, kind: Type, i: u64, text: str, row: Row, marked: Row, caret: Option<u64>, composing: bool) {
+    let font = kind.font()
+    let high = kind.line()
+    let (from, to) = (std.num.max<u64>(row.from, marked.from), std.num.min<u64>(row.to, marked.to))
+    v.stack_at("line", i, ui.Box { h: .Fixed(high) }) { v =>
+        if marked.to > marked.from && from <= to && marked.from <= row.to {
+            let left = v.measure_text(text[row.from..from], font)
+            // A picked break shows as a little more than the line.
+            let wide = v.measure_text(text[from..to], font) + if marked.to > row.to && !composing { 4.0 } else { 0.0 }
+            v.col("picked", ui.Box { h: .Fill, pad: insets(left, if composing { high - 2.0 } else { 0.0 }, 0.0, 0.0) }) { v =>
+                v.rect("color", ui.Box { style: v.style(ui.Style { bg: .Some(if composing { on.ink } else { on.ink.with_alpha(0.2) }) }), w: .Fixed(wide), h: .Fill })
+            }
+        }
+        // The spaces at its end don't have to fit.
+        v.row("text", ui.Box { h: .Fill, align: .Center }) { v => words(mut v, "text", std.text.trim_end(text[row.from..row.to]), kind, on.ink) }
+        if caret is .Some(at) {
+            v.col("caret", ui.Box { h: .Fill, pad: insets(v.measure_text(text[row.from..at], font), 2.0, 0.0, 2.0) }) { v =>
+                v.rect("bar", ui.Box { style: v.style(ui.Style { bg: .Some(on.ink) }), w: .Fixed(1.5), h: .Fill })
+            }
+        }
+    }
+}

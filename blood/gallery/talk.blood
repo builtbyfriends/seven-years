@@ -75,12 +75,14 @@ fn comments(mut v: ui.View<Msg>, s: App) {
     }
 }
 
-fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, files: bool, place: seven.ComposerPlace = .Floating, hint: str = "Ask Launch Pad or start a thread") {
+fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, files: bool, place: seven.ComposerPlace = .Floating, hint: str = "Ask Launch Pad or start a thread", width: f32 = 520.0) {
     let send: Option<Msg> = if text.value.len() > 0 { .Some(.Send) } else { .None }
-    seven.composer(mut v, look, key, seven.Composer { place, has_files: files }, .Some(.Nothing), send, { v =>
+    let room = seven.composer_text_width(width)
+    let height = seven.lines_height(mut v, text, look.kind(.Message), room)
+    seven.composer(mut v, look, key, seven.Composer { place, height, has_files: files }, .Some(.Nothing), send.clone(), { v =>
         seven.file_chip(mut v, look, "a", "composer-layout.png", "", .Some(.Nothing), true)
         seven.file_chip(mut v, look, "b", "migration.sql", "", .Some(.Nothing), true)
-    }, { _ => () }) { v => seven.composer_field(mut v, look, hint, text) { move change => .Write(move change) } }
+    }, { _ => () }) { v => seven.composer_field(mut v, look, hint, text, room, send.clone()) { move change => .Write(move change) } }
 }
 
 /// With the model of the bot at its end, and while the bot works, a button that stops it.
@@ -88,9 +90,50 @@ fn model_writer(mut v: ui.View<Msg>, s: App, key: str, text: ui.TextField, stops
     let look = s.look
     let send: Option<Msg> = if stops { .Some(.Nothing) } else if text.value.len() > 0 { .Some(.Send) } else { .None }
     let end = seven.model_button_width(mut v, "Scout", MODELS[s.model])
-    seven.composer(mut v, look, key, seven.Composer { end, stops }, .Some(.Nothing), send, { _ => () }, { v =>
+    let room = seven.composer_text_width(520.0, end)
+    let height = seven.lines_height(mut v, text, look.kind(.Message), room)
+    seven.composer(mut v, look, key, seven.Composer { end, stops, height }, .Some(.Nothing), send.clone(), { _ => () }, { v =>
         seven.model_button(mut v, look, look.card, "model", s.cast.scout.small_face(), "Scout", MODELS[s.model], s.picks, .Some(.Models(!s.picks)))
-    }) { v => seven.composer_field(mut v, look, "Ask Scout or start a thread", text) { move change => .Write(move change) } }
+    }) { v => seven.composer_field(mut v, look, "Ask Scout or start a thread", text, room, send.clone()) { move change => .Write(move change) } }
+}
+
+/// What a bot asks, and a crew at work.
+fn questions(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let pad = seven.Author { name: "Launch Pad", face: s.cast.pad.face(), bot: true }
+    let crew = [
+        seven.CrewMember { face: s.cast.scout.small_face(), name: "Scout", text: "Fixes the deep link", status: .Done }
+        seven.CrewMember { face: s.cast.pixel.small_face(), name: "Pixel", text: "Draws three empty states", status: .Done }
+        seven.CrewMember { face: s.cast.juno.small_face(), name: "Juno", text: "Builds the 8 PM reminder", status: .Working }
+        seven.CrewMember { face: s.cast.ledger.small_face(), name: "Ledger", text: "Imports habits from a CSV", status: .Queued }
+    ]
+    let answers = [seven.Answer { title: "Quiet", text: "One line of text" }, seven.Answer { title: "Waving bots", text: "The first thread is already typed" }, seven.Answer { title: "Checklist", text: "Three first steps" }, seven.Answer { title: "Something else", text: "Say it in your own words" }]
+    let hint = "Tell Pixel what to draw"
+    let pixel = seven.CatchUpItem { face: s.cast.pixel.face(), title: [seven.strong("Pixel"), seven.plain("needs you to pick one")], status: .Needs, detail: "LP-9 Pick an empty state for the board", action: "Close" }
+    seven.crew_answer(mut v, look, look.page, "crew", pad, seven.Work { time: "2h 20m", going: true, open: s.open }, crew, "2 of 4 done", .Fold) { v =>
+        seven.prose(mut v, look, look.page, "text", [seven.plain("Streaks are 8 of 13 threads in. If you pick an empty state by this afternoon, the rest can land Friday.")], .Message, look.page.ink, 740.0)
+    }
+    v.row("questions", ui.Box { gap: 24.0 }) { v =>
+        v.col("left", ui.Box { w: .Fixed(360.0), gap: 24.0 }) { v =>
+            seven.question(mut v, look, "live", seven.Asked { answers, picked: s.answer, hint: hint.clone() }, s.fields.message, { move act => .Asked(move act) }) { v, i => sketch(mut v, s, i) }
+            seven.question_done(mut v, look, "done", [seven.plain("You picked"), seven.strong("B, Waving bots")], .Some(.Nothing))
+            writer(mut v, look, "lines", s.fields.lines, false, .Floating, "", 360.0)
+        }
+        v.col("right", ui.Box { w: .Fixed(360.0), gap: 24.0 }) { v =>
+            seven.question(mut v, look, "own", seven.Asked { answers, picked: 3, hint: hint.clone() }, s.fields.empty, { move _ => .Nothing }) { v, i => sketch(mut v, s, i) }
+            seven.tray(mut v, look, "away") { v =>
+                seven.catch_up_open(mut v, look, "pixel", pixel, .Nothing) { v =>
+                    seven.question(mut v, look, "ask", seven.Asked { answers, picked: 1, hint, on_card: true }, s.fields.empty, { move _ => .Nothing }) { v, i => sketch(mut v, s, i) }
+                }
+            }
+        }
+    }
+}
+
+priv fn sketch(mut v: ui.View<Msg>, s: App, at: u64) {
+    if at == 3 { return }
+    let face: Option<seven.Face> = if at == 1 { .Some(s.cast.pixel.small_face()) } else { .None }
+    seven.answer_picture(mut v, s.look, if at == 2 { 3 } else { 1 }, face)
 }
 
 fn calls(mut v: ui.View<Msg>, s: App) {

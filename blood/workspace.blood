@@ -1,0 +1,7 @@
+/// The library, its gallery and the example.
+Workspace {
+    members: ["seven", "gallery", "examples/*"]
+    grants: [
+        Grant { via: ["glorb", "glorb.glass"], caps: [.Scheduler] }
+    ]
+}

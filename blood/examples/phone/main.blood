@@ -1,0 +1,135 @@
+/// An app on a phone, as large as one, live. It keeps what is picked and typed, and the library draws all of it.
+///
+/// `--screen Board` starts on another screen, and `--dark` in the dark. `--headless-render out.png` makes a picture.
+namespace phone
+
+pub enum Msg { Nothing, Open(u64), Dark, Hue(f32), Turn, Fold, Write(seven.LinesEdit), Send, Call(seven.CallAct), Range(u64), Days(u64), Metric(u64), Color(u64) }
+
+pub struct Fields { message: ui.TextField, bot: ui.TextField, tone: ui.TextField }
+
+pub struct App {
+    look: seven.Look
+    screen: u64
+    fields: Fields
+    cast: cast.Cast
+    /// The transcript of a call and the trays that fold.
+    open: bool = true
+    /// The schedule runs.
+    runs: bool = true
+    hearing: seven.Hearing = .On
+    transcript: bool = false
+    range: u64 = 0
+    days: u64 = 1
+    metric: u64 = 0
+    color: u64 = 0
+    /// What goes to the clipboard, and that the message waits for what is on it.
+    copied: str = ""
+    pasting: bool = false
+}
+
+fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Nothing => ()
+        .Open(at) => s.screen = at
+        .Dark => s.look = seven.Look { live: s.look.live, phone: true, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
+        .Hue(hue) => s.look.accent_hue = hue
+        .Turn => s.runs = !s.runs
+        .Fold => s.open = !s.open
+        .Write(change) => {
+            if change is .Paste { s.pasting = true }
+            if change is .Place { id, .. } { cmds.focus(id) }
+            let copied = seven.edit_lines(mut s.fields.message, move change)
+            if copied.len() > 0 { s.copied = move copied }
+        }
+        .Send => s.fields.message.set("")
+        .Call(act) => match act {
+            .Mute => s.hearing = if s.hearing is .On { .Muted } else { .On }
+            .Deafen => s.hearing = if s.hearing is .Deafened { .On } else { .Deafened }
+            .Transcript => s.transcript = !s.transcript
+            .Open | .Leave | .Camera | .Share => ()
+        }
+        .Range(at) => s.range = at
+        .Days(at) => s.days = at
+        .Metric(at) => s.metric = at
+        .Color(at) => s.color = at
+    }
+    cmds
+}
+
+/// Thirty steps a second are enough for the bots and the spinners.
+priv const STEP: u64 = 33_000_000
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
+    let args = std.os.args()
+    let dark = has(args, "--dark")
+    let wanted = after(args, "--screen") ?? SCREENS[0]
+    provide { ui.WindowHost, std.tasks.PoolTasks } {
+        let window = ui.Window.open(WIDTH, HEIGHT, "Seven Years on a phone", if dark { .Dark } else { .Light }, .Standard {})
+        if !window.is_open() { return 2 }
+        defer window.close()
+        seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
+        let fields = Fields { message: ui.TextField {}, bot: typed("Patch"), tone: typed("Plain and short") }
+        let state = App { look: seven.Look { phone: true, ..seven.Look.new(dark, 300.0) }, screen: SCREENS.find_index({ x => x == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }
+        state.cast.advance(mut window, 1.0)
+        let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)
+        if has(args, "--headless-render") {
+            // Time stands still in a picture, so nothing may take time to arrive.
+            scene.prefer(.Instant)
+            for _ in 0..3 {
+                state.look.live = seven.Live.read(scene, 0.4)
+                scene.invalidate()
+                let kind = scene.step_host_with(state, mut window, draw)
+                let _ = window.present(mut scene, kind, false)
+            }
+            return 0
+        }
+        let events = std.buf.filled<ui.engine.HostEvent>(32, ui.engine.HostEvent { kind: 0u32, mods: 0u32, a: 0, b: 0, t_ns: 0u64 })
+        let clock = std.time.Timer.start()
+        let drawn = 0u64
+        loop {
+            if !window.poll_inputs_with(8, mut std.buf.slice_mut<ui.engine.HostEvent>(mut events, 0, 32), mut scene, mut state, ui.OutlineText {}, draw, on) { break }
+            if state.copied.len() > 0 { let _ = window.clipboard_write(std.mem.replace(mut state.copied, "")) }
+            let writing = seven.Writing.read(scene)
+            if writing.follow(mut state.fields.message) || writing.differs(state.look.writing) { scene.invalidate() }
+            state.look.writing = move writing
+            // After the caret was read, because this moves it.
+            if state.pasting {
+                state.pasting = false
+                if window.clipboard_read() is .Some(text) {
+                    let _ = seven.edit_lines(mut state.fields.message, .Put(text))
+                    scene.invalidate()
+                }
+            }
+            let now = clock.elapsed_ns()
+            let live = seven.Live.read(scene, state.look.live.seconds)
+            let moved = now - drawn >= STEP
+            if moved {
+                let seconds = (now - drawn).to_f64() / 1_000_000_000.0
+                state.cast.advance(mut window, seconds)
+                live.seconds += seconds.to_f32()
+                if live.seconds >= seven.SPINNER_LOOP { live.seconds -= seven.SPINNER_LOOP }
+                drawn = now
+            }
+            if moved || live.differs(state.look.live) {
+                state.look.live = live
+                scene.invalidate()
+            }
+            let kind = scene.step_host_with(state, mut window, draw)
+            let _ = window.present(mut scene, kind, scene.wants_frame())
+        }
+    }
+    0
+}
+
+priv fn typed(text: str) -> ui.TextField {
+    let field = ui.TextField {}
+    field.set(text)
+    field
+}
+
+priv fn has(args: Vec<str>, word: str) -> bool { args.find_index({ x => x == word }) is .Some(_) }
+
+priv fn after(args: Vec<str>, word: str) -> Option<str> {
+    let at = args.find_index({ x => x == word })?
+    if at + 1 < args.len() { .Some(args[at + 1].clone()) } else { .None }
+}
