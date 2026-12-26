@@ -57,13 +57,23 @@ pub fn menu_panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.
 
 pub struct MenuItem {
     icon: Option<Icon> = .None
+    /// The color of the icon, for a state or a project.
+    hue: Option<Hue> = .None
+    /// It takes the place of the icon.
+    face: Option<Face> = .None
+    /// How many there are of it. Zero shows nothing.
+    count: u64 = 0
     /// The keys that do the same.
     keys: str = ""
     /// It is the one that is picked.
     checked: bool = false
+    /// Several can be checked, so the check has its place also when it is off.
+    several: bool = false
     destructive: bool = false
     /// It opens another menu.
     more: bool = false
+    /// That menu is open.
+    open: bool = false
 }
 
 pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: MenuItem, move msg: Option<Msg>) {
@@ -75,14 +85,18 @@ pub fn menu_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, sha
     let lit = ui.Color.over_srgb(card.fill, card.ink, if look.dark { 0.1 } else { 0.06 })
     // The keyboard lights a row up as the pointer does, and there is no ring.
     let here = look.live.focus == v.scope_id().child(key).child("press")
-    let row = Press { fill: if shape.checked || here { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: ui.Color.clear() }
-    row_of(mut v, look, key, label, row, 28.0, ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
-        if shape.icon is .Some(which) { icon(mut v, "icon", which, if shape.destructive { red.text } else if can { card.second } else { card.fourth }) }
-        cut_words(mut v, "label", label, .Body, ink)
+    let row = Press { fill: if shape.checked || shape.open || here { lit } else { ui.Color.clear() }, hover: lit, pressed: lit, ring: ui.Color.clear() }
+    row_of(mut v, look, key, label, row, look.fit(28.0, 44.0), ui.Box { gap: 8.0, align: .Center, pad: sides(8.0, 8.0) }, move msg) { v, _ =>
+        if shape.face is .Some(who) { avatar(mut v, look, card, "face", who, 16.0) } else if shape.icon is .Some(which) {
+            icon(mut v, "icon", which, if shape.destructive { red.text } else if !can { card.fourth } else if shape.hue is .Some(hue) { look.tone(hue).mark } else { card.second })
+        }
+        cut_words(mut v, "label", label, if look.phone { .Message } else { .Body }, ink)
+        if shape.count > 0 { v.row("count", tight(16.0, 0.0, sides(0.0, 4.0))) { v => words(mut v, "text", "${shape.count}", .Meta, card.third) } }
         if shape.keys.len() > 0 { shortcut(mut v, shape.keys, if can { card.third } else { card.fourth }) }
-        if shape.checked { icon(mut v, "check", .Check, card.ink) }
+        if shape.checked { icon(mut v, "check", .Check, card.ink) } else if shape.several { v.spacer("check", .Fixed(16.0), .Fixed(16.0)) }
         if shape.more { icon(mut v, "more", .ChevronRight, card.third) }
     }
+    if shape.checked { v.describe(ui.SELECTED, "") }
 }
 
 /// Moves the keyboard through rows with the arrows. `go` gets the row to focus, and the app gives it to `ui.Cmds.focus`.

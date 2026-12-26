@@ -56,7 +56,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                             buttons(mut v, look)
                             small_parts(mut v, look, s.fields, s.cast.logos)
                         }
-                        1 => floating(mut v, look)
+                        1 => floating(mut v, look, s.cast)
                         2 => messages(mut v, s)
                         3 => comments(mut v, s)
                         4 => thread_list(mut v, s)

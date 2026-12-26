@@ -127,12 +127,15 @@ pub fn sidebar_line<Msg>(mut v: ui.View<Msg>, look: Look, key: str) {
     v.col(key, ui.Box { pad: insets(0.0, 6.0, 0.0, 6.0) }) { v => v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(look.sidebar.strong_line) }), h: .Fixed(1.0) }) }
 }
 
-/// A white square in the head.
-pub fn sidebar_tool<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, move msg: Msg) {
-    let shape = picked(look, CONTROL_RADIUS)
-    let side: ui.Sizing = .Fixed(look.fit(32.0, 44.0))
-    press(mut v, look, key, label, shape, side, side, middle(), .Some(move msg)) { v, over =>
-        icon(mut v, "icon", which, if over { look.card.ink } else { look.card.second }, look.fit(16.0, 20.0))
+/// A white square in the head. A filter has a gray fill and gets wider while `count` things are on in it.
+pub fn sidebar_tool<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, move msg: Msg, count: u64 = 0) {
+    let on = look.sidebar
+    let side = look.fit(32.0, 44.0)
+    let shape = if count > 0 { Press { fill: on.pressed, hover: on.pressed, pressed: on.pressed, ring: on.ink } } else { picked(look, CONTROL_RADIUS) }
+    let wide = if count > 0 { std.num.max(side, v.measure_text("${count}", Type.Meta.font()) + look.fit(34.0, 38.0)) } else { side }
+    press(mut v, look, key, if count > 0 { "${label}, ${count} on" } else { label }, shape, .Fixed(wide), .Fixed(side), ui.Box { gap: 2.0, ..middle() }, .Some(move msg)) { v, over =>
+        icon(mut v, "icon", which, if over || count > 0 { look.card.ink } else { look.card.second }, look.fit(16.0, 20.0))
+        if count > 0 { words(mut v, "count", "${count}", .Meta, on.second) }
     }
 }
 
@@ -235,6 +238,14 @@ pub fn inbox_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, row: InboxRow, 
             cut_words(mut v, "from", row.from, if look.phone { .PhoneBody } else { .Meta }, on.third)
         }
         if row.unread is .Some(hue) { disc(mut v, "dot", if hue is .Gray { on.third } else { look.tone(hue).mark }, look.fit(6.0, 8.0)) }
+    }
+}
+
+/// Takes the place of the rows when a filter leaves none, with the button that takes it off.
+pub fn sidebar_empty<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str, label: str, move msg: Msg) {
+    v.col(key, ui.Box { gap: 12.0, align: .Center, pad: ui.Insets.xy(16.0, 32.0) }) { v =>
+        words(mut v, "text", text, if look.phone { .PhoneBodyStrong } else { .BodyStrong }, look.sidebar.second)
+        button(mut v, look, look.sidebar, "undo", label, Button {}, .Some(move msg))
     }
 }
 

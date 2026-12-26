@@ -6,7 +6,7 @@ The components of Seven Years for apps that Blood's [`ui`](https://github.com/an
 | :--- | :--- |
 | `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads`, `bots` and `phone` have the components. |
 | `gallery` | A window with every component, to look at next to the canvas |
-| `examples/phone` | An app on a phone, made of the components: 16 screens that open each other |
+| `examples/phone` | An app on a phone, made of the components: 17 screens that open each other |
 | `examples/cast` | The bots, servers and logos that the gallery and the example show |
 | `fonts` | Inter and JetBrains Mono, under the SIL Open Font License that is beside them |
 | `pictures` | The gallery and the phone screens, in light and dark |
@@ -45,7 +45,7 @@ Five things are up to the app. `gallery/main.blood` does them all.
 - Count `seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
 - For a `lines_field`, such as a `composer_field`: put `seven.Writing.read(scene)` in `look.writing` after each step, let it
   `follow` the field, and move the clipboard for `Copy`, `Cut` and `Paste`.
-- When `menu_keys`, `model_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
+- When `menu_keys`, `model_menu`, `filter_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
 
 Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.
 

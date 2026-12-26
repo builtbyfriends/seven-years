@@ -1,7 +1,7 @@
 /// What each screen shows. `pages.blood` has the ones that open on top of these.
 namespace phone
 
-pub const SCREENS: [str; 16] = ["Chat", "Sheet", "Board", "Bots", "Sidebar", "Inbox", "Direct", "Library", "Schedules", "Schedule", "Settings", "Card", "Bot", "MakeBot", "Call", "Asks"]
+pub const SCREENS: [str; 17] = ["Chat", "Sheet", "Board", "Bots", "Sidebar", "Inbox", "Direct", "Library", "Schedules", "Schedule", "Settings", "Card", "Bot", "MakeBot", "Call", "Asks", "InboxFilter"]
 
 pub const WIDTH: f32 = 390.0
 pub const HEIGHT: f32 = 844.0
@@ -22,7 +22,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
             2 => project_board(mut v, s)
             3 => bot_page(mut v, s)
             4 => places(mut v, s, false)
-            5 => places(mut v, s, true)
+            5 | 16 => places(mut v, s, true)
             7 => library(mut v, s)
             8 => schedules(mut v, s)
             9 => schedule(mut v, s)
@@ -35,6 +35,9 @@ fn draw(s: App, mut v: ui.View<Msg>) {
             _ => direct(mut v, s, screen == 1)
         }
         if screen == 1 { sheet(mut v, look) }
+        if s.filters {
+            seven.float_over(mut v, "filters", 8.0, 51.0, .Filters(false)) { v => seven.filter_menu(mut v, look, "menu", filter_groups(s), s.unread, .None, HEIGHT - 76.0, { act => .Filter(act) }, WIDTH - 16.0) }
+        }
     }
 }
 
@@ -237,7 +240,7 @@ priv fn places(mut v: ui.View<Msg>, s: App, inbox: bool) {
             if inbox {
                 seven.sidebar_title(mut v, look, "Inbox")
                 seven.sidebar_tool(mut v, look, "read", "Mark all as read", .Check, .Nothing)
-                seven.sidebar_tool(mut v, look, "filter", "Filter", .Filter, .Nothing)
+                seven.sidebar_tool(mut v, look, "filter", "Filter", .Filter, .Filters(!s.filters), seven.filters_on(filter_groups(s), s.unread))
                 seven.sidebar_tool(mut v, look, "search", "Search", .Search, .Nothing)
             } else {
                 seven.sidebar_switcher(mut v, look, "server", "Acme Studio", .Picture { image: marks[0] }, .Nothing)
@@ -245,20 +248,7 @@ priv fn places(mut v: ui.View<Msg>, s: App, inbox: bool) {
                 seven.sidebar_tool(mut v, look, "new", "New chat", .NewChat, .Nothing)
             }
         }
-    }, { v => if inbox { inbox_rows(mut v, look) } else { server_rows(mut v, look, s.open) } }) { v => seven.alert_card(mut v, look, "alert", "Main is failing", "API cards, since 11:02 AM", .Nothing) }
-}
-
-priv fn inbox_rows(mut v: ui.View<Msg>, look: seven.Look) {
-    let own = seven.Face.person("Maya", .Gray)
-    seven.sidebar_section(mut v, look, "today", "Today", seven.SidebarSection { first: true }, .Nothing, .None)
-    seven.inbox_row(mut v, look, "a", seven.InboxRow { title: "Merge the deep link fix", from: "Scout in Launch Pad", icon: .StatusNeeds, unread: .Some(.Orange) }, .Nothing)
-    seven.inbox_row(mut v, look, "b", seven.InboxRow { title: "Pick an empty state", from: "Pixel in Launch Pad", icon: .StatusNeeds, unread: .Some(.Orange) }, .Nothing)
-    seven.inbox_row(mut v, look, "c", seven.InboxRow { title: "Maya mentioned you", from: "#design in Acme Studio", face: .Some(own), unread: .Some(.Orange) }, .Nothing)
-    seven.inbox_row(mut v, look, "d", seven.InboxRow { title: "Sam replied in a thread", from: "#design in Acme Studio", face: .Some(seven.Face.person("Sam", .Gray)) }, .Nothing)
-    seven.inbox_row(mut v, look, "e", seven.InboxRow { title: "Streak counter is on main", from: "PR Steward in Launch Pad", icon: .PullRequest }, .Nothing)
-    seven.sidebar_section(mut v, look, "earlier", "Earlier", seven.SidebarSection {}, .Nothing, .None)
-    seven.inbox_row(mut v, look, "f", seven.InboxRow { title: "Welcome email is done", from: "Juno in Launch Pad", icon: .Check }, .Nothing)
-    seven.inbox_row(mut v, look, "g", seven.InboxRow { title: "Weekly summary", from: "Ledger in Launch Pad", icon: .Board }, .Nothing)
+    }, { v => if inbox { inbox_rows(mut v, s) } else { server_rows(mut v, look, s.open) } }) { v => seven.alert_card(mut v, look, "alert", "Main is failing", "API cards, since 11:02 AM", .Nothing) }
 }
 
 priv fn server_rows(mut v: ui.View<Msg>, look: seven.Look, open: bool) {

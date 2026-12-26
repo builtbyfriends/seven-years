@@ -1,0 +1,60 @@
+/// What is in the inbox, and the filter that narrows it.
+namespace phone
+
+priv struct News { title: str, place: str, kind: str, from: str, icon: seven.Icon = .Board, person: bool = false, waits: bool = false, today: bool = true }
+
+priv const NEWS: [News; 7] = [
+    News { title: "Merge the deep link fix", place: "Launch Pad", kind: "Needs you", from: "Scout", icon: .StatusNeeds, waits: true }
+    News { title: "Pick an empty state", place: "Launch Pad", kind: "Needs you", from: "Pixel", icon: .StatusNeeds, waits: true }
+    News { title: "Maya mentioned you", place: "", kind: "Mentions", from: "Maya", person: true, waits: true }
+    News { title: "Sam replied in a thread", place: "", kind: "Replies", from: "Sam", person: true }
+    News { title: "Streak counter is on main", place: "Launch Pad", kind: "Updates", from: "PR Steward", icon: .PullRequest }
+    News { title: "Welcome email is done", place: "Launch Pad", kind: "Updates", from: "Juno", icon: .Check, today: false }
+    News { title: "Weekly summary", place: "Launch Pad", kind: "Updates", from: "Ledger", today: false }
+]
+
+/// What the filter offers: only what is in the inbox.
+fn filter_groups(s: App) -> Vec<seven.FilterGroup> {
+    let kinds: Vec<seven.FilterValue> = []
+    for (label, icon) in [("Needs you", seven.Icon.StatusNeeds), ("Mentions", .Message), ("Replies", .Reply), ("Updates", .StatusDone)] {
+        kinds.push(value(s, label, icon, if label == "Needs you" { .Some(.Orange) } else { .None }, .None))
+    }
+    let from: Vec<seven.FilterValue> = []
+    for x in NEWS { from.push(value(s, x.from, .Person, .None, .Some(sender(s, x)))) }
+    [
+        seven.FilterGroup { name: "Kind", icon: .Status, values: kinds }
+        seven.FilterGroup { name: "Project", icon: .Board, values: [value(s, "Launch Pad", .Board, .Some(.Blue), .None)] }
+        seven.FilterGroup { name: "From", icon: .Person, values: from }
+    ]
+}
+
+priv fn value(s: App, label: str, icon: seven.Icon, hue: Option<seven.Hue>, face: Option<seven.Face>) -> seven.FilterValue {
+    let count = 0u64
+    for x in NEWS { if x.kind == label || x.place == label || x.from == label { count += 1 } }
+    seven.FilterValue { label: label.clone(), icon, hue, face, count, checked: s.wanted.any({ x => x == label }) }
+}
+
+priv fn sender(s: App, x: News) -> seven.Face {
+    if x.person { return seven.Face.person(x.from, if x.from == "Maya" { .Cyan } else { .Red }) }
+    match x.from { "Scout" => s.cast.scout.small_face(), "Pixel" => s.cast.pixel.small_face(), "Juno" => s.cast.juno.small_face(), _ => s.cast.ledger.small_face() }
+}
+
+fn inbox_rows(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let groups = filter_groups(s)
+    let shown: Vec<u64> = []
+    for i in 0..NEWS.len() { if (!s.unread || NEWS[i].waits) && seven.filter_passes(groups, [NEWS[i].kind, NEWS[i].place, NEWS[i].from]) { shown.push(i) } }
+    if shown.len() == 0 { return seven.sidebar_empty(mut v, look, "none", "Nothing matches", "Clear filters", .Filter(.Clear)) }
+    for today in [true, false] {
+        if !shown.any({ i => NEWS[i].today == today }) { continue }
+        let name = if today { "Today" } else { "Earlier" }
+        seven.sidebar_section(mut v, look, name, name, seven.SidebarSection { first: NEWS[shown[0]].today == today }, .Nothing, .None)
+        for i in shown {
+            let x = NEWS[i]
+            if x.today != today { continue }
+            let from = if x.place.len() == 0 { "#design in Acme Studio" } else { "${x.from} in ${x.place}" }
+            let face: Option<seven.Face> = if x.person { .Some(seven.Face.person(x.from, .Gray)) } else { .None }
+            seven.inbox_row(mut v, look, x.title, seven.InboxRow { title: x.title.clone(), from, icon: x.icon, face, unread: if x.waits { .Some(.Orange) } else { .None } }, .Nothing)
+        }
+    }
+}
