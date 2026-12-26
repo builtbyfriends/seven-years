@@ -6,7 +6,7 @@ The components of Seven Years for apps that Blood's [`ui`](https://github.com/an
 | :--- | :--- |
 | `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads`, `bots` and `phone` have the components. |
 | `gallery` | A window with every component, to look at next to the canvas |
-| `examples/phone` | An app on a phone, made of the components: 15 screens that open each other |
+| `examples/phone` | An app on a phone, made of the components: 16 screens that open each other |
 | `examples/cast` | The bots, servers and logos that the gallery and the example show |
 | `fonts` | Inter and JetBrains Mono, under the SIL Open Font License that is beside them |
 | `pictures` | The gallery and the phone screens, in light and dark |

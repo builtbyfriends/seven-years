@@ -80,8 +80,8 @@ fn writer(mut v: ui.View<Msg>, look: seven.Look, key: str, text: ui.TextField, f
     let room = seven.composer_text_width(width)
     let height = seven.lines_height(mut v, text, look.kind(.Message), room)
     seven.composer(mut v, look, key, seven.Composer { place, height, has_files: files }, .Some(.Nothing), send.clone(), { v =>
-        seven.file_chip(mut v, look, "a", "composer-layout.png", "", .Some(.Nothing), true)
-        seven.file_chip(mut v, look, "b", "migration.sql", "", .Some(.Nothing), true)
+        seven.file_chip(mut v, look, "a", "composer-layout.png", "", .Some(.Nothing), .None, true)
+        seven.file_chip(mut v, look, "b", "composer", "12 files", .Some(.Nothing), .Some(.Folder), true)
     }, { _ => () }) { v => seven.composer_field(mut v, look, hint, text, room, send.clone()) { move change => .Write(move change) } }
 }
 

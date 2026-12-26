@@ -24,7 +24,7 @@ pub fn thread_group<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, key: str, s
         v.stack("head", ui.Box { h: .Fixed(look.fit(28.0, if open && count > 0 { 38.0 } else { 40.0 })) }) { v =>
             let id = v.scope_id().child("press")
             let shape = Press { ring: on.ink, radius: PANEL_RADIUS, out: RING_IN }
-            press_flat(mut v, look, status.name(), shape, .Some(move toggle))
+            press_flat(mut v, look, "${status.name()}, ${count}", shape, .Some(move toggle))
             v.describe(if open { ui.EXPANDED } else { 0u8 }, "")
             v.row("in", bar(look.fit(28.0, 38.0), 8.0, insets(8.0, look.fit(0.0, 2.0), 2.0, 0.0))) { v => status_head(mut v, look, status, count, add.clone()) }
             ring(mut v, look, id, on.ink, PANEL_RADIUS, RING_IN)

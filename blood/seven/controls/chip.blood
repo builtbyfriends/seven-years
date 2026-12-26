@@ -56,11 +56,12 @@ pub fn diff_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, added: u64, rem
     v.row(key, ui.Box { style: v.style(control(look, 12.0)), ..tight(24.0, 0.0, sides(look.fit(9.0, 8.0), look.fit(9.0, 8.0))) }) { v => diff_stat(mut v, look, "lines", added, removed) }
 }
 
-/// A file that will go with a message, and a button that takes it out again.
-pub fn file_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, size: str, move remove: Option<Msg>, on_base: bool = false) {
+/// A file that will go with a message, and a button that takes it out again. On a message box, with `on_base`, only a
+/// folder has a sign.
+pub fn file_chip<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, size: str, move remove: Option<Msg>, sign: Option<Icon> = .Some(.File), on_base: bool = false) {
     let style = v.style(if on_base { raised(look, PANEL_RADIUS) } else { control(look, CONTROL_RADIUS) })
     v.row(key, ui.Box { style, ..tight(32.0, 4.0, sides(9.0, 5.0)) }) { v =>
-        icon(mut v, "icon", .File, look.card.second)
+        if sign is .Some(which) { icon(mut v, "icon", which, look.card.second) }
         words(mut v, "name", name, .Meta, look.card.ink)
         words(mut v, "size", size, .Meta, look.card.third)
         icon_button(mut v, look, look.card, "remove", "Remove ${name}", .Close, move remove, .Ghost, .Small)

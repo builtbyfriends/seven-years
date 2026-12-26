@@ -1,0 +1,41 @@
+namespace seven
+
+priv struct Paper { look: Look, width: f32, picked: Option<u64> = .None }
+
+priv fn draw_paper(s: Paper, mut v: ui.View<u64>) {
+    let items = [Property { text: "Needs you", sign: .Status(.Needs) }, Property { text: "Fri, Dec 11", sign: .Icon(.Clock) }, Property { text: "deep links" }]
+    v.col("paper", ui.Box {}) { v => properties(mut v, s.look, "properties", items, s.width) { i => i } }
+}
+
+priv fn pick_paper(mut s: Paper, move msg: u64, move cmds: ui.Cmds<u64>) -> ui.Cmds<u64> {
+    s.picked = .Some(msg)
+    cmds
+}
+
+test "properties go on in a new line, none is wider than the room, and each says its place" {
+    for (width, wanted) in [(1000.0f32, 1u64), (240.0, 2), (120.0, 4)] {
+        let state = Paper { look: Look.new(false, 300.0), width }
+        let window = ui.Window.headless(.Light)
+        let scene = ui.Scene.new<u64>(1000.0, 400.0)
+        scene.prefer(.Instant)
+        let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_paper)
+        let list = ui.key("paper").child("properties")
+        let lines = 0u64
+        let seen = 0u64
+        while scene.rect_of(list.child("line").index(lines)) is .Some(line) {
+            assert line.w <= width
+            for i in 0u64..4u64 {
+                let Some(at) = scene.rect_of(list.child("line").index(lines).index(i)) else { continue }
+                assert i == seen
+                seen += 1
+                let (x, y) = (at.x + at.w / 2.0, at.y + at.h / 2.0)
+                scene.input_with(mut state, .Down { x, y }, draw_paper, pick_paper)
+                scene.input_with(mut state, .Up { x, y }, draw_paper, pick_paper)
+                assert state.picked == .Some(i)
+            }
+            lines += 1
+        }
+        assert lines == wanted
+        assert seen == 4
+    }
+}

@@ -1,0 +1,144 @@
+/// The page of one thread: where it is, what it has, and what happened to it.
+namespace seven
+
+/// A page that this one is in, with the arrow after it. Draw them next to each other, and then `crumb_here`.
+pub fn crumb<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, which: Option<Icon>, hue: Hue, move msg: Msg) {
+    v.row(key, tight(24.0, 4.0)) { v =>
+        press(mut v, look, "link", label, Press { hover: on.hover, pressed: on.pressed, ring: on.ink, radius: 6.0 }, .Hug, .Fixed(24.0), ui.Box { gap: 6.0, align: .Center, pad: sides(4.0, 4.0) }, .Some(move msg)) { v, over =>
+            if which is .Some(sign) { icon(mut v, "icon", sign, look.tone(hue).mark) }
+            words(mut v, "label", label, .Body, if over { on.ink } else { on.second })
+        }
+        icon(mut v, "arrow", .ChevronRight, on.third)
+    }
+}
+
+/// The page itself, with the number of its thread. It gets the room that is left.
+pub fn crumb_here<Msg>(mut v: ui.View<Msg>, on: Ground, id: str, title: str) {
+    v.row("here", bar(24.0, 6.0, sides(4.0, 4.0))) { v =>
+        if id.len() > 0 { words(mut v, "id", id, .Code, on.third) }
+        cut_words(mut v, "title", title, .BodyStrong, on.ink)
+    }
+}
+
+/// The name of a project above its threads or its library. The body draws buttons at the end.
+@inline
+pub fn panel_head<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, name: str, face: Face, body: |mut ui.View<Msg>| -> ()) {
+    v.row("head", bar(36.0, 10.0, sides(4.0, 4.0))) { v =>
+        avatar(mut v, look, on, "face", face, 24.0)
+        cut_words(mut v, "name", name, .PanelTitle, on.ink)
+        body(mut v)
+    }
+}
+
+/// Opens the filter of a list. `count` is how many things it lets through, and 0 while it is off.
+pub fn filter_button<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, count: u64, move msg: Msg) {
+    if count == 0 {
+        icon_button(mut v, look, on, key, "Filter", .Filter, .Some(move msg))
+        return
+    }
+    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.card_shadow, ring: on.ink, shrink: 0.97 }
+    press(mut v, look, key, "Filter", shape, .Hug, .Fixed(28.0), ui.Box { gap: 4.0, align: .Center, pad: sides(7.0, 9.0) }, .Some(move msg)) { v, _ =>
+        icon(mut v, "icon", .Filter, look.card.ink)
+        words(mut v, "count", "${count}", .Figures, look.card.second)
+    }
+}
+
+/// What stands before a property.
+@derive(Copy)
+pub enum Sign { None, Status(Status), Priority(Priority), Face(Face), Icon(Icon) }
+
+/// Something that a thread has, such as its state, who works on it or a date.
+pub struct Property { text: str, sign: Sign = .None }
+
+/// The properties of a thread. They go on in a new line where `width` ends. A press on one is where it changes, and the
+/// one after the last, which has the place `items.len()`, adds one.
+pub fn properties<Msg>(mut v: ui.View<Msg>, look: Look, key: str, items: [Property], width: f32, pick: |u64| -> Msg) {
+    let lines: Vec<(u64, u64)> = []
+    let from = 0u64
+    let x: f32 = 0.0
+    for i in 0..=items.len() {
+        let wide = if i == items.len() { 28.0 } else { property_width(mut v, items[i]) }
+        if i > from && x + wide > width {
+            lines.push((from, i))
+            from = i
+            x = 0.0
+        }
+        x += wide + 6.0
+    }
+    lines.push((from, items.len() + 1))
+    let shape = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_line, shadow: look.card_shadow, ring: look.card.ink, shrink: 0.97 }
+    v.col(key, ui.Box { gap: 6.0 }) { v =>
+        for at in 0..lines.len() {
+            let (first, end) = lines[at]
+            v.row_at("line", at, tight(24.0, 6.0)) { v =>
+                for i in first..end {
+                    v.row_ix(i, tight(24.0, 0.0)) { v =>
+                        if i == items.len() {
+                            press(mut v, look, "add", "Add a property", shape, .Fixed(28.0), .Fixed(24.0), middle(), .Some(pick(i))) { v, _ => icon(mut v, "icon", .Add, look.card.second) }
+                        } else {
+                            press(mut v, look, "property", items[i].text, shape, .Hug, .Fixed(24.0), ui.Box { gap: 6.0, align: .Center, pad: sides(8.0, 10.0) }, .Some(pick(i))) { v, _ => property(mut v, look, items[i]) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn property_width<Msg>(mut v: ui.View<Msg>, item: Property) -> f32 {
+    std.f32.ceil(v.measure_text(item.text, Type.Figures.font())) + 18.0 + if item.sign is .None { 0.0 } else { 22.0 }
+}
+
+priv fn property<Msg>(mut v: ui.View<Msg>, look: Look, item: Property) {
+    let on = look.card
+    match item.sign {
+        .None => ()
+        .Status(status) => status_icon(mut v, look, on, "sign", status)
+        .Priority(level) => priority(mut v, look, on, "sign", level)
+        .Face(face) => avatar(mut v, look, on, "sign", face, 16.0)
+        .Icon(which) => icon(mut v, "sign", which, on.second)
+    }
+    words(mut v, "text", item.text, .Figures, on.second)
+}
+
+/// A tray at the side of a page, with a name and a card. Put `file_row` or `log_row` in the body.
+@inline
+pub fn side_list<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |mut ui.View<Msg>| -> ()) {
+    side_tray(mut v, look, key, title) { v => card(mut v, look, "rows") { v => v.col("in", ui.Box { pad: ui.Insets.xy(0.0, 4.0) }) { v => body(mut v) } } }
+}
+
+/// The same, where the body draws the `card` itself, with a `part` for each thing in it, and maybe buttons below it.
+@inline
+pub fn side_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(ui.Style { bg: .Some(look.tray.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) })
+    v.col(key, ui.Box { style, pad: ui.Insets.all(GAP) }) { v =>
+        v.row("label", bar(28.0, 0.0, sides(8.0, 8.0))) { v => words(mut v, "text", title.upper(), .Label, look.tray.second) }
+        v.col("in", ui.Box { gap: GAP }) { v => body(mut v) }
+    }
+}
+
+/// A file that changed, and by how much.
+pub fn file_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, added: u64, removed: u64) {
+    let on = look.card
+    v.row(key, bar(28.0, 8.0, sides(12.0, 12.0))) { v =>
+        icon(mut v, "icon", .File, on.ink)
+        cut_words(mut v, "name", name, .Body, on.second)
+        diff_stat(mut v, look, "lines", added, removed)
+    }
+}
+
+/// Something that happened, and when. The strong words stand out.
+pub fn log_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, sign: Sign, what: [Span], time: str) {
+    let on = look.card
+    v.row(key, bar(30.0, 8.0, sides(12.0, 12.0))) { v =>
+        match sign {
+            .None => ()
+            .Status(status) => status_icon(mut v, look, on, "sign", status)
+            .Priority(level) => priority(mut v, look, on, "sign", level)
+            .Face(face) => avatar(mut v, look, on, "sign", face, 16.0)
+            .Icon(which) => icon(mut v, "sign", which, on.second)
+        }
+        phrase(mut v, on, "what", what)
+        words(mut v, "time", time, .Figures, on.third)
+    }
+}
