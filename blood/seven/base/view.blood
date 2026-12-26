@@ -1,0 +1,38 @@
+/// What of a window can be seen, for a program that moves only that.
+namespace seven
+
+/// A picture that can be seen, and how wide the widest place is that shows it, in points.
+@derive(Copy, Eq, Show)
+pub struct Seen { image: ui.ImageId, width: f32 }
+
+/// The pictures in the last frame that aren't scrolled out of sight, each one once.
+pub fn pictures_in_view<Msg>(scene: ui.Scene<Msg>) -> Vec<Seen> {
+    let seen: Vec<Seen> = []
+    for shown in scene.slab.v.decl.images {
+        let node = shown.node.to_u64()
+        if !is_in_view(scene, node) { continue }
+        let width = scene.slab.shown.presented[node].w
+        if seen.find_index({ x => x.image == shown.image }) is .Some(at) { seen[at].width = std.f32.max(seen[at].width, width) } else { seen.push(Seen { image: shown.image, width }) }
+    }
+    seen
+}
+
+/// Whether a spinner can be seen. If none can, `Live.seconds` can stand still. Only what moves is drawn with
+/// `View.canvas`, and all else with `View.canvas_static`, which makes it `pure`.
+pub fn is_spinning<Msg>(scene: ui.Scene<Msg>) -> bool {
+    for canvas in scene.slab.v.decl.canvases {
+        if !canvas.pure && is_in_view(scene, canvas.node.to_u64()) { return true }
+    }
+    false
+}
+
+priv fn is_in_view<Msg>(scene: ui.Scene<Msg>, node: u64) -> bool {
+    let shown = scene.slab.shown
+    if node >= shown.presented.len() || !(shown.alpha[node] > 0.0) { return false }
+    let (at, window) = (shown.presented[node], scene.vp())
+    // `ui` has a clip of zero for what nothing clips.
+    let clip = if shown.clip[node] == ui.Rect.zero() { ui.Rect { x: 0.0, y: 0.0, w: window.w, h: window.h } } else { shown.clip[node] }
+    let (left, right) = (std.f32.max(std.f32.max(at.x, clip.x), 0.0), std.f32.min(std.f32.min(at.x + at.w, clip.x + clip.w), window.w))
+    let (top, bottom) = (std.f32.max(std.f32.max(at.y, clip.y), 0.0), std.f32.min(std.f32.min(at.y + at.h, clip.y + clip.h), window.h))
+    left < right && top < bottom
+}
