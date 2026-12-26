@@ -76,6 +76,8 @@ pub struct Look {
     glass: bool = false
     /// What lies on that glass, so that words stay easy to read.
     veil: ui.Color
+    /// The colors of what floats over the page.
+    over: Over
     /// What lies on the sidebar in white, or in a lighter veil in the dark.
     chip: ui.Color
     live: Live = Live {}
@@ -111,6 +113,7 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
             card_edge: ui.Color.over_srgb(tray.fill, line, 0.1)
             tray_line: ui.Color.over_srgb(tray.fill, line, 0.06)
             // The canvas has 0.3 here and 0.2 in the light, but `ui` blends light, which darkens less.
+            over: Over.solid(card, oklch(0.2, 0.003, 258.0), 0.92, 0.1)
             scrim: oklch(0.12, 0.003, 258.0).with_alpha(0.42)
             card_shadow: Shadow { blur: 2.0, dy: 1.0, alpha: 0.24 }
             menu_shadow: Shadow { blur: 26.0, dy: 9.0, alpha: 0.4 }
@@ -138,6 +141,7 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
             card_line: ui.Color.over_srgb(white, line, 0.09)
             card_edge: ui.Color.over_srgb(tray.fill, line, 0.09)
             tray_line: ui.Color.over_srgb(tray.fill, line, 0.07)
+            over: Over.solid(card, oklch(0.965, 0.003, 258.0), 0.96, 0.06)
             scrim: oklch(0.121, 0.004, 245.47).with_alpha(0.4)
             card_shadow: Shadow { blur: 6.0, dy: 1.5, alpha: 0.1 }
             menu_shadow: Shadow { blur: 22.0, dy: 7.0, alpha: 0.16 }
@@ -152,7 +156,7 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
 /// The canvas has about twice as much, but there the glass is only a blur, and macOS lays a veil of its own on it.
 priv const GLASS_VEIL: f32 = 0.3
 
-/// For a window with glass behind its sidebar, which only a Mac has. Elsewhere it changes nothing.
+/// For a window on a Mac, with glass behind its sidebar and in what floats. Elsewhere it changes nothing.
 /// Call `sidebar_glass` before each `present` too. Leave both out for a picture, which has no desktop behind it.
 pub fn Look.on_glass(mut look: Look) { if std.os.target() is .MacOs { look.glaze() } }
 
@@ -163,6 +167,39 @@ fn Look.glaze(mut look: Look) {
     look.sidebar.hover = glazed(look.veil, ink, if look.dark { 0.028 } else { 0.03 })
     look.sidebar.pressed = glazed(look.veil, ink, if look.dark { 0.06 } else { 0.055 })
     if look.dark { look.chip = glazed(look.veil, ui.Color.from_rgb(0xffffffu32, 1.0), 0.075) }
+    look.over = Over.glass(look.dark, look.card.ink)
+}
+
+/// A base with panels in it. Together they let a tenth through of what is behind them, which `ui` blurs once, below the base.
+@derive(Copy)
+pub struct Over {
+    base: ui.Color
+    panel: ui.Color
+    /// The row that the pointer or the keyboard is on. It is stronger than on a card in the page, which shows in the dark.
+    row: ui.Color
+}
+
+/// Where nothing blurs what is behind, sharp words would show through, so this is nearly solid.
+priv fn Over.solid(card: Ground, base: ui.Color, alpha: f32, row: f32) -> Over {
+    Over { base: base.with_alpha(alpha), panel: card.fill, row: ui.Color.over_srgb(card.fill, card.ink, row) }
+}
+
+priv fn Over.glass(dark: bool, ink: ui.Color) -> Over {
+    // A blurred page with words on it. It is what the canvas and `ui` have to agree on.
+    let behind = if dark { oklch(0.42, 0.003, 258.0) } else { oklch(0.85, 0.003, 258.0) }
+    let base = if dark { oklch(0.2, 0.003, 258.0) } else { oklch(0.965, 0.003, 258.0) }
+    let panel = if dark { oklch(0.32, 0.003, 258.0) } else { oklch(1.0, 0.0, 0.0) }
+    let on_base = ui.Color.over_srgb(behind, base, 0.75)
+    let on_panel = ui.Color.over_srgb(on_base, panel, 0.6)
+    Over { base: as_values(behind, base, 0.75), panel: as_values(on_base, panel, 0.6), row: as_values(on_panel, ink, if dark { 0.1 } else { 0.06 }) }
+}
+
+/// `top` with the alpha that makes it look on `under` as it does in a browser with this alpha. A browser blends color
+/// values and `ui` blends light, which lets less of a light color through to a dark one, and more the other way around.
+fn as_values(under: ui.Color, top: ui.Color, alpha: f32) -> ui.Color {
+    let wanted = light_of(color_value(top.g) * alpha + color_value(under.g) * (1.0 - alpha))
+    let step = top.g - under.g
+    top.with_alpha(if std.f32.abs(step) < 0.0001 { alpha } else { std.f32.clamp((wanted - under.g) / step, 0.0, 1.0) })
 }
 
 /// Puts the glass of the window behind a sidebar that is this wide, or takes it away with 0. macOS has it only at the left edge.

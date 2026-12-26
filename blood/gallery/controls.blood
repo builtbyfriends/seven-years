@@ -99,6 +99,19 @@ fn floating(mut v: ui.View<Msg>, look: seven.Look, all: cast.Cast) {
         seven.model_menu(mut v, look, "models", "Scout", MODELS, 1, { _ => .Nothing }) { _ => .Nothing }
         }
     }
+    v.row("account", ui.Box { gap: 24.0 }) { v =>
+        seven.base(mut v, look, "menu", seven.ACCOUNT_WIDTH) { v =>
+            seven.menu_header(mut v, look, seven.Face.person("Nora", .Accent), "Nora", "nora · Acme Studio")
+            seven.menu_panel(mut v, look, "one") { v =>
+                seven.menu_item(mut v, look, "a", "Settings", seven.MenuItem { icon: .Some(.Settings), keys: "Ctrl+,", roomy: true }, .Some(.Nothing))
+                seven.menu_item(mut v, look, "b", "Invite friends", seven.MenuItem { icon: .Some(.PersonAdd), roomy: true }, .Some(.Nothing))
+            }
+        }
+        v.stack("notices", ui.Box { w: .Fixed(320.0), h: .Fixed(130.0) }) { v =>
+            seven.notice(mut v, look, "one", "Message deleted", 0.0, 320.0, 60.0, .Some(.Nothing))
+            seven.notice(mut v, look, "two", "Link copied", 0.0, 320.0, 120.0, .None, .Some(.StatusDone))
+        }
+    }
     filters(mut v, look, all)
     seven.tray(mut v, look, "tray") { v =>
         seven.tray_label(mut v, look, "Needs you", .Some(.Purple)) { v => seven.pill(mut v, look, "open", "2 open", .Some(.Orange)) }
@@ -141,4 +154,32 @@ priv fn filters(mut v: ui.View<Msg>, look: seven.Look, all: cast.Cast) {
             seven.sidebar_tool(mut v, look, "on", "Filter", .Filter, .Nothing, seven.filters_on(groups, false))
         }
     }
+}
+
+/// What the search window finds. Without words it shows what was open last, and where to go.
+fn hits(s: App) -> Vec<seven.Hit> {
+    let scout = s.cast.scout.small_face()
+    let query = std.text.lower(std.text.trim(s.query))
+    if query.len() == 0 {
+        return [
+            seven.Hit { group: "Recent", code: "LP-14", label: "Merge the deep link fix into main", note: "Launch Pad", status: .Some(.Needs) }
+            seven.Hit { group: "Recent", label: "Fix the streak email deep link", note: "Thread", face: .Some(scout) }
+            seven.Hit { group: "Recent", label: "general", note: "Channel" }
+            seven.Hit { group: "Go to", label: "Inbox", keys: "G I", icon: .Inbox }
+            seven.Hit { group: "Go to", label: "Bots", keys: "G B", icon: .Bot }
+            seven.Hit { group: "Go to", label: "Changes", keys: "G P", icon: .PullRequest }
+            seven.Hit { group: "Actions", label: "New thread", keys: "C", icon: .Add }
+            seven.Hit { group: "Actions", label: "New chat", keys: "Ctrl+N", icon: .Message }
+        ]
+    }
+    let all: Vec<seven.Hit> = [
+        seven.Hit { group: "Threads", code: "LP-14", label: "Merge the deep link fix into main", note: "Launch Pad", status: .Some(.Needs) }
+        seven.Hit { group: "Threads", code: "HT-17", label: "Deep links for the desktop app", note: "Habit tracker", status: .Some(.Queued) }
+        seven.Hit { group: "Chat threads", label: "Fix the streak email deep link", note: "Scout · 12m", face: .Some(scout) }
+        seven.Hit { group: "Messages", label: "The streak email deep link opens the coordinator, not the thread", note: "Nora in #general · 9:12 AM", face: .Some(seven.Face.person("Nora", .Accent)) }
+    ]
+    all.retain({ x => std.text.contains(std.text.lower(x.label), query) })
+    all.push(seven.Hit { group: "Actions", label: "Ask Scout about “${query}”", face: .Some(scout) })
+    all.push(seven.Hit { group: "Actions", label: "New thread “${query}”", icon: .Add })
+    all
 }

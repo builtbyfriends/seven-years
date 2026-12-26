@@ -38,7 +38,7 @@ priv fn sheet_handle<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, move close
 @inline
 pub fn sheet_faces<Msg>(mut v: ui.View<Msg>, look: Look, emoji: [str], pick: |u64| -> Msg) {
     let on = look.card
-    card(mut v, look, "faces") { v =>
+    v.col("faces", ui.Box { style: v.style(floating_panel(look)) }) { v =>
         v.row("in", ui.Box { h: .Fixed(60.0), align: .Center, justify: .SpaceBetween, pad: sides(8.0, 8.0) }) { v =>
             for i in 0..emoji.len() {
                 v.row_ix(i, ui.Box.hug()) { v =>
@@ -56,7 +56,7 @@ pub fn sheet_faces<Msg>(mut v: ui.View<Msg>, look: Look, emoji: [str], pick: |u6
 /// Things to do that belong together, as `sheet_item`.
 @inline
 pub fn sheet_panel<Msg>(mut v: ui.View<Msg>, look: Look, key: str, body: |mut ui.View<Msg>| -> ()) {
-    card(mut v, look, key) { v => v.col("in", ui.Box { pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
+    v.col(key, ui.Box { style: v.style(floating_panel(look)) }) { v => v.col("in", ui.Box { pad: ui.Insets.all(GAP) }) { v => body(mut v) } }
 }
 
 pub fn sheet_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, move msg: Option<Msg>, destructive: bool = false) {

@@ -73,7 +73,7 @@ pub fn filter_menu<Msg>(mut v: ui.View<Msg>, look: Look, key: str, groups: [Filt
         base(mut v, look, "menu", FILTER_WIDTH) { v =>
             menu_label(mut v, look, "Filter by")
             // One card with a line from side to side, which a panel has no room for.
-            v.col("parts", ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v =>
+            v.col("parts", ui.Box { style: v.style(floating_panel(look)) }) { v =>
                 v.col("all", ui.Box { pad: ui.Insets.all(GAP) }) { v => menu_item(mut v, look, "unread", "Unread only", MenuItem { icon: .Some(.Inbox), several: true, checked: unread }, .Some(act(.Unread))) }
                 across(mut v, "line", look.card.line)
                 v.col("groups", ui.Box { pad: ui.Insets.all(GAP) }) { v =>

@@ -40,7 +40,7 @@ priv fn caller<Msg>(mut v: ui.View<Msg>, look: Look, who: Caller) {
 pub fn call_controls<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, act: |CallAct| -> Msg) {
     let (silent, deaf) = (!(call.hearing is .On), call.hearing is .Deafened)
     v.row(key, ui.Box { justify: .Center }) { v =>
-        v.row("tray", ui.Box { style: v.style(tray_style(look, 0.0, .None)), ..tight(48.0, GAP, ui.Insets.all(GAP)) }) { v =>
+        v.row("tray", ui.Box { style: v.style(tray_style(look, 0.0, .None, false)), ..tight(48.0, GAP, ui.Insets.all(GAP)) }) { v =>
             call_button(mut v, look, "mute", if silent { "Unmute" } else { "Mute" }, if silent { .MicOff } else { .Mic }, silent, act(.Mute))
             call_button(mut v, look, "deafen", if deaf { "Undeafen" } else { "Deafen" }, if deaf { .HeadphonesOff } else { .Headphones }, deaf, act(.Deafen))
             call_button(mut v, look, "camera", "Camera", .Camera, false, act(.Camera))
