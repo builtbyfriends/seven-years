@@ -17,7 +17,7 @@ priv const DROPS: [[f32; 5]; 4] = [
 pub fn spinner<Msg>(mut v: ui.View<Msg>, look: Look, key: str, ink: ui.Color, size: f32 = 16.0) {
     let scale = size / 16.0
     let turn = look.live.seconds / SPINNER_LOOP
-    v.canvas_static(key, ui.Size { w: size, h: size }) { c =>
+    v.canvas(key, ui.Size { w: size, h: size }) { c, _ =>
         for row in 0..TILES {
             for column in 0..TILES {
                 let x = (column.to_f32() + 0.5) / 4.0 - 1.0

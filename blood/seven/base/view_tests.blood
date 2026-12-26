@@ -1,0 +1,37 @@
+namespace seven
+
+priv struct Room { look: Look, above: f32, working: bool }
+
+priv fn draw_room(s: Room, mut v: ui.View<u64>) {
+    v.stack("page", ui.Box.fill()) { v =>
+        // No list clips this one.
+        avatar(mut v, s.look, s.look.page, "head", .Picture { image: ui.ImageId { raw: 6 } }, 16.0)
+        v.scroll("list", ui.Box.fill()) { v =>
+            v.spacer("above", .Fill, .Fixed(s.above))
+            avatar(mut v, s.look, s.look.page, "one", .Picture { image: ui.ImageId { raw: 7 } }, 16.0)
+            avatar(mut v, s.look, s.look.page, "same", .Picture { image: ui.ImageId { raw: 7 } }, 24.0)
+            status_icon(mut v, s.look, s.look.page, "status", if s.working { .Working } else { .Done })
+            v.spacer("between", .Fill, .Fixed(300.0))
+            avatar(mut v, s.look, s.look.page, "two", .Picture { image: ui.ImageId { raw: 8 } }, 16.0)
+        }
+    }
+}
+
+priv fn in_room(above: f32, working: bool) -> (Vec<Seen>, bool) {
+    let shell = ui.FakeShell {}
+    let scene = ui.Scene.new<u64>(200.0, 200.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(Room { look: Look.new(false, 300.0), above, working }, mut shell, ui.OutlineText {}, draw_room)
+    (pictures_in_view(scene), is_spinning(scene))
+}
+
+test "only what isn't scrolled away is in view, and a picture that shows twice counts once, as wide as its widest place" {
+    let head = Seen { image: ui.ImageId { raw: 6 }, width: 16.0 }
+    assert in_room(0.0, true) == ([head, Seen { image: ui.ImageId { raw: 7 }, width: 24.0 }], true)
+    assert in_room(400.0, true) == ([head], false)
+}
+
+test "a sign that stands still doesn't spin" {
+    let (_, spins) = in_room(0.0, false)
+    assert !spins
+}
