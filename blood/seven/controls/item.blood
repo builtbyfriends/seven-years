@@ -72,7 +72,7 @@ pub fn part<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Item, first: 
 /// Under an icon that lies on a card, where the edge of a card itself wouldn't show in the dark.
 fn sign_plate(look: Look, radius: f32) -> ui.Style { ui.Style { border: .Some(look.card_line), ..raised(look, radius) } }
 
-priv fn item_sign<Msg>(mut v: ui.View<Msg>, look: Look, shape: Item, move plate: ui.Style) {
+fn item_sign<Msg>(mut v: ui.View<Msg>, look: Look, shape: Item, move plate: ui.Style) {
     let ink = if shape.hue is .Some(hue) { look.tone(hue).mark } else { look.card.second }
     v.row("sign", ui.Box { style: v.style(plate), w: .Fixed(30.0), h: .Fixed(30.0), ..middle() }) { v => icon(mut v, "icon", shape.icon, ink) }
 }

@@ -21,7 +21,7 @@ pub fn Face.server(name: str, hue: Hue) -> Face { .Server { letter: first(name),
 
 priv fn first(name: str) -> u32 { if name.len() == 0 { ' ' } else { std.text.decode_char(name, 0).c } }
 
-/// `size` is 16, 24, 32 or 40, or 30 next to two lines of text.
+/// `size` is 16, 24, 32 or 40, or 30 next to two lines of text. A `gate` has them in 44 and 56.
 pub fn avatar<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, face: Face, size: f32, presence: Option<Presence> = .None) {
     v.stack(key, ui.Box { w: .Fixed(size), h: .Fixed(size) }) { v =>
         match face {
@@ -54,7 +54,7 @@ priv fn plate<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, hue: Hue, size: 
 }
 
 priv fn initial<Msg>(mut v: ui.View<Msg>, look: Look, letter: u32, hue: Hue, size: f32) {
-    let kind: Type = if size >= 36.0 { .MessageStrong } else if size > 30.0 { .BodyTitle } else if size >= 24.0 { .Letter } else { .TinyLetter }
+    let kind: Type = if size >= 48.0 { .PageTitle } else if size >= 36.0 { .MessageStrong } else if size > 30.0 { .BodyTitle } else if size >= 24.0 { .Letter } else { .TinyLetter }
     words(mut v, "letter", std.text.from_scalar(letter), kind, look.tone(hue).text)
 }
 

@@ -4,10 +4,10 @@
 /// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
 namespace gallery
 
-pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Find(seven.SearchAct) }
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Find(seven.SearchAct), Code(ui.FieldChange) }
 
 /// What is typed in the fields.
-pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField, long: ui.TextField }
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField, long: ui.TextField, code: ui.TextField }
 
 pub struct App {
     look: seven.Look
@@ -36,7 +36,10 @@ pub struct App {
 
 pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-pub const PAGES: [str; 14] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread", "Channel", "Search"]
+pub const PAGES: [str; 15] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread", "Channel", "Search", "Sign up"]
+
+/// How many of them are next to each other at the top.
+priv const PAGE_ROW: u64 = 8
 
 priv const WIDTH: f32 = 1200.0
 priv const HEIGHT: f32 = 900.0
@@ -48,10 +51,17 @@ fn draw(s: App, mut v: ui.View<Msg>) {
             side(mut v, s)
             v.scroll("page", ui.Box { h: .Fill }) { v =>
                 v.col("in", ui.Box { gap: 24.0, pad: ui.Insets.all(24.0) }) { v =>
-                    v.row("top", ui.Box { gap: 8.0, align: .Center }) { v =>
-                        let tabs: Vec<seven.Tab> = []
-                        for name in PAGES { tabs.push(seven.Tab { label: name.clone() }) }
-                        seven.tabs(mut v, look, look.page, "pages", tabs, s.page) { i => .Page(i) }
+                    v.row("top", ui.Box { gap: 8.0, align: .Start }) { v =>
+                        v.col("rows", ui.Box { gap: 4.0 }) { v =>
+                            for row in 0..2 {
+                                let from = row * PAGE_ROW
+                                let tabs: Vec<seven.Tab> = []
+                                for at in from..std.num.min<u64>(from + PAGE_ROW, PAGES.len()) { tabs.push(seven.Tab { label: PAGES[at].clone() }) }
+                                // A row without the open page has none picked.
+                                let open = if s.page >= from { s.page - from } else { PAGES.len() }
+                                seven.tabs(mut v, look, look.page, "pages ${row}", tabs, open) { i => .Page(from + i) }
+                            }
+                        }
                         seven.icon_button(mut v, look, look.page, "dark", "Light or dark", .Moon, .Some(.Dark))
                     }
                     match s.page {
@@ -71,6 +81,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         10 => questions(mut v, s)
                         11 => one_thread(mut v, s)
                         SEARCH => ()
+                        SIGN_UP => sign_up(mut v, s)
                         _ => channel(mut v, s)
                     }
                 }
@@ -88,6 +99,7 @@ fn draw(s: App, mut v: ui.View<Msg>) {
 
 priv const COMMENTS: u64 = 3
 priv const SEARCH: u64 = 13
+priv const SIGN_UP: u64 = 14
 
 priv fn composer_id() -> ui.Id { ui.key("all").child("window").child("page").child("in").child("composers").child("live") }
 
@@ -153,6 +165,7 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         }
         .Go(row) => cmds.focus(row)
         .From(at) => s.from = at
+        .Code(change) => seven.edit_code(mut s.fields.code, change)
     }
     cmds
 }
@@ -172,7 +185,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), lines: typed(""), long: typed("") }
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), lines: typed(""), long: typed(""), code: typed("4719") }
         seven.set_lines(mut fields.lines, "Ship the streaks on Friday. Before that:\n- fix the deep link\n- pick an empty state for the board, and tell everyone in the general channel which one it is")
         seven.set_lines(mut fields.long, "Ship the streaks on Friday.\nBefore that:\n- fix the deep link\n- pick an empty state for the board\n- write the text of the reminder\n- ask Maya to read it\n- import the old habits\n- check the summary email\n- tell everyone in the general channel\n- open the thread for the next week")
         let state = App { look: seven.Look.new(dark, 300.0), page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }

@@ -38,7 +38,7 @@ seven.dialog(mut v, look, "invite", 520.0, .Close) { v =>
 Most components take the `Ground` they lie on, such as `look.page`, `look.tray` or `look.base`. It has the colors that can be
 read there.
 
-Six things are up to the app. `gallery/main.blood` does them all.
+Seven things are up to the app. `gallery/main.blood` does them all.
 
 - Call `seven.load_fonts` once, with the folder of the fonts.
 - After each step, put `look.live.next(scene)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
@@ -47,6 +47,7 @@ Six things are up to the app. `gallery/main.blood` does them all.
   before each `present`, with 0 while the sidebar is hidden. Without both the sidebar is one flat color. Give a composer that lies over a chat `behind: .Words`, and `.Covered` while a menu or a dialog is open. Put a `composer_edge` below it.
 - For a `lines_field`, such as a `composer_field`: put `seven.Writing.read(scene)` in `look.writing` after each step, let it
   `follow` the field, and move the clipboard for `Copy`, `Cut` and `Paste`.
+- For a `code_field`: put `seven.Writing.read(scene)` in `look.writing` too, for the box that is next, and give each change to `edit_code`.
 - When `menu_keys`, `model_menu`, `filter_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
 
 Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.

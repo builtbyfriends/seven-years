@@ -1,0 +1,45 @@
+/// A few things to do, each with its button, until all of them are done.
+namespace seven
+
+pub struct Task {
+    icon: Icon
+    title: str
+    /// What it is good for, in one line.
+    text: str
+    /// The words on its button.
+    action: str
+    done: bool = false
+}
+
+/// `act` gets the place of the task whose button was pressed. A task that is done has a check and no button.
+pub fn checklist<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, tasks: [Task], act: |u64| -> Msg) {
+    let done = 0u64
+    for task in tasks { if task.done { done += 1 } }
+    tray(mut v, look, key) { v =>
+        v.row("head", bar(28.0, 8.0, sides(12.0, 12.0))) { v =>
+            cut_words(mut v, "title", title, .MetaStrong, look.tray.second)
+            words(mut v, "count", "${done} of ${tasks.len()} done", .Figures, look.tray.second)
+        }
+        card(mut v, look, "tasks") { v =>
+            for i in 0..tasks.len() {
+                let press: Option<Msg> = if tasks[i].done { .None } else { .Some(act(i)) }
+                v.stack_at("task", i, ui.Box { h: .Fixed(look.fit(56.0, 60.0)) }) { v => task_row(mut v, look, tasks[i], i == 0, move press) }
+            }
+        }
+    }
+}
+
+priv fn task_row<Msg>(mut v: ui.View<Msg>, look: Look, task: Task, first: bool, move msg: Option<Msg>) {
+    let on = look.card
+    if !first { v.row("above", ui.Box { pad: sides(HAIRLINE, HAIRLINE) }) { v => across(mut v, "line", on.strong_line) } }
+    v.row("in", ui.Box { h: .Fill, gap: 12.0, align: .Center, pad: sides(12.0, 12.0) }) { v =>
+        let shape = Item { icon: if task.done { .Check } else { task.icon }, hue: if task.done { .Some(.Green) } else { .None }, title: "", text: "" }
+        item_sign(mut v, look, shape, sign_plate(look, CONTROL_RADIUS))
+        if task.done { v.describe(ui.CHECKED, "Done") }
+        v.col("words", ui.Box {}) { v =>
+            cut_words(mut v, "title", task.title, if task.done { .Body } else { .BodyStrong }, if task.done { on.second } else { on.ink })
+            cut_words(mut v, "text", task.text, .Meta, on.third)
+        }
+        if msg is .Some(_) { button(mut v, look, on, "act", task.action, Button {}, move msg) }
+    }
+}

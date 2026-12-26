@@ -1,0 +1,53 @@
+/// The page before the app: who invites, a few fields, and one button. It fills the window.
+namespace seven
+
+/// How wide the card is, and how wide the words above it can get.
+pub const GATE_WIDTH: f32 = 360.0
+priv const GATE_WORDS: f32 = 400.0
+
+/// Everything in the middle of the window, a little above its center. `faces` draws a `gate_faces`, and `body` a `gate_card`.
+@inline
+pub fn gate<Msg>(mut v: ui.View<Msg>, look: Look, key: str, title: str, text: str, faces: |mut ui.View<Msg>| -> (), body: |mut ui.View<Msg>| -> ()) {
+    let on = look.page
+    v.col(key, ui.Box { style: v.style(ui.Style { bg: .Some(on.fill) }), h: .Fill, gap: 24.0, pad: insets(24.0, 44.0, 24.0, 60.0), ..middle() }) { v =>
+        faces(mut v)
+        v.col("intro", ui.Box { w: .Fixed(GATE_WORDS), gap: 6.0 }) { v =>
+            centered(mut v, "title", title, .PageTitle, on.ink)
+            v.describe_heading()
+            centered(mut v, "text", text, .Message, on.second)
+        }
+        body(mut v)
+    }
+}
+
+priv fn centered<Msg>(mut v: ui.View<Msg>, key: str, text: str, kind: Type, ink: ui.Color) {
+    v.text_box(key, text, .Fill, .Hug, v.style(ui.Style { color: .Some(ink), font: kind.font(), text_align: .Some(.Center) }))
+}
+
+/// Who is there already. The one in the middle is larger than the others, and all of them stand on one line.
+pub fn gate_faces<Msg>(mut v: ui.View<Msg>, look: Look, faces: [Face]) {
+    v.row("faces", ui.Box { w: .Hug, h: .Fixed(56.0), gap: 4.0, align: .End }) { v =>
+        for i in 0..faces.len() { v.stack_at("face", i, ui.Box { w: .Hug, h: .Hug }) { v => avatar(mut v, look, look.page, "who", faces[i], if i == faces.len() / 2 { 56.0 } else { 44.0 }) } }
+    }
+}
+
+/// The fields and the button, 16 apart. `foot` is for the other ways to go on, as words and `gate_link`s.
+@inline
+pub fn gate_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, foot: |mut ui.View<Msg>| -> (), body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { w: .Fixed(GATE_WIDTH) }) { v =>
+        tray(mut v, look, "tray") { v =>
+            card(mut v, look, "card") { v => v.col("in", ui.Box { gap: 16.0, pad: ui.Insets.all(20.0) }) { v => body(mut v) } }
+            v.row("foot", ui.Box { h: .Fixed(32.0), gap: 4.0, ..middle() }) { v => foot(mut v) }
+        }
+    }
+}
+
+/// Plain words in the foot of a `gate_card`.
+pub fn gate_words<Msg>(mut v: ui.View<Msg>, look: Look, key: str, text: str) { words(mut v, key, text, .Meta, look.tray.second) }
+
+/// Words in the foot of a `gate_card` that go somewhere.
+pub fn gate_link<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, move msg: Option<Msg>) {
+    let on = look.tray
+    let shape = Press { hover: on.hover, pressed: on.pressed, radius: 6.0, ring: on.ink, shrink: 0.97 }
+    press(mut v, look, key, label, shape, .Hug, .Fixed(24.0), ui.Box { align: .Center, pad: sides(4.0, 4.0) }, move msg) { v, _ => words(mut v, "label", label, .MetaStrong, on.ink) }
+}
