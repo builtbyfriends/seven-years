@@ -103,3 +103,14 @@ test "without glass a menu is nearly solid" {
         assert look.over.row.a == 1.0
     }
 }
+
+test "a composer looks the same with a menu open as it does over an empty page" {
+    for dark in [false, true] {
+        let look = Look.new(dark, 300.0)
+        look.glaze()
+        let base = laid(look.page.fill, look.over.base)
+        assert base.a == 1.0
+        assert std.f32.abs(value_over(look.page.fill, [look.over.base]) - color_value(base.g)) < 0.002
+        assert std.f32.abs(value_over(look.page.fill, [look.over.base, look.over.panel]) - color_value(laid(base, look.over.panel).g)) < 0.002
+    }
+}

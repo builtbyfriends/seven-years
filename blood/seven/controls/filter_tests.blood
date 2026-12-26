@@ -49,7 +49,7 @@ priv fn narrow(mut s: Shelf, move msg: Narrow, move cmds: ui.Cmds<Narrow>) -> ui
 priv fn hit(mut scene: ui.Scene<Narrow>, mut s: Shelf, mut window: ui.Window, key: ui.KeyIn) {
     scene.input_with(mut s, .Key { key }, draw_shelf, narrow)
     let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_shelf)
-    s.look.live = Live.read(scene, 0.0)
+    s.look.live = s.look.live.next(scene)
     scene.invalidate()
     let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_shelf)
 }

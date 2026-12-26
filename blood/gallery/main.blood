@@ -192,7 +192,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         if picture {
             // `ui` plays a script of its own into a picture, so this goes around `poll_inputs_with`.
             for _ in 0..PICTURE_STEPS {
-                state.look.live = seven.Live.read(scene, 0.4)
+                state.look.live = seven.Live { seconds: 0.4, ..state.look.live }.next(scene)
                 state.composer = scene.rect_of(composer_id()) ?? state.composer
                 scene.invalidate()
                 let kind = scene.step_host_with(state, mut window, draw)
@@ -219,7 +219,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
                 }
             }
             let now = clock.elapsed_ns()
-            let live = seven.Live.read(scene, state.look.live.seconds)
+            let live = state.look.live.next(scene)
             let moved = now - drawn >= STEP
             state.composer = scene.rect_of(composer_id()) ?? state.composer
             if moved {

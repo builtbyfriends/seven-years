@@ -109,7 +109,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
             // Time stands still in a picture, so nothing may take time to arrive.
             scene.prefer(.Instant)
             for _ in 0..3 {
-                state.look.live = seven.Live.read(scene, 0.4)
+                state.look.live = seven.Live { seconds: 0.4, ..state.look.live }.next(scene)
                 scene.invalidate()
                 let kind = scene.step_host_with(state, mut window, draw)
                 let _ = window.present(mut scene, kind, false)
@@ -135,7 +135,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
                 }
             }
             let now = clock.elapsed_ns()
-            let live = seven.Live.read(scene, state.look.live.seconds)
+            let live = state.look.live.next(scene)
             let moved = now - drawn >= STEP
             if moved {
                 let seconds = (now - drawn).to_f64() / 1_000_000_000.0

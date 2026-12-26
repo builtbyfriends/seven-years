@@ -1,0 +1,51 @@
+namespace seven
+
+@derive(Copy)
+priv enum Afloat { Menu, Filter, Dialog, Search, Sheet, Notice, Composer, Toolbar }
+
+priv struct Pool { look: Look, what: Afloat }
+
+priv fn draw_pool(s: Pool, mut v: ui.View<u64>) {
+    v.stack("page", ui.Box.fill()) { v =>
+        match s.what {
+            .Menu => float_over(mut v, "over", 10.0, 10.0, 0) { v =>
+                base(mut v, s.look, "menu", 200.0) { v => menu_panel(mut v, s.look, "list") { v => menu_item(mut v, s.look, "one", "One", MenuItem {}, .Some(1)) } }
+            }
+            // The second menu is open beside the first.
+            .Filter => float_over(mut v, "over", 10.0, 10.0, 0) { v =>
+                let groups = [FilterGroup { name: "Kind", icon: .Status, values: [FilterValue { label: "Replies", count: 1, checked: false }] }]
+                filter_menu(mut v, s.look, "filter", groups, false, .Some(0), 400.0) { _ => 1 }
+            }
+            .Dialog => confirm(mut v, s.look, "ask", Question { title: "Delete it?", text: "It can't come back.", act: "Delete" }, 0, 1)
+            .Search => search_window(mut v, s.look, "search", "", [Hit { group: "Threads", label: "One" }], 0, { move _ => 1 })
+            .Sheet => message_sheet(mut v, s.look, "sheet", 0) { v => sheet_panel(mut v, s.look, "list") { v => menu_item(mut v, s.look, "one", "One", MenuItem {}, .Some(1)) } }
+            .Notice => notice(mut v, s.look, "notice", "Done", 0.0, 600.0, 500.0, .Some(1))
+            .Composer => composer(mut v, s.look, "composer", Composer { behind: .Words }, .None, .Some(1), { _ => () }, { _ => () }) { v => words(mut v, "text", "Hello", .Body, s.look.card.ink) }
+            .Toolbar => toolbar(mut v, s.look, "tools", [Tool { icon: .Add, label: "Add" }]) { i => i }
+        }
+    }
+}
+
+/// How many boxes blur what is behind them, on a Mac.
+priv fn blurred(what: Afloat, dark: bool) -> u64 {
+    let s = Pool { look: Look.new(dark, 300.0), what }
+    s.look.glaze()
+    let window = ui.Window.headless(if dark { .Dark } else { .Light })
+    let scene = ui.Scene.new<u64>(700.0, 600.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_pool)
+    let count: u64 = 0
+    for quad in window.core.fb.quads { if quad.flags & ui.engine.QUAD_FROST != 0 { count += 1 } }
+    count
+}
+
+test "all that floats blurs what is behind it, and well within the eight that ui can do" {
+    for dark in [false, true] {
+        for what in [Afloat.Menu, .Dialog, .Search, .Sheet, .Notice] { assert blurred(what, dark) == 1 }
+        assert blurred(.Filter, dark) == 2
+        let writer = blurred(.Composer, dark)
+        assert writer >= 1 && writer <= 2
+        // It is solid.
+        assert blurred(.Toolbar, dark) == 0
+    }
+}

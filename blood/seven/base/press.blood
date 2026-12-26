@@ -113,7 +113,7 @@ fn press_flat<Msg>(mut v: ui.View<Msg>, look: Look, label: str, shape: Press, mo
         bg: .Some(fill)
         hover_bg: .Some(fill)
         // `ui` shows this one for the keyboard too, where the ring is enough.
-        pressed_bg: .Some(if look.live.focus == id && !held { fill } else { shape.pressed })
+        pressed_bg: .Some(if !held && (look.live.focus == id || look.live.clicked == id) { fill } else { shape.pressed })
         border_w: shape.line_width
         border: .Some(shape.line)
         radius: shape.radius
