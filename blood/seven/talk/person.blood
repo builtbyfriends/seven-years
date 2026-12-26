@@ -1,0 +1,20 @@
+/// Who someone is, next to a chat with them.
+namespace seven
+
+/// A person at the top of their page, or a bot. The body draws the buttons below, such as a `Large` one with `on_tray`.
+@inline
+pub fn person_card<Msg>(mut v: ui.View<Msg>, look: Look, key: str, face: Face, presence: Option<Presence>, name: str, about: str, body: |mut ui.View<Msg>| -> ()) {
+    let on = look.card
+    tray(mut v, look, key) { v =>
+        card(mut v, look, "card") { v =>
+            v.col("in", ui.Box { pad: ui.Insets.all(16.0) }) { v =>
+                avatar(mut v, look, on, "face", face, 48.0, presence)
+                v.col("words", ui.Box { gap: 8.0, pad: insets(0.0, 12.0, 0.0, 0.0) }) { v =>
+                    v.row("name", bar(22.0, 0.0)) { v => cut_words(mut v, "text", name, .PanelTitle, on.ink) }
+                    cut_words(mut v, "about", about, look.kind(.Body), on.second)
+                }
+            }
+        }
+        v.row("actions", ui.Box { gap: GAP }) { v => body(mut v) }
+    }
+}

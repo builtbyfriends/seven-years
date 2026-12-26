@@ -38,8 +38,11 @@ pub fn question<Msg>(mut v: ui.View<Msg>, look: Look, key: str, asked: Asked, ow
     v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad }) { v =>
         let whole = v.scope_id()
         for i in 0..asked.answers.len() {
-            v.row_at("answer", i, ui.Box { h: .Fixed(44.0) }) { v =>
-                let shape = if i == asked.picked {
+            v.row_at("answer", i, ui.Box { h: .Fixed(look.fit(44.0, 56.0)) }) { v =>
+                let shape = if i == asked.picked && asked.on_card {
+                    // A card on a card wouldn't show, so it has the fill of a row that is picked.
+                    Press { fill: on.pressed, hover: on.pressed, pressed: on.pressed, radius: PANEL_RADIUS, ring: on.ink }
+                } else if i == asked.picked {
                     Press { fill: look.card.fill, hover: look.card.fill, pressed: look.card.fill, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: on.ink }
                 } else {
                     Press { hover: on.hover, pressed: on.pressed, radius: PANEL_RADIUS, ring: on.ink }

@@ -20,10 +20,21 @@ pub fn crumb_here<Msg>(mut v: ui.View<Msg>, on: Ground, id: str, title: str) {
     }
 }
 
-/// The name of a project above its threads or its library. The body draws buttons at the end.
+/// Where something is from, at the start of a bar. It goes there.
+pub fn place_button<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, which: Icon, hue: Hue, move msg: Msg) {
+    let on = look.card
+    let shape = Press { fill: on.fill, hover: on.hover, pressed: on.pressed, line: look.card_edge, line_width: HAIRLINE, shadow: look.card_shadow, ring: on.ink }
+    press(mut v, look, key, label, shape, .Hug, .Fixed(28.0), ui.Box { gap: 4.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+        icon(mut v, "icon", which, if hue is .Gray { on.second } else { look.tone(hue).mark })
+        words(mut v, "label", label, .Meta, on.ink)
+    }
+}
+
+/// The name of a project above its threads or its library, or of what a page is about. The body draws buttons at the end.
+/// `side` is the room before and after it.
 @inline
-pub fn panel_head<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, name: str, face: Face, body: |mut ui.View<Msg>| -> ()) {
-    v.row("head", bar(36.0, 10.0, sides(4.0, 4.0))) { v =>
+pub fn panel_head<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, name: str, face: Face, side: f32 = 4.0, body: |mut ui.View<Msg>| -> ()) {
+    v.row("head", bar(36.0, 10.0, sides(side, side))) { v =>
         avatar(mut v, look, on, "face", face, 24.0)
         cut_words(mut v, "name", name, .PanelTitle, on.ink)
         body(mut v)

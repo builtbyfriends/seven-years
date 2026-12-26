@@ -1,0 +1,80 @@
+/// A table in an answer. Its columns share the width the way a browser does it.
+namespace seven
+
+/// Around the text of a cell, at each side, and above and below it.
+priv const CELL_SIDE: f32 = 16.0
+priv const CELL_END: f32 = 10.0
+
+/// `rows` have as many cells as `head`. The first cell of a row names it, so it stands out.
+pub fn table<Msg>(mut v: ui.View<Msg>, look: Look, key: str, head: [str], rows: [Vec<Vec<Span>>], width: f32) {
+    let on = look.card
+    let titles: Vec<Vec<Span>> = []
+    for title in head { titles.push([strong(title.clone())]) }
+    let (least, most) = (table_widths(mut v, titles, rows, 1.0), table_widths(mut v, titles, rows, 100_000.0))
+    let wide = share_width(least, most, width)
+    v.col(key, ui.Box { style: v.style(ui.Style { clip_children: true, ..raised(look, PANEL_RADIUS) }), w: .Fixed(width) }) { v =>
+        let fill = v.style(ui.Style { bg: .Some(on.hover) })
+        v.row("head", ui.Box { style: fill, h: .Fixed(table_row_height(mut v, titles, wide)) }) { v => table_cells(mut v, look, titles, wide, true) }
+        for i in 0..rows.len() {
+            v.col_at("row", i, ui.Box {}) { v =>
+                v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.line) }), h: .Fixed(1.0) })
+                v.row("cells", ui.Box { h: .Fixed(table_row_height(mut v, rows[i], wide)) }) { v => table_cells(mut v, look, rows[i], wide, false) }
+            }
+        }
+    }
+}
+
+priv fn table_cells<Msg>(mut v: ui.View<Msg>, look: Look, cells: [Vec<Span>], wide: [f32], head: bool) {
+    let on = look.card
+    for i in 0..cells.len() {
+        v.stack_ix(i, ui.Box { w: .Fixed(wide[i]), h: .Fill }) { v =>
+            if i > 0 { v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.line) }), w: .Fixed(1.0), h: .Fill }) }
+            v.row("in", ui.Box { h: .Fill, align: .Center, pad: sides(CELL_SIDE, CELL_SIDE) }) { v =>
+                prose(mut v, look, on, "text", cells[i], .Body, if head || i == 0 { on.ink } else { on.second }, wide[i] - 2.0 * CELL_SIDE)
+            }
+        }
+    }
+}
+
+priv fn table_row_height<Msg>(mut v: ui.View<Msg>, cells: [Vec<Span>], wide: [f32]) -> f32 {
+    let lines = 1u64
+    for i in 0..cells.len() { lines = std.num.max(lines, break_lines(mut v, cells[i], .Body, wide[i] - 2.0 * CELL_SIDE).len()) }
+    lines.to_f32() * Type.Body.line() + 2.0 * CELL_END
+}
+
+/// How wide each column is when its lines may be `line` long.
+priv fn table_widths<Msg>(mut v: ui.View<Msg>, titles: [Vec<Span>], rows: [Vec<Vec<Span>>], line: f32) -> Vec<f32> {
+    let wide: Vec<f32> = []
+    for i in 0..titles.len() {
+        let most = widest_line(mut v, titles[i], line)
+        for row in rows { most = std.f32.max(most, widest_line(mut v, row[i], line)) }
+        wide.push(std.f32.ceil(most) + 2.0 * CELL_SIDE)
+    }
+    wide
+}
+
+priv fn widest_line<Msg>(mut v: ui.View<Msg>, spans: [Span], width: f32) -> f32 {
+    let most: f32 = 0.0
+    for line in break_lines(mut v, spans, .Body, width) { if line.len() > 0 { most = std.f32.max(most, line[line.len() - 1].x + line[line.len() - 1].w) } }
+    most
+}
+
+/// Every column gets its longest word. What is left goes to the ones that want more, and then to all of them.
+fn share_width(least: [f32], most: [f32], width: f32) -> Vec<f32> {
+    let (low, high): (f32, f32) = (0.0, 0.0)
+    for i in 0..least.len() {
+        low += least[i]
+        high += most[i]
+    }
+    let wide: Vec<f32> = []
+    for i in 0..least.len() {
+        wide.push(if high <= width {
+            most[i] * width / high
+        } else if low < width {
+            least[i] + (most[i] - least[i]) * (width - low) / (high - low)
+        } else {
+            least[i] * width / low
+        })
+    }
+    wide
+}

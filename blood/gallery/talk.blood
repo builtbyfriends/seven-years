@@ -168,3 +168,56 @@ fn calls(mut v: ui.View<Msg>, s: App) {
         }
     }
 }
+
+/// What people send each other in a channel, and who they are.
+fn channel(mut v: ui.View<Msg>, s: App) {
+    let look = s.look
+    let on = look.page
+    let (scout, pixel) = (s.cast.scout.small_face(), s.cast.pixel.small_face())
+    let maya = seven.Face.person("Maya", .Cyan)
+    v.row("page", ui.Box { gap: 24.0 }) { v =>
+        v.col("talk", ui.Box { w: .Fixed(560.0), gap: seven.MESSAGE_GAP }) { v =>
+            seven.message(mut v, look, on, "sam", seven.Author { name: "Sam", face: seven.Face.person("Sam", .Red) }, "9:41 AM") { v =>
+                seven.image_card(mut v, look, "sketch", seven.ImageCard {}, .None)
+            }
+            seven.message(mut v, look, on, "pixel", seven.Author { name: "Pixel", face: s.cast.pixel.face(), bot: true }, "9:47 AM") { v =>
+                v.row("pictures", ui.Box { gap: 8.0 }) { v =>
+                    for (i, name) in [(0u64, "1 · Quiet"), (1, "2 · Waving bots"), (2, "3 · Checklist")] {
+                        seven.image_card(mut v, look, name, seven.ImageCard { name: name.clone(), picked: i == s.answer }, .Some(.Asked(.Pick { at: i, row: .None })))
+                    }
+                }
+                seven.replies(mut v, look, "open", [scout, seven.Face.person("Nora", .Accent)], 2, "Last at 9:24 AM", true, .Nothing)
+                seven.replies(mut v, look, "closed", [scout], 1, "At 9:12 AM", false, .Nothing)
+            }
+            seven.message(mut v, look, on, "scout", seven.Author { name: "Scout", face: s.cast.scout.face(), bot: true }, "9:24 AM") { v =>
+                seven.linked_prose(mut v, look, on, "text", [seven.plain("Every link lands on the same thread now. It's pushed to "), seven.link_to("PR #214"), seven.plain(", and the tests pass.")], .Message, on.ink, 476.0) { _ => .Nothing }
+                let rows: Vec<Vec<Vec<seven.Span>>> = [
+                    [[seven.plain("Reload the board")], [seven.plain("Thread closes")], [seven.plain("Thread stays open")]]
+                    [[seven.plain("Shared link")], [seven.plain("Opens the board")], [seven.plain("Opens "), seven.code("?thread=LP-12")]]
+                    [[seven.plain("Desktop deep link")], [seven.plain("Opens the server home")], [seven.plain("Opens the thread")]]
+                ]
+                seven.table(mut v, look, "table", ["Where you open it", "Before", "Now"], rows, 476.0)
+                v.row("files", ui.Box { gap: 4.0 }) { v =>
+                    seven.changed_chip(mut v, look, "a", "router-path.ts", 14, 3)
+                    seven.changed_chip(mut v, look, "b", "board-route.tsx", 6, 1)
+                }
+            }
+        }
+        v.col("who", ui.Box { gap: 16.0 }) { v =>
+            seven.panel_head(mut v, look, on, "LP-9 Pick an empty state", .Project { icon: .Board, hue: .Blue }, 0.0) { v => seven.place_button(mut v, look, "place", "Launch Pad", .Board, .Blue, .Nothing) }
+            seven.person_card(mut v, look, "maya", maya, .Some(.Away), "Maya", "Designer · Away, in Standup") { v =>
+                seven.icon_button(mut v, look, look.tray, "more", "More", .More, .Some(.Nothing), .Ghost, .Large)
+                seven.button(mut v, look, look.tray, "call", "Call", seven.Button { kind: .Solid, size: .Large, icon: .Some(.Voice), on_tray: true }, .Some(.Nothing))
+            }
+            seven.data_list(mut v, look, "facts") { v =>
+                seven.data_row(mut v, look, "Role", "Admin", true)
+                seven.data_row(mut v, look, "Local time", "2:16 PM", false)
+                seven.data_row(mut v, look, "Email", "maya@acme.studio", false)
+            }
+            seven.side_tray(mut v, look, "projects", "Projects") { v =>
+                seven.item_card(mut v, look, "pad", seven.Item { icon: .Board, title: "Launch Pad", text: "8 threads" }, .Some(.Nothing))
+                seven.item_card(mut v, look, "pixel", seven.Item { icon: .Bot, title: "Pixel", text: "Designs screens and empty states", face: .Some(pixel), bot: true }, .Some(.Nothing))
+            }
+        }
+    }
+}

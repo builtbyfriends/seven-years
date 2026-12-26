@@ -2,7 +2,7 @@
 namespace seven
 
 @derive(Copy, Eq, Show)
-pub enum Mark { Plain, Strong, Code, Mention }
+pub enum Mark { Plain, Strong, Code, Mention, Link }
 
 /// A mention can have a `face`.
 pub struct Span { text: str, mark: Mark = .Plain, face: Option<Face> = .None }
@@ -16,6 +16,9 @@ pub fn code(move text: str) -> Span { Span { text, mark: .Code } }
 /// Someone, by name. It never breaks.
 pub fn mention(move text: str, face: Option<Face> = .None) -> Span { Span { text, mark: .Mention, face } }
 
+/// Words that open something. Draw it with `linked_prose`.
+pub fn link_to(move text: str) -> Span { Span { text, mark: .Link } }
+
 /// Around code and mentions, on each side.
 priv const CODE_PAD: f32 = 4.0
 
@@ -24,7 +27,7 @@ priv fn Span.pads(span: Span) -> (f32, f32) {
     match span.mark {
         .Code => (CODE_PAD, CODE_PAD)
         .Mention => (if span.face is .Some(_) { 22.0 } else { CODE_PAD }, CODE_PAD)
-        .Plain | .Strong => (0.0, 0.0)
+        .Plain | .Strong | .Link => (0.0, 0.0)
     }
 }
 
@@ -35,7 +38,7 @@ struct Piece { span: u64, from: u64, to: u64, x: f32, w: f32 }
 /// The font of a mark, next to text of `kind`.
 priv fn Mark.font(mark: Mark, kind: Type) -> ui.Font {
     match mark {
-        .Plain => kind.font()
+        .Plain | .Link => kind.font()
         .Mention => match kind { .PhoneBody => Type.PhoneBodyStrong.font(), .Body => Type.BodyStrong.font(), _ => Mark.Strong.font(kind) }
         .Strong => match kind { .Message => Type.MessageStrong.font(), .PhoneMessage => Type.PhoneMessageStrong.font(), .PhoneBody => Type.PhoneBodyStrong.font(), _ => Type.BodyStrong.font() }
         .Code => ui.Font { line_height: 16.0, trim_line_height: false, ..ui.Font.sized(0.9 * kind.font().size_pt, Type.Code.font().face) }
@@ -45,19 +48,28 @@ priv fn Mark.font(mark: Mark, kind: Type) -> ui.Font {
 /// Text that breaks into lines at `width`. A line in a span breaks too, and every word stays whole.
 /// On a phone it is as large as `Look.kind` says.
 pub fn prose<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], kind: Type, ink: ui.Color, width: f32) {
+    write_lines(mut v, look, on, key, spans, kind, ink, width) { _ => .None }
+}
+
+/// `prose` with links in it. `open` gets the place of the span that is pressed.
+pub fn linked_prose<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], kind: Type, ink: ui.Color, width: f32, open: |u64| -> Msg) {
+    write_lines(mut v, look, on, key, spans, kind, ink, width) { at => .Some(open(at)) }
+}
+
+priv fn write_lines<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, spans: [Span], kind: Type, ink: ui.Color, width: f32, open: |u64| -> Option<Msg>) {
     let shown = look.kind(kind)
     let lines = break_lines(mut v, spans, shown, width)
     let height = shown.line()
     v.col(key, ui.Box { w: .Fixed(width) }) { v =>
         for i in 0..lines.len() {
             v.stack_ix(i, ui.Box { h: .Fixed(height) }) { v =>
-                for n in 0..lines[i].len() { write_piece(mut v, look, on, n, spans, lines[i][n], shown, ink) }
+                for n in 0..lines[i].len() { write_piece(mut v, look, on, n, spans, lines[i][n], shown, ink, open(lines[i][n].span)) }
             }
         }
     }
 }
 
-priv fn write_piece<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, n: u64, spans: [Span], piece: Piece, kind: Type, ink: ui.Color) {
+priv fn write_piece<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, n: u64, spans: [Span], piece: Piece, kind: Type, ink: ui.Color, move open: Option<Msg>) {
     let span = spans[piece.span]
     let height = kind.line()
     let font = span.mark.font(kind)
@@ -74,6 +86,14 @@ priv fn write_piece<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, n: u64, sp
             v.row("who", ui.Box { style, ..tight(20.0, 4.0, sides(if span.face is .Some(_) { 2.0 } else { lead }, tail)) }) { v =>
                 if span.face is .Some(face) { avatar(mut v, look, on, "face", face, 16.0) }
                 v.text_box("text", text, .Hug, .Fixed(20.0), v.style(ui.Style { color: .Some(on.ink), font: ui.Font { line_height: 20.0, ..font } }))
+            }
+        } else if span.mark is .Link && open is .Some(_) {
+            let blue = look.tone(.Blue).mark
+            press(mut v, look, "link", text, Press { radius: 4.0, ring: blue }, .Hug, .Fixed(height), ui.Box {}, move open) { v, over =>
+                v.stack("in", ui.Box { w: .Hug, h: .Fill }) { v =>
+                    v.text_box("text", text, .Hug, .Fixed(height), v.style(ui.Style { color: .Some(blue), font: ui.Font { line_height: height, ..font } }))
+                    v.col("under", ui.Box { h: .Fill, justify: .End, pad: insets(0.0, 0.0, 0.0, 2.0) }) { v => v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(if over { blue } else { on.strong_line }) }), h: .Fixed(1.0) }) }
+                }
             }
         } else {
             v.text_box("text", text, .Hug, .Fixed(height), v.style(ui.Style { color: .Some(ink), font: ui.Font { line_height: height, ..font } }))

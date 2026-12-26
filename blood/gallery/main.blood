@@ -33,9 +33,9 @@ pub struct App {
 
 pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-pub const PAGES: [str; 12] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread"]
+pub const PAGES: [str; 13] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks", "Thread", "Channel"]
 
-priv const WIDTH: f32 = 1120.0
+priv const WIDTH: f32 = 1200.0
 priv const HEIGHT: f32 = 900.0
 
 fn draw(s: App, mut v: ui.View<Msg>) {
@@ -66,7 +66,8 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         8 => bots(mut v, s)
                         9 => diffs(mut v, s)
                         10 => questions(mut v, s)
-                        _ => one_thread(mut v, s)
+                        11 => one_thread(mut v, s)
+                        _ => channel(mut v, s)
                     }
                 }
             }
