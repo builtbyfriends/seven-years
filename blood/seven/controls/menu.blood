@@ -8,9 +8,12 @@ pub fn base<Msg>(mut v: ui.View<Msg>, look: Look, key: str, width: f32, body: |m
     v.col(key, ui.Box { style, w: .Fixed(width), gap: GAP, pad: ui.Insets.all(GAP + 1.0) }) { v => body(mut v) }
 }
 
-/// On a Mac, `ui` blurs what lies under it, but only in the layer of what floats.
+/// On a Mac, `ui` blurs what lies under it. It does that only for a box that says itself that it floats,
+/// also when the box around it already does. That one also takes the clicks next to it.
 fn floating(look: Look, shadow: Shadow) -> ui.Style {
     ui.Style {
+        overlay: true
+        blocks_input: false
         bg: .Some(look.over.base)
         frost: 1.0
         radius: BASE_RADIUS

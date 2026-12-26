@@ -56,25 +56,34 @@ fn project_bar(mut v: ui.View<Msg>, look: seven.Look, picked: u64) {
     }
 }
 
-/// The messages scroll, and the composer stands still below them.
+/// The messages scroll under the composer.
 fn talk(mut v: ui.View<Msg>, s: App, hint: str, list: |mut ui.View<Msg>| -> ()) {
     let look = s.look
     let faces = [seven.Face.person("Maya", .Cyan), seven.Face.person("Sam", .Red), seven.Face.person("Nora", .Accent)]
-    v.scroll("chat", ui.Box { h: .Fill }) { v =>
-        v.col("list", ui.Box { gap: seven.PHONE_MESSAGE_GAP, pad: ui.Insets { left: TEXT, top: 24.0, right: TEXT, bottom: 48.0 } }) { v => list(mut v) }
-    }
-    v.col("write", ui.Box { pad: ui.Insets { left: 24.0, top: 0.0, right: 24.0, bottom: 16.0 } }) { v =>
-        seven.call_tray(mut v, look, "call", seven.Call { name: "Standup", time: "12:04", faces, hearing: s.hearing, transcript: s.transcript }, [seven.Line { name: "Maya", text: "Streaks can ship Friday." }], { act => .Call(act) }) { v =>
-            writer(mut v, look, hint, s.fields.message)
+    let behind: seven.Behind = if s.screen == 1 { .Covered } else { .Words }
+    let lines = [seven.Line { name: "Maya", text: "Streaks can ship Friday." }]
+    let text = seven.lines_height(mut v, s.fields.message, look.kind(.Message), seven.composer_text_width(WIDTH - 48.0))
+    let height = seven.call_height(seven.composer_height(look, text), if s.transcript { lines.len() } else { 0 })
+    v.stack("talk", ui.Box { h: .Fill }) { v =>
+        v.scroll("chat", ui.Box { h: .Fill }) { v =>
+            v.col("list", ui.Box { gap: seven.PHONE_MESSAGE_GAP, pad: ui.Insets { left: TEXT, top: 24.0, right: TEXT, bottom: height + 64.0 } }) { v => list(mut v) }
+        }
+        v.col("dock", ui.Box { h: .Fill, justify: .End }) { v =>
+            v.col("write", ui.Box { pad: ui.Insets { left: 24.0, top: 0.0, right: 24.0, bottom: 0.0 } }) { v =>
+                seven.call_tray(mut v, look, "call", seven.Call { name: "Standup", time: "12:04", faces, hearing: s.hearing, transcript: s.transcript, behind }, lines, { act => .Call(act) }) { v =>
+                    writer(mut v, look, hint, s.fields.message, behind)
+                }
+            }
+            seven.composer_edge(mut v, look, "edge", 16.0)
         }
     }
 }
 
-priv fn writer(mut v: ui.View<Msg>, look: seven.Look, hint: str, text: ui.TextField) {
+priv fn writer(mut v: ui.View<Msg>, look: seven.Look, hint: str, text: ui.TextField, behind: seven.Behind) {
     let room = seven.composer_text_width(WIDTH - 48.0)
     let height = seven.lines_height(mut v, text, look.kind(.Message), room)
     let send: Option<Msg> = if text.value.len() > 0 { .Some(.Send) } else { .None }
-    seven.composer(mut v, look, "field", seven.Composer { place: .InTray, height }, .Some(.Nothing), send.clone(), { _ => () }, { _ => () }) { v =>
+    seven.composer(mut v, look, "field", seven.Composer { place: .InTray, height, behind }, .Some(.Nothing), send.clone(), { _ => () }, { _ => () }) { v =>
         seven.composer_field(mut v, look, hint, text, room, send.clone()) { move change => .Write(move change) }
     }
 }

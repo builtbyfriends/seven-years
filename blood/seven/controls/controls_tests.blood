@@ -65,10 +65,21 @@ test "the ring shows for the keyboard and never after a click" {
     let scene = open_desk(state)
     let save = ui.key("desk").child("save").child("press")
     click(mut scene, mut state, save)
-    assert Live.read(scene, 0.0).focus.is_none()
+    let live = Live {}.next(scene)
+    assert live.focus.is_none()
+    // A shortcut moves nothing, so it brings no ring either.
+    scene.input_with(mut state, .Key { key: .Char { ch: 122u32 }, mods: ui.Mods { cmd: true } }, draw_desk, work)
+    live = live.next(scene)
+    assert live.focus.is_none()
+    // Tab moves it, and Shift Tab brings it back.
+    scene.input_with(mut state, .Key { key: .Tab }, draw_desk, work)
+    live = live.next(scene)
+    assert !live.focus.is_none() && live.focus != save
+    scene.input_with(mut state, .Key { key: .Tab, mods: ui.Mods { shift: true } }, draw_desk, work)
+    assert live.next(scene).focus == save
     let fresh = open_desk(state)
     fresh.input_with(mut state, .Key { key: .Tab }, draw_desk, work)
-    let live = Live.read(fresh, 0.0)
+    let live = Live {}.next(fresh)
     assert live.focus == save
     assert live.h == Size.Regular.height()
 }
@@ -106,7 +117,7 @@ test "the arrows go through a menu, Enter picks and Escape closes it" {
     // The first arrow lands on the model that is picked, and the next one goes on from there and around the end.
     for _ in 0..3 {
         scene.input_with(mut state, .Key { key: .Down }, draw_menu, choose)
-        state.look.live = Live.read(scene, 0.0)
+        state.look.live = state.look.live.next(scene)
         scene.invalidate()
         let _ = scene.step_with(state, mut window, ui.OutlineText {}, draw_menu)
     }

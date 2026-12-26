@@ -10,7 +10,7 @@ priv fn draw_writer(s: Writer, mut v: ui.View<WriteMsg>) {
         press(mut v, s.look, "behind", "Behind", Press { ring: s.look.page.ink }, .Fill, .Fill, middle(), .Some(.Behind)) { _, _ => () }
         v.col("dock", ui.Box { h: .Fill, justify: .End }) { v =>
             let send: Option<WriteMsg> = if s.text.value.len() > 0 { .Some(.Send) } else { .None }
-            composer(mut v, s.look, "composer", Composer { over: true }, .None, send, { _ => () }, { _ => () }) { v =>
+            composer(mut v, s.look, "composer", Composer { behind: .Words }, .None, send, { _ => () }, { _ => () }) { v =>
                 composer_field(mut v, s.look, "Say something", s.text, composer_text_width(500.0), .None) { move edit => .Text(move edit) }
             }
         }

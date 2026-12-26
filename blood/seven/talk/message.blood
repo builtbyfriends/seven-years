@@ -279,7 +279,8 @@ pub fn with_toolbar<Msg>(mut v: ui.View<Msg>, look: Look, key: str, tools: [Tool
 /// Icon buttons that float together.
 @inline
 pub fn toolbar<Msg>(mut v: ui.View<Msg>, look: Look, key: str, tools: [Tool], pick: |u64| -> Msg) {
-    let style = v.style(ui.Style { radius: PANEL_RADIUS, bg: .Some(look.card.fill), border: .Some(look.card_line), ..floating(look, look.menu_shadow) })
+    // It is solid and scrolls with its message, so it stays under what floats.
+    let style = v.style(ui.Style { overlay: false, frost: 0.0, radius: PANEL_RADIUS, bg: .Some(look.card.fill), border: .Some(look.card_line), ..floating(look, look.menu_shadow) })
     v.row(key, ui.Box { style, gap: 2.0, ..tight(38.0, 2.0, ui.Insets.all(5.0)) }) { v =>
         for i in 0..tools.len() {
             v.row_ix(i, ui.Box.hug()) { v => icon_button(mut v, look, look.card, "tool", tools[i].label, tools[i].icon, .Some(pick(i))) }

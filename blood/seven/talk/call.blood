@@ -19,7 +19,7 @@ pub struct Call {
     /// The transcript is open.
     transcript: bool = false
     /// That of the composer in it.
-    over: bool = false
+    behind: Behind = .Page
 }
 
 /// What the person does in a call.
@@ -49,7 +49,7 @@ pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lin
     v.stack(key, ui.Box {}) { v =>
         let whole = v.scope_id()
         v.on_drag({ _ => .None })
-        let frame = v.style(ui.Style { border: .Some(look.tray_line), ..tray_style(look, part, hue, call.over) })
+        let frame = v.style(ui.Style { border: .Some(look.tray_line), ..tray_style(look, part, hue, call.behind) })
         v.col("tray", ui.Box { style: frame, pad: ui.Insets.all(GAP) }) { v =>
             transcript(mut v, look, on, lines, call.transcript, act(.Transcript))
             body(mut v)

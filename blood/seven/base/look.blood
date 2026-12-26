@@ -32,11 +32,13 @@ pub struct Ground {
 @derive(Copy)
 pub struct Shadow { blur: f32, dy: f32, alpha: f32 }
 
-/// What only the loop of the app can tell: read it with `Live.read` after each step.
+/// What only the loop of the app can tell: read it with `Live.next` after each step.
 @derive(Copy)
 pub struct Live {
     /// What shows that it has the keyboard, and how large it is. It is none after a click.
     focus: ui.Id = ui.Id.none()
+    /// What a click left the keyboard on. It shows no ring until the keyboard has moved, so also not after a shortcut.
+    clicked: ui.Id = ui.Id.none()
     w: f32 = 0.0
     h: f32 = 0.0
     /// What is held down.
@@ -321,15 +323,18 @@ pub fn Look.tint(look: Look, on: Ground, hue: Hue) -> ui.Color {
     ui.Color.over_srgb(on.fill, if hue is .Gray { on.ink } else { look.tone(hue).mark }, 0.09)
 }
 
-/// Reads what the look needs from the last step. Draw again when `differs` says so.
-pub fn Live.read<Msg>(scene: ui.Scene<Msg>, seconds: f32) -> Live {
-    let focus = if scene.focus_visible() { scene.focused() } else { ui.Id.none() }
+/// What the look needs from the last step, where `live` is what it had before that. Draw again when `differs` says so.
+pub fn Live.next<Msg>(live: Live, scene: ui.Scene<Msg>) -> Live {
+    let on = scene.focused()
+    // `ui` shows it after every key, also when the key is a shortcut and moves nothing.
+    let clicked = if !scene.focus_visible() || on == live.clicked { on } else { ui.Id.none() }
+    let focus = if on == clicked { ui.Id.none() } else { on }
     let at = scene.rect_of(focus) ?? ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
-    Live { focus, w: at.w, h: at.h, pressed: scene.eph.press, seconds }
+    Live { focus, clicked, w: at.w, h: at.h, pressed: scene.eph.press, seconds: live.seconds }
 }
 
 pub fn Live.differs(live: Live, other: Live) -> bool {
-    live.focus != other.focus || live.w != other.w || live.h != other.h || live.pressed != other.pressed
+    live.focus != other.focus || live.clicked != other.clicked || live.w != other.w || live.h != other.h || live.pressed != other.pressed
 }
 
 /// How see-through each ink is.

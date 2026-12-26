@@ -41,10 +41,10 @@ read there.
 Six things are up to the app. `gallery/main.blood` does them all.
 
 - Call `seven.load_fonts` once, with the folder of the fonts.
-- After each step, put `seven.Live.read(scene, seconds)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
-- Count `seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
+- After each step, put `look.live.next(scene)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
+- Count `look.live.seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
 - For glass on a Mac, behind the sidebar and in what floats: call `look.on_glass()` when the look is made, and `seven.sidebar_glass(mut window, look, width)`
-  before each `present`, with 0 while the sidebar is hidden. Without both the sidebar is one flat color. Give a composer that lies over a chat `over`.
+  before each `present`, with 0 while the sidebar is hidden. Without both the sidebar is one flat color. Give a composer that lies over a chat `behind: .Words`, and `.Covered` while a menu or a dialog is open. Put a `composer_edge` below it.
 - For a `lines_field`, such as a `composer_field`: put `seven.Writing.read(scene)` in `look.writing` after each step, let it
   `follow` the field, and move the clipboard for `Copy`, `Cut` and `Paste`.
 - When `menu_keys`, `model_menu`, `filter_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
@@ -94,7 +94,7 @@ The other screens are `Chat`, `Sheet`, `Card`, `Library`, `Bots`, `Bot`, `MakeBo
 
 ## What `ui` can't do yet
 
-- Glass: only on a Mac. The sidebar shows the desktop, and only what floats can blur the page behind it, at most eight at a time. `ui` decides how far it blurs (about 25, where the canvas has 48) and how gray it makes it. What floats can't blur something else that floats, so give a composer `over` only while no menu or dialog is open.
+- Glass: only on a Mac. The sidebar shows the desktop, and only what floats can blur the page behind it, at most eight at a time. `ui` decides how far it blurs (about 25, where the canvas has 48) and how gray it makes it. What floats can't blur something else that floats, so a composer with `behind: .Covered` is solid.
   Elsewhere it is nearly solid.
 - On a Mac, `ui` mixes light and macOS then mixes color values, so what lies on the sidebar's glass goes through `glazed`.
 - A box has one shadow, so the two of the design are one here.

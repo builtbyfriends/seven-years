@@ -20,6 +20,18 @@ pub enum ComposerPlace {
     Disabled
 }
 
+/// What is behind a composer. A tray around it needs the same.
+@derive(Copy, Eq, Show)
+pub enum Behind {
+    /// Only the page.
+    Page
+    /// Words that scroll. On a Mac it is glass then, and it lies in the layer of what floats.
+    Words
+    /// The same, but a menu or a dialog is open, which can't blur what is glass. So it is solid, and looks as it does over
+    /// an empty page.
+    Covered
+}
+
 @derive(Copy)
 pub struct Composer {
     place: ComposerPlace = .Floating
@@ -30,9 +42,7 @@ pub struct Composer {
     end: f32 = 0.0
     /// A bot answers now, so the button stops it instead of sending.
     stops: bool = false
-    /// It lies over words that scroll. On a Mac it is glass then, and it lies in the layer of what floats, so leave this
-    /// off while a menu or a dialog is open, which could not blur it. A tray around it needs the same.
-    over: bool = false
+    behind: Behind = .Page
 }
 
 /// Without `send` there is nothing to send yet, and the button is quiet. Without `attach` nothing can be added.
@@ -48,17 +58,17 @@ pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Composer,
     let around = look.fit(26.0, 24.0)
     let after = if shape.end > 0.0 { shape.end + 4.0 } else { 0.0 }
     let shadow = if disabled { Shadow { blur: 0.0, dy: 0.0, alpha: 0.0 } } else { look.menu_shadow }
-    let glass = shape.over && look.glass && !disabled
+    let glass = shape.behind is .Words && look.glass && !disabled
     let frame = if place is .InTray { ui.Style {} } else {
         ui.Style {
             overlay: glass, frost: if glass { 1.0 } else { 0.0 }
-            bg: .Some(if disabled { look.page.fill } else { over_page(look, glass) }), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line)
+            bg: .Some(if disabled { look.page.fill } else { base_over(look, shape.behind) }), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line)
             shadow_blur: shadow.blur, shadow_dy: shadow.dy, shadow_alpha: shadow.alpha
         }
     }
     let on = if disabled { look.tray } else { look.card }
     let ready = send is .Some(_)
-    let surface = if disabled { quiet(look) } else if glass { floating_panel(look) } else { raised(look, PANEL_RADIUS) }
+    let surface = if disabled { quiet(look) } else { panel_over(look, shape.behind) }
     v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad: ui.Insets.all(if place is .InTray { 0.0 } else { GAP }) }) { v =>
         let whole = v.scope_id()
         if shape.has_files { v.row("files", ui.Box { gap: GAP }) { v => files(mut v) } }
@@ -88,16 +98,43 @@ pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Composer,
     }
 }
 
-/// The base of what floats, as it is on the page when nothing blurs what lies behind it.
-priv fn over_page(look: Look, glass: bool) -> ui.Color { if glass { look.over.base } else { ui.Color.over_srgb(look.page.fill, look.base.fill, 0.75) } }
+/// The base of what floats over a page.
+priv fn base_over(look: Look, behind: Behind) -> ui.Color {
+    if !look.glass { return ui.Color.over_srgb(look.page.fill, look.base.fill, 0.75) }
+    if behind is .Words { look.over.base } else { laid(look.page.fill, look.over.base) }
+}
+
+/// A panel on that base.
+priv fn panel_over(look: Look, behind: Behind) -> ui.Style {
+    if !look.glass || behind is .Page { return raised(look, PANEL_RADIUS) }
+    if behind is .Words { return floating_panel(look) }
+    ui.Style { bg: .Some(laid(base_over(look, behind), look.over.panel)), ..floating_panel(look) }
+}
+
+/// The solid color that `top` has over `under`. `ui` mixes light, so this does too.
+fn laid(under: ui.Color, top: ui.Color) -> ui.Color {
+    let rest = 1.0 - top.a
+    ui.Color { r: top.r * top.a + under.r * rest, g: top.g * top.a + under.g * rest, b: top.b * top.a + under.b * rest, a: 1.0 }
+}
+
+/// Hides what scrolls in the strip between a composer and the end of the window, and nothing above that: it is clear at
+/// the composer, and the page from half way down.
+pub fn composer_edge<Msg>(mut v: ui.View<Msg>, look: Look, key: str, height: f32) {
+    let page = look.page.fill
+    v.col(key, ui.Box { h: .Fixed(height) }) { v =>
+        v.rect("soft", ui.Box { style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: page.with_alpha(0.0), to: page, vertical: true }) }), h: .Fill })
+        v.rect("solid", ui.Box { style: v.style(ui.Style { bg: .Some(page) }), h: .Fill })
+    }
+    v.decorative()
+}
 
 priv fn quiet(look: Look) -> ui.Style { ui.Style { bg: .Some(look.tray.fill), radius: PANEL_RADIUS, border_w: HAIRLINE, border: .Some(look.tray.line) } }
 
 /// A composer with a `composer_note` above it, such as what the message replies to, or below it, such as what a bot does now.
-/// A `hue` colors all of it, and then there is no line around it. `over` is that of the composer.
+/// A `hue` colors all of it, and then there is no line around it. `behind` is that of the composer.
 @inline
-pub fn composer_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, hue: Option<Hue> = .None, over: bool = false, body: |mut ui.View<Msg>| -> ()) {
-    let style = v.style(tray_style(look, note_part(hue), hue, over))
+pub fn composer_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, hue: Option<Hue> = .None, behind: Behind = .Page, body: |mut ui.View<Msg>| -> ()) {
+    let style = v.style(tray_style(look, note_part(hue), hue, behind))
     v.col(key, ui.Box { style, pad: ui.Insets.all(GAP) }) { v => body(mut v) }
 }
 
@@ -105,9 +142,9 @@ pub fn composer_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, hue: Option
 priv fn note_part(hue: Option<Hue>) -> f32 { if hue is .Some(.Yellow) { 0.16 } else { 0.12 } }
 
 /// One with a color stays solid, because the color says something.
-fn tray_style(look: Look, part: f32, hue: Option<Hue>, over: bool) -> ui.Style {
-    let glass = over && look.glass
-    let fill = if hue is .None && over { over_page(look, glass) } else { look.tinted_tray(hue, part).fill }
+fn tray_style(look: Look, part: f32, hue: Option<Hue>, behind: Behind) -> ui.Style {
+    let glass = behind is .Words && look.glass
+    let fill = if hue is .None && !(behind is .Page) { base_over(look, behind) } else { look.tinted_tray(hue, part).fill }
     let line = if hue is .Some(_) { fill } else { look.tray_line }
     ui.Style { overlay: glass, frost: if glass { 1.0 } else { 0.0 }, bg: .Some(fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(line) }
 }
