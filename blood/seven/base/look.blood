@@ -72,8 +72,10 @@ pub struct Look {
     menu_shadow: Shadow
     dialog_shadow: Shadow
     accent_hue: f32
-    /// The sidebar shows the blurred desktop, which only a Mac has.
-    glass: bool
+    /// The sidebar shows the blurred desktop. `Look.on_glass` turns it on.
+    glass: bool = false
+    /// What lies on that glass, so that words stay easy to read.
+    veil: ui.Color
     /// What lies on the sidebar in white, or in a lighter veil in the dark.
     chip: ui.Color
     live: Live = Live {}
@@ -114,7 +116,7 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
             menu_shadow: Shadow { blur: 26.0, dy: 9.0, alpha: 0.4 }
             dialog_shadow: Shadow { blur: 48.0, dy: 18.0, alpha: 0.5 }
             accent_hue: accent
-            glass: std.os.target() is .MacOs
+            veil: glazed(ui.Color.clear(), oklch(0.26, 0.0, 0.0), GLASS_VEIL)
             chip: ui.Color.over_srgb(oklch(0.23, 0.0, 0.0), ui.Color.from_rgb(0xffffffu32, 1.0), 0.075)
         }
     } else {
@@ -141,11 +143,46 @@ pub fn Look.new(dark: bool, accent: f32) -> Look {
             menu_shadow: Shadow { blur: 22.0, dy: 7.0, alpha: 0.16 }
             dialog_shadow: Shadow { blur: 46.0, dy: 18.0, alpha: 0.24 }
             accent_hue: accent
-            glass: std.os.target() is .MacOs
+            veil: glazed(ui.Color.clear(), oklch(0.98, 0.0, 0.0), GLASS_VEIL)
             chip: white
         }
     }
 }
+
+/// The canvas has about twice as much, but there the glass is only a blur, and macOS lays a veil of its own on it.
+priv const GLASS_VEIL: f32 = 0.3
+
+/// For a window with glass behind its sidebar, which only a Mac has. Elsewhere it changes nothing.
+/// Call `sidebar_glass` before each `present` too. Leave both out for a picture, which has no desktop behind it.
+pub fn Look.on_glass(mut look: Look) { if std.os.target() is .MacOs { look.glaze() } }
+
+/// On glass, what the pointer is on is a veil too, because the color under it isn't known.
+fn Look.glaze(mut look: Look) {
+    look.glass = true
+    let ink = if look.dark { oklch(0.93, 0.003, 258.0) } else { oklch(0.121, 0.003, 258.0) }
+    look.sidebar.hover = glazed(look.veil, ink, if look.dark { 0.028 } else { 0.03 })
+    look.sidebar.pressed = glazed(look.veil, ink, if look.dark { 0.06 } else { 0.055 })
+    if look.dark { look.chip = glazed(look.veil, ui.Color.from_rgb(0xffffffu32, 1.0), 0.075) }
+}
+
+/// Puts the glass of the window behind a sidebar that is this wide, or takes it away with 0. macOS has it only at the left edge.
+pub fn sidebar_glass(mut window: ui.Window, look: Look, width: f32) { window.core.sidebar_w = if look.glass { width } else { 0.0 } }
+
+/// `top` with this alpha, for a place where the window is see-through and `under` is all that lies there. `ui` blends light,
+/// but macOS then lays the window over the desktop by color values, and a plain color would come out much too light.
+fn glazed(under: ui.Color, top: ui.Color, alpha: f32) -> ui.Color {
+    ui.Color { r: glazed_part(under.r * under.a, top.r, alpha), g: glazed_part(under.g * under.a, top.g, alpha), b: glazed_part(under.b * under.a, top.b, alpha), a: alpha }
+}
+
+priv fn glazed_part(under: f32, top: f32, alpha: f32) -> f32 {
+    let wanted = color_value(top) * alpha + color_value(under) * (1.0 - alpha)
+    std.f32.clamp((light_of(wanted) - under * (1.0 - alpha)) / alpha, 0.0, 1.0)
+}
+
+/// From light to the value that sRGB has for it, and back.
+fn color_value(light: f32) -> f32 { if light <= 0.0031308 { light * 12.92 } else { 1.055 * std.f32.pow(light, 1.0 / 2.4) - 0.055 } }
+
+fn light_of(value: f32) -> f32 { if value <= 0.04045 { value / 12.92 } else { std.f32.pow((value + 0.055) / 1.055, 2.4) } }
 
 pub fn Look.tone(look: Look, hue: Hue) -> Tone {
     if hue is .Gray { return Tone { mark: look.page.third, text: look.page.second } }
