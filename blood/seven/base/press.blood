@@ -139,6 +139,11 @@ priv fn lit(fill: ui.Color, hover: ui.Color, part: f32) -> ui.Color {
     if part <= 0.0 { fill } else if fill.a <= 0.0 { hover.with_alpha(hover.a * part) } else { ui.Color.mix_srgb(fill, hover, part) }
 }
 
+/// The colors of a row in a card. The one whose page is `open` next to the list stays filled.
+fn open_row(on: Ground, open: bool) -> Press {
+    if open { Press { fill: on.pressed, hover: on.pressed, pressed: on.pressed, ring: on.ink, out: RING_IN } } else { Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN } }
+}
+
 /// A row that goes from edge to edge. When it can't be used its own inks say so, and it isn't see-through.
 @inline
 fn row_of<Msg>(mut v: ui.View<Msg>, look: Look, key: str, label: str, shape: Press, height: f32, inside: ui.Box, move msg: Option<Msg>, body: |mut ui.View<Msg>, bool| -> ()) {

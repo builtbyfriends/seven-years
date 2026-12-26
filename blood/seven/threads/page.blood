@@ -138,17 +138,21 @@ pub fn file_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, name: str, added
     }
 }
 
+fn sign_of<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, sign: Sign) {
+    match sign {
+        .None => ()
+        .Status(status) => status_icon(mut v, look, on, "sign", status)
+        .Priority(level) => priority(mut v, look, on, "sign", level)
+        .Face(face) => avatar(mut v, look, on, "sign", face, 16.0)
+        .Icon(which) => icon(mut v, "sign", which, on.second)
+    }
+}
+
 /// Something that happened, and when. The strong words stand out.
 pub fn log_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, sign: Sign, what: [Span], time: str) {
     let on = look.card
     v.row(key, bar(30.0, 8.0, sides(12.0, 12.0))) { v =>
-        match sign {
-            .None => ()
-            .Status(status) => status_icon(mut v, look, on, "sign", status)
-            .Priority(level) => priority(mut v, look, on, "sign", level)
-            .Face(face) => avatar(mut v, look, on, "sign", face, 16.0)
-            .Icon(which) => icon(mut v, "sign", which, on.second)
-        }
+        sign_of(mut v, look, on, sign)
         phrase(mut v, on, "what", what)
         words(mut v, "time", time, .Figures, on.third)
     }

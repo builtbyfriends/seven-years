@@ -43,11 +43,10 @@ priv fn metric<Msg>(mut v: ui.View<Msg>, look: Look, shape: Metric, picked: bool
     v.describe(if picked { ui.SELECTED } else { 0u8 }, "")
 }
 
-/// From the top of the chart down to zero, and all of it with the names of the days.
-priv const ZERO: f32 = 105.0
+/// How high a chart is, with the names of the days.
 priv const PLOT: f32 = 140.0
-/// The top of the scale is a little below the top of the chart.
-priv const SCALE: f32 = 80.0
+/// What the name of a day needs, with room to the next one.
+priv const NAME_ROOM: f32 = 42.0
 
 /// A bar for each day, with a piece for each series, and a line at the average. `average` is its name.
 pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], series: [Series], average: str, width: f32) {
@@ -60,9 +59,14 @@ pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], se
         most = std.f32.max(most, sum)
         whole += sum
     }
-    let unit = SCALE / scale_top(most)
+    // Where zero is, and how high the top of the scale is above it. A desk has more room for both.
+    let zero = look.fit(120.0, 105.0)
+    let unit = look.fit(114.0, 80.0) / scale_top(most)
     // The gap between two bars is three tenths of a step, and so are the ends.
     let step = wide / (days.len().to_f32() + 0.3)
+    // Many days have only some of their names, counted from the last one.
+    let every = std.f32.ceil(NAME_ROOM / step).to_u64()
+    let name_wide = step * every.to_f32()
     v.col(key, ui.Box { gap: 8.0, pad: insets(12.0, 12.0, 12.0, 10.0) }) { v =>
         v.stack("plot", ui.Box { h: .Fixed(PLOT) }) { v =>
             for day in 0..days.len() {
@@ -72,7 +76,7 @@ pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], se
                     for i in 0..std.num.min(series.len(), SHARES_MOST) {
                         let high = if day < series[i].days.len() { series[i].days[day] * unit } else { 0.0 }
                         if high > 0.0 {
-                            v.col_ix(i, ui.Box { pad: insets(0.0, ZERO - below - high, 0.0, 0.0) }) { v =>
+                            v.col_ix(i, ui.Box { pad: insets(0.0, zero - below - high, 0.0, 0.0) }) { v =>
                                 v.rect("bar", ui.Box { style: v.style(ui.Style { bg: .Some(shade(look, i)), radius: std.f32.min(3.0, high / 2.0) }), w: .Fixed(step * 0.7), h: .Fixed(high) })
                             }
                         }
@@ -80,24 +84,18 @@ pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], se
                     }
                 }
                 // A name can be wider than its bar.
-                v.stack_at("name", day, ui.Box { pad: insets(x - 0.15 * step, ZERO, 0.0, 0.0) }) { v =>
-                    v.col("in", ui.Box { w: .Fixed(step), align: .Center }) { v =>
+                if (days.len() - 1 - day) % every != 0 { continue }
+                let left = std.f32.max(0.0, x + 0.35 * step - name_wide / 2.0)
+                v.stack_at("name", day, ui.Box { pad: insets(left, zero, 0.0, 0.0) }) { v =>
+                    v.col("in", ui.Box { w: .Fixed(name_wide), align: .Center }) { v =>
                         v.rect("tick", ui.Box { style: v.style(ui.Style { bg: .Some(on.pressed) }), w: .Fixed(1.0), h: .Fixed(3.0) })
                         words(mut v, "text", days[day], .Tick, on.third)
                     }
                 }
             }
             if whole > 0.0 {
-                let y = ZERO - whole / days.len().to_f32() * unit
-                v.canvas_static("rule", ui.Size { w: wide, h: PLOT }) { c =>
-                    let x: f32 = 0.0
-                    while x < wide {
-                        c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(std.f32.min(x + 2.0, wide), y), ui.canvas.StrokeStyle { width: 1.0, ink: on.second })
-                        x += 4.0
-                    }
-                }
-                v.decorative()
-                v.col("average", ui.Box { pad: insets(0.0, y - 16.0, 0.0, 0.0) }) { v => words(mut v, "text", average, .Tick, on.second) }
+                let y = zero - whole / days.len().to_f32() * unit
+                average_line(mut v, on, average, y, 0.0, wide)
             }
         }
         v.row("names", bar(16.0, 16.0)) { v =>
@@ -109,6 +107,94 @@ pub fn day_chart<Msg>(mut v: ui.View<Msg>, look: Look, key: str, days: [str], se
             }
         }
     }
+}
+
+/// A dashed line across the chart, and its name above it.
+priv fn average_line<Msg>(mut v: ui.View<Msg>, on: Ground, name: str, y: f32, left: f32, width: f32) {
+    v.canvas_static("rule", ui.Size { w: width, h: PLOT }) { c =>
+        let x: f32 = 0.0
+        while x < width {
+            c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(std.f32.min(x + 2.0, width), y), ui.canvas.StrokeStyle { width: 1.0, ink: on.second })
+            x += 4.0
+        }
+    }
+    v.decorative()
+    // Its own ground keeps the name readable over a bar.
+    let ground = v.style(ui.Style { bg: .Some(on.fill), radius: 3.0 })
+    v.row("average", ui.Box { pad: insets(std.f32.max(0.0, left - 3.0), y - 16.0, 0.0, 0.0) }) { v => v.row("ground", ui.Box { style: ground, w: .Hug, pad: sides(if left > 0.0 { 3.0 } else { 0.0 }, 3.0) }) { v => words(mut v, "text", name, .Tick, on.second) } }
+}
+
+/// Where most of the values of a day are.
+pub struct Band { name: str, low: [f32], high: [f32] }
+
+/// Something that goes up and down and has no sum, such as a speed. The chart goes from `low` to `high`. `average` is
+/// the name of a line at the average, which isn't there without a name.
+pub struct DayLine {
+    name: str
+    days: [f32]
+    low: f32
+    high: f32
+    band: Option<Band> = .None
+    average: str = ""
+}
+
+/// A soft line through all days. It takes the place of a `day_chart`.
+pub fn day_line<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: DayLine, width: f32) {
+    let on = look.card
+    let wide = width - 24.0
+    let size = ui.Size { w: wide, h: PLOT }
+    let piece = wide / PIECES.to_f32()
+    v.col(key, ui.Box { gap: 8.0, pad: insets(12.0, 12.0, 12.0, 10.0) }) { v =>
+        v.stack("plot", ui.Box { h: .Fixed(PLOT) }) { v =>
+            if shape.band is .Some(band) {
+                let (low, high) = (heights_of(band.low, shape.low, shape.high), heights_of(band.high, shape.low, shape.high))
+                v.canvas_static("band", size) { c =>
+                    let ink = band_ink(look)
+                    for i in 0..PIECES {
+                        let (left, right) = (piece * i.to_f32(), piece * (i.to_f32() + 1.0))
+                        c.tri_solid(ui.canvas.Pt.new(left, high[i]), ui.canvas.Pt.new(right, high[i + 1]), ui.canvas.Pt.new(left, low[i]), ink, 0u32)
+                        c.tri_solid(ui.canvas.Pt.new(right, high[i + 1]), ui.canvas.Pt.new(right, low[i + 1]), ui.canvas.Pt.new(left, low[i]), ink, 0u32)
+                    }
+                }
+                v.decorative()
+            }
+            let line = heights_of(shape.days, shape.low, shape.high)
+            v.canvas_static("line", size) { c =>
+                for i in 0..PIECES {
+                    c.line(ui.canvas.Pt.new(piece * i.to_f32(), line[i]), ui.canvas.Pt.new(piece * (i.to_f32() + 1.0), line[i + 1]), ui.canvas.StrokeStyle { width: 1.25, ink: on.second, caps: ui.CAP_ROUND })
+                }
+            }
+            v.decorative()
+            if shape.average.len() > 0 && shape.days.len() > 0 {
+                let sum: f32 = 0.0
+                for day in shape.days { sum += day }
+                average_line(mut v, on, shape.average, height_of(sum / shape.days.len().to_f32(), shape.low, shape.high), 16.0, wide)
+            }
+        }
+        v.row("names", bar(16.0, 16.0)) { v =>
+            v.row("line", tight(16.0, 6.0)) { v =>
+                disc(mut v, "dot", shade(look, 0), 8.0)
+                words(mut v, "name", shape.name, .Meta, on.second)
+            }
+            if shape.band is .Some(band) {
+                v.row("band", tight(16.0, 6.0)) { v =>
+                    v.rect("sign", ui.Box { style: v.style(ui.Style { bg: .Some(band_ink(look)), radius: 3.0 }), w: .Fixed(12.0), h: .Fixed(8.0) })
+                    words(mut v, "name", band.name, .Meta, on.second)
+                }
+            }
+        }
+    }
+}
+
+priv fn band_ink(look: Look) -> ui.Color { ui.Color.over_srgb(look.card.fill, look.card.ink, 0.04) }
+
+/// From the top of the plot, with a little room at both ends.
+fn height_of(value: f32, low: f32, high: f32) -> f32 { PLOT - 2.0 - (std.f32.clamp(value, low, high) - low) / std.f32.max(high - low, 0.0001) * (PLOT - 8.0) }
+
+priv fn heights_of(days: [f32], low: f32, high: f32) -> Vec<f32> {
+    let list: Vec<f32> = []
+    for y in curve(days) { list.push(height_of(y, low, high)) }
+    list
 }
 
 /// What all series reach together on each day.
@@ -128,6 +214,34 @@ fn scale_top(most: f32) -> f32 {
     std.f32.max(std.f32.ceil(most / step), 1.0) * step
 }
 
+/// The figures of a `day_chart` as a table, in its place. The first row names the columns, and the last one is the sum.
+pub fn figure_table<Msg>(mut v: ui.View<Msg>, look: Look, key: str, rows: [Vec<str>], width: f32) {
+    let on = look.card
+    v.col(key, ui.Box { pad: ui.Insets.all(12.0) }) { v =>
+        v.col("frame", ui.Box { style: v.style(ui.Style { border_w: 1.0, border: .Some(on.line), radius: CONTROL_RADIUS, clip_children: true }) }) { v =>
+            for i in 0..rows.len() {
+                let edge = i == 0 || i == rows.len() - 1
+                v.stack_at("row", i, ui.Box { h: .Fixed(33.0), style: v.style(ui.Style { bg: .Some(if i == 0 { on.hover } else { ui.Color.clear() }) }) }) { v =>
+                    if i > 0 { across(mut v, "line", on.line) }
+                    v.row("cells", ui.Box { h: .Fill }) { v => figure_cells(mut v, look, rows[i], edge, (width - 24.0) / rows[i].len().to_f32()) }
+                }
+            }
+        }
+    }
+}
+
+priv fn figure_cells<Msg>(mut v: ui.View<Msg>, look: Look, cells: [str], edge: bool, wide: f32) {
+    let on = look.card
+    for i in 0..cells.len() {
+        v.stack_ix(i, ui.Box { w: .Fixed(wide), h: .Fill }) { v =>
+            if i > 0 { v.rect("line", ui.Box { style: v.style(ui.Style { bg: .Some(on.line) }), w: .Fixed(1.0), h: .Fill }) }
+            v.row("in", ui.Box { h: .Fill, align: .Center, justify: if i == 0 { .Start } else { .End }, pad: sides(12.0, 12.0) }) { v =>
+                words(mut v, "text", cells[i], if edge { .BodyStrong } else if i == 0 { .Body } else { .BodyFigures }, if edge || i == 0 { on.ink } else { on.second })
+            }
+        }
+    }
+}
+
 pub struct Cost {
     name: str
     icon: Icon
@@ -139,7 +253,7 @@ pub struct Cost {
 /// What a bot cost in one place, in a `settings_list`.
 pub fn cost_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, cost: Cost) {
     let on = look.card
-    v.row(key, bar(32.0, 8.0, sides(8.0, 8.0))) { v =>
+    v.row(key, bar(look.fit(28.0, 32.0), 8.0, sides(8.0, 8.0))) { v =>
         icon(mut v, "icon", cost.icon, look.tone(cost.hue).mark)
         v.row("what", ui.Box { gap: 6.0, align: .Center }) { v =>
             words(mut v, "name", cost.name, look.kind(.Body), on.second)

@@ -68,20 +68,21 @@ pub struct BotRow {
     hue: Option<Hue> = .None
     works: bool = false
     detail: str = ""
+    /// Its page is open next to the list.
+    open: bool = false
 }
 
 /// One bot of a server, in an `item_list`.
 pub fn bot_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, bot: BotRow, move msg: Msg) {
     let on = look.card
     let busy = bot.works || bot.hue is .Some(_)
-    let shape = Press { hover: on.hover, pressed: on.pressed, ring: on.ink, out: RING_IN }
-    row_of(mut v, look, key, bot.name, shape, if busy { 54.0 } else { 50.0 }, ui.Box { gap: 12.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
+    row_of(mut v, look, key, bot.name, open_row(on, bot.open), if busy { 54.0 } else { 50.0 }, ui.Box { gap: 12.0, align: .Center, pad: sides(8.0, 8.0) }, .Some(move msg)) { v, _ =>
         avatar(mut v, look, on, "face", bot.face, 30.0)
         v.col("text", ui.Box { gap: 2.0 }) { v =>
             v.row("first", bar(20.0, 8.0)) { v =>
                 v.row("sentence", ui.Box { gap: 4.0 }) { v =>
-                    words(mut v, "name", bot.name, .PhoneBodyStrong, on.ink)
-                    cut_words(mut v, "about", bot.about, .PhoneBody, on.second)
+                    words(mut v, "name", bot.name, look.kind(.BodyStrong), on.ink)
+                    cut_words(mut v, "about", bot.about, look.kind(.Body), on.second)
                 }
                 words(mut v, "time", bot.time, .Figures, on.third)
             }
@@ -94,6 +95,7 @@ pub fn bot_row<Msg>(mut v: ui.View<Msg>, look: Look, key: str, bot: BotRow, move
             }
         }
     }
+    v.describe(if bot.open { ui.SELECTED } else { 0u8 }, "")
 }
 
 /// A pill with the spinner in the place of its dot.

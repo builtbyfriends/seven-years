@@ -27,7 +27,7 @@ priv const CHART: f32 = 96.0
 priv const ABOVE: f32 = 6.0
 priv const BELOW: f32 = 2.0
 /// How many straight pieces a curve has.
-priv const PIECES: u64 = 60
+const PIECES: u64 = 60
 
 pub fn usage_summary<Msg>(mut v: ui.View<Msg>, look: Look, key: str, usage: Usage, shares: [Share], width: f32) {
     let on = look.card

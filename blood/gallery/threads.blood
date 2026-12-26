@@ -154,7 +154,26 @@ fn delete_chat() -> seven.Question { seven.Question { title: "Delete this chat?"
 
 fn bots(mut v: ui.View<Msg>, s: App) {
     let look = s.look
-    v.col("usage", ui.Box { w: .Fixed(570.0) }) { v => usage(mut v, look, "all", 570.0) }
+    v.row("both", ui.Box { gap: 16.0 }) { v =>
+        v.col("usage", ui.Box { w: .Fixed(570.0), gap: 12.0 }) { v =>
+            usage(mut v, look, "all", 570.0)
+            seven.tray(mut v, look, "bots") { v =>
+                seven.tray_label(mut v, look, "3 bots", .None) { _ => () }
+                seven.item_list(mut v, look, "list") { v =>
+                    seven.bot_row(mut v, look, "a", seven.BotRow { name: "Scout", about: "fixes bugs and opens pull requests", face: s.cast.scout.face(), time: "now", state: "Needs you", hue: .Some(.Orange), detail: "LP-14 Merge the deep link fix into main", open: true }, .Nothing)
+                    seven.bot_row(mut v, look, "b", seven.BotRow { name: "Juno", about: "handles reminders and emails", face: s.cast.juno.face(), time: "now", state: "Working", works: true, detail: "LP-15 Streak reminder at 8 PM" }, .Nothing)
+                    seven.bot_row(mut v, look, "c", seven.BotRow { name: "Ledger", about: "writes summaries", face: s.cast.ledger.face(), time: "Mon", state: "Idle", detail: "Next run Fri 9 AM" }, .Nothing)
+                }
+            }
+            seven.fold_tray(mut v, look, "week", "This week", 2, true, .Nothing) { v =>
+                seven.schedule_list(mut v, look, "list") { v =>
+                    seven.schedule_row(mut v, look, "a", seven.ScheduleRow { who: "Ledger", does: "writes the standup notes", face: s.cast.ledger.face(), next: "Fri 9 AM", every: "Weekdays at 9 AM", first: true }, .Nothing)
+                    seven.schedule_row(mut v, look, "b", seven.ScheduleRow { who: "Nora", does: "posts the Monday plan", face: seven.Face.person("Nora", .Accent), presence: .Some(.Online), next: "Mon", every: "Mondays at 9 AM", open: true, last: true }, .Nothing)
+                }
+            }
+        }
+        v.col("one", ui.Box { w: .Fixed(318.0), gap: 12.0 }) { v => one_bot(mut v, look) }
+    }
     seven.dialog_frame(mut v, look, "new", 520.0) { v =>
         let wide: Option<f32> = .Some(486.0)
         seven.dialog_title(mut v, look, "New project")
@@ -177,6 +196,33 @@ fn bots(mut v: ui.View<Msg>, s: App) {
         seven.dialog_actions(mut v) { v =>
             seven.button(mut v, look, look.base, "no", "Cancel", seven.Button { size: .Large }, .Some(.Nothing))
             seven.button(mut v, look, look.base, "yes", "Create project", seven.Button { kind: .Solid, size: .Large }, .Some(.Nothing))
+        }
+    }
+}
+
+/// What one bot cost, for a month and as a table, and what it did.
+fn one_bot(mut v: ui.View<Msg>, look: seven.Look) {
+    let days: Vec<str> = []
+    let (big, small): (Vec<f32>, Vec<f32>) = ([], [])
+    for i in 0u64..30u64 {
+        days.push(if i < 20 { "Nov ${i + 11}" } else { "Dec ${i - 19}" })
+        big.push([1.4f32, 2.6, 0.8, 0.3, 3.4, 3.7, 2.9][(i + 5) % 7])
+        small.push([0.4f32, 0.6, 0.2, 0.1, 0.8, 0.7, 0.5][(i + 5) % 7])
+    }
+    let rows: Vec<Vec<str>> = [["Day", "Sonnet", "Haiku", "Total"], ["Dec 9", "$3.70", "$0.70", "$4.40"], ["Dec 10", "$2.90", "$0.50", "$3.40"], ["Total", "$6.60", "$1.20", "$7.80"]]
+    seven.tray(mut v, look, "month") { v =>
+        seven.card(mut v, look, "chart") { v => seven.day_chart(mut v, look, "days", days, [seven.Series { name: "Sonnet 5.5", days: big }, seven.Series { name: "Haiku 5.5", days: small }], "avg $2.63", 310.0) }
+        seven.card(mut v, look, "table") { v => seven.figure_table(mut v, look, "rows", rows, 310.0) }
+    }
+    seven.tray(mut v, look, "speed") { v =>
+        let band = seven.Band { name: "p10 to p90", low: [0.68f32, 0.81, 0.56, 0.62, 0.99, 0.74, 0.68], high: [2.0f32, 2.4, 1.7, 1.8, 3.1, 2.2, 2.0] }
+        seven.card(mut v, look, "first") { v => seven.day_line(mut v, look, "line", seven.DayLine { name: "Median", days: [1.1f32, 1.3, 0.9, 1.0, 1.6, 1.2, 1.1], low: 0.0, high: 4.0, band: .Some(band) }, 310.0) }
+        seven.card(mut v, look, "second") { v => seven.day_line(mut v, look, "line", seven.DayLine { name: "Hit rate", days: [58.0f32, 64.0, 71.0, 52.0, 68.0, 74.0, 72.0], low: 40.0, high: 80.0, average: "avg 66%" }, 310.0) }
+    }
+    seven.fold_tray(mut v, look, "today", "Today", 2, true, .Nothing) { v =>
+        seven.item_list(mut v, look, "list") { v =>
+            seven.run_row(mut v, look, "a", .Icon(.Bell), "Asked Nora to approve LP-14", "10:42", .Nothing)
+            seven.run_row(mut v, look, "b", .Status(.Done), "Posted to #general", "10:31", .Nothing)
         }
     }
 }

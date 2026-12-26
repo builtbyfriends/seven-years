@@ -1,7 +1,7 @@
 /// One of a few: a segmented control, tabs and a switch.
 namespace seven
 
-pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false, unread: Option<Hue> = .None }
+pub struct Segment { label: str, icon: Option<Icon> = .None, disabled: bool = false, unread: Option<Hue> = .None, count: u64 = 0 }
 
 /// `picked` is the one that is on. With a `width`, the segments share it. `radius` is 12 where it lies straight on a tray. Two or three views of the same thing, or a filter with few choices.
 pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, parts: [Segment], picked: u64, width: Option<f32> = .None, radius: f32 = CONTROL_RADIUS, pick: |u64| -> Msg) {
@@ -10,7 +10,7 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, par
     let at: f32 = 3.0
     for i in 0..parts.len() {
         // Every segment is as wide as its strong words, so nothing moves when it is picked.
-        let w = if width is .Some(whole) { (whole - 4.0) / parts.len().to_f32() - 2.0 } else if parts[i].icon is .Some(_) { 32.0 } else { v.measure_text(parts[i].label, Type.MetaStrong.font()) + 16.0 }
+        let w = if width is .Some(whole) { (whole - 4.0) / parts.len().to_f32() - 2.0 } else if parts[i].icon is .Some(_) { 32.0 } else { v.measure_text(parts[i].label, Type.MetaStrong.font()) + 16.0 + if parts[i].count > 0 { v.measure_text("${parts[i].count}", Type.Figures.font()) + 6.0 } else { 0.0 } }
         if i == picked { lead = at }
         wide.push(w)
         at += w + 2.0
@@ -30,9 +30,10 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, par
                 let now = i == picked
                 v.stack_ix(i, ui.Box { w: .Fixed(wide[i]), h: .Fixed(24.0) }) { v =>
                     let msg: Option<Msg> = if part.disabled { .None } else { .Some(pick(i)) }
-                    press(mut v, look, "part", part.label, Press { radius: radius - 2.0, ring: on.ink }, .Fill, .Fill, middle(), move msg) { v, over =>
+                    press(mut v, look, "part", if part.count > 0 { "${part.label}, ${part.count}" } else { part.label }, Press { radius: radius - 2.0, ring: on.ink }, .Fill, .Fill, middle(), move msg) { v, over =>
                         let ink = if now || over { on.ink } else { on.second }
                         if part.icon is .Some(which) { icon(mut v, "icon", which, ink) } else { words(mut v, "label", part.label, if now { .MetaStrong } else { .Meta }, ink) }
+                        if part.count > 0 { v.row("count", tight(16.0, 0.0, sides(6.0, 0.0))) { v => words(mut v, "text", "${part.count}", .Figures, on.third) } }
                     }
                     v.describe(if now { ui.SELECTED } else { 0u8 }, "")
                     if part.unread is .Some(hue) { unread_dot(mut v, look, on, wide[i], hue) }
@@ -49,7 +50,7 @@ priv fn unread_dot<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, w: f32, hue
 
 pub struct Tab { label: str, icon: Option<Icon> = .None, count: u64 = 0, hue: Option<Hue> = .None }
 
-/// The pages of one thing. A project's own tab has the color of the project on its icon.
+/// The pages of one thing. The tab of a project or a thread has a color on its icon, picked or not.
 pub fn tabs<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, pages: [Tab], picked: u64, pick: |u64| -> Msg) {
     v.row(key, tight(28.0, GAP)) { v =>
         for i in 0..pages.len() {
@@ -64,7 +65,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, pages: [
             v.row_ix(i, ui.Box { w: .Hug, h: .Fill }) { v =>
                 press(mut v, look, "tab", page.label, shape, .Hug, .Fill, inside, .Some(pick(i))) { v, over =>
                     let ink = if now || over { on.ink } else { on.second }
-                    if page.icon is .Some(which) { icon(mut v, "icon", which, if now && page.hue is .Some(hue) { look.tone(hue).mark } else { ink }) }
+                    if page.icon is .Some(which) { icon(mut v, "icon", which, if page.hue is .Some(hue) { look.tone(hue).mark } else { ink }) }
                     words(mut v, "label", page.label, if now { .BodyStrong } else { .Body }, ink)
                     if page.count > 0 { words(mut v, "count", "${page.count}", .Figures, on.third) }
                 }
