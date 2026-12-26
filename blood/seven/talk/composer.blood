@@ -34,13 +34,15 @@ pub struct Composer {
 
 /// Without `send` there is nothing to send yet, and the button is quiet. Without `attach` nothing can be added.
 /// `files` draws a `file_chip` with `on_base` for each file, above the field.
-/// `field` draws it with the key "text": a `text_field` of `ui` for one line, or its `editor`.
+/// `field` draws a `composer_field`.
 /// `end` draws what is 28 high after it, such as a `model_button`.
 @inline
 pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Composer, move attach: Option<Msg>, move send: Option<Msg>, files: |mut ui.View<Msg>| -> (), end: |mut ui.View<Msg>| -> (), field: |mut ui.View<Msg>| -> ()) {
     let place = shape.place
     let disabled = place is .Disabled
     let room = std.f32.clamp(shape.height, COMPOSER_LINE, COMPOSER_MOST)
+    // One line is 48 high in all, on a phone too.
+    let around = look.fit(26.0, 24.0)
     let after = if shape.end > 0.0 { shape.end + 4.0 } else { 0.0 }
     let shadow = if disabled { Shadow { blur: 0.0, dy: 0.0, alpha: 0.0 } } else { look.menu_shadow }
     let frame = if place is .InTray { ui.Style {} } else {
@@ -54,16 +56,16 @@ pub fn composer<Msg>(mut v: ui.View<Msg>, look: Look, key: str, shape: Composer,
     v.col(key, ui.Box { style: v.style(frame), gap: GAP, pad: ui.Insets.all(if place is .InTray { 0.0 } else { GAP }) }) { v =>
         if shape.has_files { v.row("files", ui.Box { gap: GAP }) { v => files(mut v) } }
         v.row("in", ui.Box { gap: GAP, align: .End }) { v =>
-            v.stack("card", ui.Box { h: .Fixed(room + 26.0) }) { v =>
+            v.stack("card", ui.Box { h: .Fixed(room + around) }) { v =>
                 v.rect("surface", ui.Box { h: .Fill, style: v.style(if disabled { quiet(look) } else { raised(look, PANEL_RADIUS) }) })
                 v.row("in", ui.Box { h: .Fill, gap: 4.0, align: .End, pad: insets(8.0, 8.0, 12.0, 8.0) }) { v =>
                     icon_button(mut v, look, on, "attach", "Attach", .Add, move attach, .Ghost, .Large)
-                    v.col("field", ui.Box { h: .Fill, pad: insets(4.0, 5.0, 4.0, 5.0) }) { v => field(mut v) }
+                    v.stack("field", ui.Box { h: .Fill, pad: insets(4.0, look.fit(5.0, 4.0), 4.0, look.fit(5.0, 4.0)) }) { v => field(mut v) }
                     if shape.end > 0.0 { v.row("end", ui.Box { w: .Fixed(shape.end), h: .Fixed(30.0) }) { v => end(mut v) } }
                 }
                 // The ring goes around the card, and the text in it is what has the keyboard.
                 if look.live.focus == v.scope_id().child("in").child("field").child("text") {
-                    glow(mut v, look, look.live.w + BEFORE + after + AFTER, room + 26.0, on.ink.with_alpha(0.5), even(PANEL_RADIUS), RING_IN)
+                    glow(mut v, look, look.live.w + BEFORE + after + AFTER, room + around, on.ink.with_alpha(0.5), even(PANEL_RADIUS), RING_IN)
                 }
             }
             let plain = Press { fill: look.card.fill, hover: look.card.hover, pressed: look.card.pressed, line: look.card_edge, line_width: HAIRLINE, radius: PANEL_RADIUS, shadow: look.card_shadow, ring: look.card.ink }
@@ -123,10 +125,14 @@ pub fn composer_note<Msg>(mut v: ui.View<Msg>, look: Look, key: str, note: Note,
     }
 }
 
-/// The field for one line. Its message is a change for `ui.TextField.apply_change`. For more lines, draw an `editor` of `ui`.
-@inline
-pub fn composer_field<Msg>(mut v: ui.View<Msg>, look: Look, hint: str, value: ui.TextField, send: |move ui.FieldChange| -> Msg) {
-    let ink = if value.value.len() > 0 { look.card.ink } else { look.card.third }
-    let style = v.style(ui.Style { color: .Some(ink), hover_color: .Some(ink), pressed_color: .Some(ink), caret_ink: .Some(look.card.ink), bg: .Some(ui.Color.clear()), font: ui.Font.sized(look.kind(.Message).font().size_pt, Type.Message.font().face), text_align: .Some(.Left), pad: ui.Insets.zero() })
-    v.text_field("text", hint, value, ui.FieldSpec { w: .Fill, h: .Fill, style }, { move change => send(move change) })
+/// The room for the text in a composer of this width, for `composer_field` and `lines_height`.
+pub fn composer_text_width(width: f32, end: f32 = 0.0) -> f32 { width - 2.0 * GAP - GAP - 48.0 - BEFORE - AFTER - if end > 0.0 { end + 4.0 } else { 0.0 } }
+
+/// The height of a composer whose text is this high, without files.
+pub fn composer_height(look: Look, text: f32) -> f32 { std.f32.clamp(text, COMPOSER_LINE, COMPOSER_MOST) + look.fit(26.0, 24.0) }
+
+/// What the person writes, in as many lines as it takes. `width` is the `composer_text_width`, and `lines_height` with it
+/// is the `height` of the composer. Enter sends.
+pub fn composer_field<Msg>(mut v: ui.View<Msg>, look: Look, hint: str, value: ui.TextField, width: f32, move enter: Option<Msg>, send: |move LinesEdit| -> Msg) {
+    lines_field(mut v, look, look.card, "text", hint, value, look.kind(.Message), width, move enter, send)
 }

@@ -54,13 +54,13 @@ pub fn field_label<Msg>(mut v: ui.View<Msg>, on: Ground, text: str, optional: bo
     }
 }
 
-/// Several lines. The body draws an `editor` of `ui` with the key "text", with text of 13 on 20.
+/// Several lines. The body draws a `lines_field` with the key "text" in `Body`, which is 18 narrower than this, and 16 lower.
 @inline
 pub fn text_area<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, label: str, optional: bool, height: f32, body: |mut ui.View<Msg>| -> ()) {
     v.col(key, ui.Box { gap: 6.0 }) { v =>
         field_label(mut v, on, label, optional)
         v.stack("box", ui.Box { h: .Fixed(height) }) { v =>
-            v.col("in", ui.Box { style: v.style(control(look, CONTROL_RADIUS)), h: .Fill, pad: insets(9.0, 7.0, 9.0, 7.0) }) { v => body(mut v) }
+            v.stack("in", ui.Box { style: v.style(control(look, CONTROL_RADIUS)), h: .Fill, pad: insets(9.0, 7.0, 9.0, 7.0) }) { v => body(mut v) }
             if look.live.focus == v.scope_id().child("in").child("text") {
                 glow(mut v, look, look.live.w + 18.0, height, look.card.ink, even(CONTROL_RADIUS), RING_FIELD)
             }

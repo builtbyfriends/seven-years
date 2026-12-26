@@ -29,6 +29,13 @@ pub struct Line { name: str, text: str }
 /// Seven lines or so. Then they scroll.
 priv const LINES_MOST: f32 = 148.0
 
+/// The height of a `call_tray` around a body of this height. `lines` is how many it shows of what was said, and 0 while that is closed.
+pub fn call_height(body: f32, lines: u64) -> f32 { 2.0 * GAP + body + CALL_ROW + if lines > 0 { transcript_height(lines) } else { 0.0 } }
+
+priv const CALL_ROW: f32 = 36.0
+
+priv fn transcript_height(lines: u64) -> f32 { std.f32.min(lines.to_f32() * 26.0 + 10.0, LINES_MOST) }
+
 /// Draw a `composer` that is `InTray` in the body. While the transcript is closed, a button for it shows above the tray
 /// when the pointer is on it, so leave 32 free there.
 pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lines: [Line], act: |CallAct| -> Msg, body: |mut ui.View<Msg>| -> ()) {
@@ -66,7 +73,7 @@ pub fn call_tray<Msg>(mut v: ui.View<Msg>, look: Look, key: str, call: Call, lin
 priv fn call_row<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, call: Call, act: |CallAct| -> Msg) {
     let (silent, deaf) = (!(call.hearing is .On), call.hearing is .Deafened)
     let own = if deaf { look.tone(.Red).text } else if silent { look.tone(.Yellow).text } else { on.ink }
-    v.row("call", bar(36.0, 8.0, sides(6.0, 2.0))) { v =>
+    v.row("call", bar(CALL_ROW, 8.0, sides(6.0, 2.0))) { v =>
         crowd(mut v, look, call.faces)
         press(mut v, look, "open", call.name, Press { radius: 6.0, ring: on.ink }, .Hug, .Fixed(20.0), ui.Box { align: .Center }, .Some(act(.Open))) { v, over =>
             v.stack("name", ui.Box { w: .Hug, h: .Fixed(20.0) }) { v =>
@@ -99,8 +106,7 @@ priv fn call_tool<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, la
 
 /// The lines lie straight on the tray. It opens upward, because what is below it stays where it is.
 priv fn transcript<Msg>(mut v: ui.View<Msg>, look: Look, on: Ground, lines: [Line], open: bool, move close: Msg) {
-    let count = lines.len().to_f32()
-    let full = if open { std.f32.min(count * 26.0 + 10.0, LINES_MOST) } else { 0.0 }
+    let full = if open { transcript_height(lines.len()) } else { 0.0 }
     let height = v.spring("transcript", full, ui.motion.SWIFT)
     if height <= 0.5 { return }
     v.stack("transcript", ui.Box { h: .Fixed(height), style: v.style(ui.Style { clip_children: true }) }) { v =>

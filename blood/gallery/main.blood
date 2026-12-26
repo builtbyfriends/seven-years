@@ -1,19 +1,19 @@
 /// The window: the sidebar next to a page of components, live.
 ///
-/// `--page` starts on another page, `--phone Chat` with a screen of a phone, and `--dark` in the dark. `--tab 3` presses Tab three times and `--at 100,40` puts the
+/// `--page` starts on another page, and `--dark` in the dark. `--tab 3` presses Tab three times and `--at 100,40` puts the
 /// pointer there, where `--hold` and `--click` press, so that a picture made with `--headless-render` can show a state too.
 namespace gallery
 
-pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(ui.FieldChange), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64), Phone(u64), Range(u64), Days(u64), Metric(u64), Color(u64) }
+pub enum Msg { Nothing, Page(u64), Dark, Fold, Web, Party, Hue(f32), Write(seven.LinesEdit), Asked(seven.AskedAct), Send, Ask(bool), Call(seven.CallAct), Models(bool), Model(u64), Go(ui.Id), From(u64) }
 
 /// What is typed in the fields.
-pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, bot: ui.TextField, tone: ui.TextField }
+pub struct Fields { name: ui.TextField, email: ui.TextField, empty: ui.TextField, message: ui.TextField, ready: ui.TextField, project: ui.TextField, lines: ui.TextField }
 
 pub struct App {
     look: seven.Look
     page: u64
     fields: Fields
-    cast: Cast
+    cast: cast.Cast
     open: bool = true
     web: bool = true
     party: bool = false
@@ -24,28 +24,21 @@ pub struct App {
     picks: bool = false
     composer: ui.Rect = ui.Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
     model: u64 = 1
+    answer: u64 = 1
+    /// What goes to the clipboard, and that a field waits for what is on it.
+    copied: str = ""
+    pasting: bool = false
     from: u64 = 0
-    /// What is picked on the pages of a phone.
-    range: u64 = 0
-    days: u64 = 1
-    metric: u64 = 0
-    color: u64 = 0
-    /// The window is a phone, with this screen open.
-    screen: Option<u64> = .None
 }
 
 pub const MODELS: [str; 3] = ["Opus 5.5", "Sonnet 5.5", "Haiku 5.5"]
 
-pub const PAGES: [str; 10] = ["Controls", "Menus", "Messages", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff"]
+pub const PAGES: [str; 11] = ["Controls", "Menus", "Chat", "Comments", "Threads", "Settings", "Dialogs", "Calls", "Bots", "Diff", "Asks"]
 
 priv const WIDTH: f32 = 1040.0
 priv const HEIGHT: f32 = 900.0
 
 fn draw(s: App, mut v: ui.View<Msg>) {
-    if s.screen is .Some(at) {
-        phone(s, mut v, at)
-        return
-    }
     let look = s.look
     v.stack("all", ui.Box.fill()) { v =>
         v.row("window", ui.Box { h: .Fill, style: v.style(ui.Style { bg: .Some(look.page.fill) }) }) { v =>
@@ -71,7 +64,8 @@ fn draw(s: App, mut v: ui.View<Msg>) {
                         6 => dialogs(mut v, s)
                         7 => calls(mut v, s)
                         8 => bots(mut v, s)
-                        _ => diffs(mut v, s)
+                        9 => diffs(mut v, s)
+                        _ => questions(mut v, s)
                     }
                 }
             }
@@ -95,12 +89,25 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
         .Nothing => ()
         .Page(at) => s.page = at
-        .Dark => s.look = seven.Look { live: s.look.live, phone: s.look.phone, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
+        .Dark => s.look = seven.Look { live: s.look.live, ..seven.Look.new(!s.look.dark, s.look.accent_hue) }
         .Fold => s.open = !s.open
         .Web => s.web = !s.web
         .Party => s.party = !s.party
         .Hue(hue) => s.look.accent_hue = hue
-        .Write(change) => { let _ = s.fields.message.apply_change(change) }
+        .Write(change) => { 
+            if change is .Paste { s.pasting = true }
+            if change is .Place { id, .. } { cmds.focus(id) }
+            let copied = seven.edit_lines(mut s.fields.message, move change)
+            if copied.len() > 0 { s.copied = move copied }
+        }
+        .Asked(act) => match move act {
+            .Pick { at, row } => {
+                s.answer = at
+                cmds.focus(row)
+            }
+            .Write(change) => { let _ = s.fields.message.apply_change(change) }
+            .Send | .Later => ()
+        }
         .Send => s.fields.message.set("")
         .Ask(asks) => s.asks = asks
         .Call(act) => match act {
@@ -120,11 +127,6 @@ fn on(mut s: App, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
         }
         .Go(row) => cmds.focus(row)
         .From(at) => s.from = at
-        .Phone(at) => s.screen = .Some(at)
-        .Range(at) => s.range = at
-        .Days(at) => s.days = at
-        .Metric(at) => s.metric = at
-        .Color(at) => s.color = at
     }
     cmds
 }
@@ -139,18 +141,16 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
     let args = std.os.args()
     let dark = has(args, "--dark")
     let wanted = after(args, "--page") ?? PAGES[0]
-    let screen: Option<u64> = if after(args, "--phone") is .Some(name) { .Some(PHONES.find_index({ x => x == name }) ?? 0) } else { .None }
-    let phone = screen is .Some(_)
-    let (width, height): (f32, f32) = if phone { (PHONE_WIDTH, PHONE_HEIGHT) } else { (WIDTH, HEIGHT) }
     provide { ui.WindowHost, std.tasks.PoolTasks } {
-        let window = ui.Window.open(width, height, "Seven Years", if dark { .Dark } else { .Light }, .Standard {})
+        let window = ui.Window.open(WIDTH, HEIGHT, "Seven Years", if dark { .Dark } else { .Light }, .Standard {})
         if !window.is_open() { return 2 }
         defer window.close()
         seven.load_fonts(mut window, after(args, "--fonts") ?? "fonts")
-        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), bot: typed("Patch"), tone: typed("Plain and short") }
-        let state = App { look: seven.Look { phone, ..seven.Look.new(dark, 300.0) }, screen, page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: Cast.new(mut window) }
+        let fields = Fields { name: typed("Launch Pad"), email: typed("nora@"), empty: typed(""), message: typed(""), ready: typed("Can Scout take the CSV import next?"), project: typed("Streak coach"), lines: typed("") }
+        seven.set_lines(mut fields.lines, "Ship the streaks on Friday. Before that:\n- fix the deep link\n- pick an empty state for the board, and tell everyone in the general channel which one it is")
+        let state = App { look: seven.Look.new(dark, 300.0), page: PAGES.find_index({ name => name == wanted }) ?? 0, fields, cast: cast.Cast.new(mut window) }
         state.cast.advance(mut window, 1.0)
-        let scene = ui.Scene.new<Msg>(width, height)
+        let scene = ui.Scene.new<Msg>(WIDTH, HEIGHT)
         let picture = has(args, "--headless-render")
         // Time stands still in a picture, so nothing may take time to arrive.
         if picture { scene.prefer(.Instant) }
@@ -178,6 +178,18 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Clock } {
         let drawn = 0u64
         loop {
             if !window.poll_inputs_with(8, mut std.buf.slice_mut<ui.engine.HostEvent>(mut events, 0, 32), mut scene, mut state, ui.OutlineText {}, draw, on) { break }
+            if state.copied.len() > 0 { let _ = window.clipboard_write(std.mem.replace(mut state.copied, "")) }
+            let writing = seven.Writing.read(scene)
+            if writing.follow(mut state.fields.message) || writing.differs(state.look.writing) { scene.invalidate() }
+            state.look.writing = move writing
+            // After the caret was read, because this moves it.
+            if state.pasting {
+                state.pasting = false
+                if window.clipboard_read() is .Some(text) {
+                    let _ = seven.edit_lines(mut state.fields.message, .Put(text))
+                    scene.invalidate()
+                }
+            }
             let now = clock.elapsed_ns()
             let live = seven.Live.read(scene, state.look.live.seconds)
             let moved = now - drawn >= STEP

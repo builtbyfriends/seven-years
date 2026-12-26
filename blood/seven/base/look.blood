@@ -77,6 +77,8 @@ pub struct Look {
     /// What lies on the sidebar in white, or in a lighter veil in the dark.
     chip: ui.Color
     live: Live = Live {}
+    /// Only for a `lines_field`.
+    writing: Writing = Writing {}
     /// The app runs on a phone: text to read is a size larger, and what a finger has to hit is 44 high.
     phone: bool = false
 }

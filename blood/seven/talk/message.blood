@@ -111,6 +111,52 @@ pub fn answer<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, key: 
     message_with(mut v, look, key, { v => byline(mut v, look, on, author) { v => work_line(mut v, look, on, work, toggle.clone()) } }) { v => body(mut v) }
 }
 
+pub struct CrewMember { face: Face, name: str, text: str, status: Status }
+
+/// An answer that several bots work on: a tray with a row for each of them. `done` is how far they are, such as "2 of 4 done".
+/// While it is folded, their faces are at the end of the line with the name.
+@inline
+pub fn crew_answer<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, key: str, author: Author, work: Work, crew: [CrewMember], done: str, move toggle: Msg, body: |mut ui.View<Msg>| -> ()) {
+    message_with(mut v, look, key, { v => crew_tray(mut v, look, on, author, work, crew, done, toggle) }) { v => body(mut v) }
+}
+
+fn crew_tray<Msg: std.Clone>(mut v: ui.View<Msg>, look: Look, on: Ground, author: Author, work: Work, crew: [CrewMember], done: str, toggle: Msg) {
+    if !work.open {
+        byline(mut v, look, on, author) { v =>
+            work_line(mut v, look, on, work, toggle.clone())
+            push(mut v, "rest")
+            let faces: Vec<Face> = []
+            for member in crew { faces.push(member.face) }
+            crew_count(mut v, look, "count", faces, done, toggle.clone())
+        }
+        return
+    }
+    let frame = v.style(ui.Style { bg: .Some(look.tray.fill), radius: BASE_RADIUS, border_w: HAIRLINE, border: .Some(look.tray_line) })
+    v.col("crew", ui.Box { style: frame, pad: ui.Insets.all(GAP) }) { v =>
+        v.col("head", ui.Box { pad: insets(8.0, 4.0, 8.0, 8.0) }) { v =>
+            byline(mut v, look, look.tray, author) { v =>
+                work_line(mut v, look, look.tray, work, toggle.clone())
+                push(mut v, "rest")
+                words(mut v, "done", done, .Figures, look.tray.second)
+            }
+        }
+        card(mut v, look, "members") { v =>
+            v.col("in", ui.Box { pad: ui.Insets.all(4.0) }) { v =>
+                for i in 0..crew.len() { v.row_ix(i, bar(28.0, 8.0, sides(8.0, 8.0))) { v => member_row(mut v, look, crew[i]) } }
+            }
+        }
+    }
+}
+
+priv fn member_row<Msg>(mut v: ui.View<Msg>, look: Look, member: CrewMember) {
+    let on = look.card
+    let waits = member.status is .Queued
+    avatar(mut v, look, on, "face", member.face, 16.0)
+    words(mut v, "name", member.name, .BodyStrong, if waits { on.third } else { on.ink })
+    cut_words(mut v, "text", member.text, .Body, if waits { on.third } else { on.second })
+    status_icon(mut v, look, on, "status", member.status)
+}
+
 @inline
 priv fn message_with<Msg>(mut v: ui.View<Msg>, look: Look, key: str, head: |mut ui.View<Msg>| -> (), body: |mut ui.View<Msg>| -> ()) {
     v.col(key, ui.Box { gap: look.fit(12.0, 16.0) }) { v =>

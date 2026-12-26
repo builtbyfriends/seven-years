@@ -1,0 +1,72 @@
+namespace seven
+
+priv struct Draft { look: Look, field: ui.TextField = ui.TextField {}, sent: bool = false }
+
+priv enum Wrote { Edit(LinesEdit), Sent }
+
+priv fn draw_note(s: Draft, mut v: ui.View<Wrote>) {
+    let width: f32 = 200.0
+    let height = lines_height(mut v, s.field, .Message, width)
+    v.col("page", ui.Box {}) { v =>
+        v.stack("note", ui.Box { w: .Fixed(width), h: .Fixed(height) }) { v =>
+            lines_field(mut v, s.look, s.look.card, "text", "Write", s.field, .Message, width, .Some(.Sent)) { move edit => .Edit(move edit) }
+        }
+    }
+}
+
+priv fn write_note(mut s: Draft, move msg: Wrote, move cmds: ui.Cmds<Wrote>) -> ui.Cmds<Wrote> {
+    match move msg {
+        .Edit(edit) => {
+            if edit is .Place { id, .. } { cmds.focus(id) }
+            let _ = edit_lines(mut s.field, move edit)
+        }
+        .Sent => s.sent = true
+    }
+    cmds
+}
+
+priv fn does_note(mut scene: ui.Scene<Wrote>, mut window: ui.Window, mut s: Draft, input: ui.Input) {
+    scene.input_with(mut s, input, draw_note, write_note)
+    s.look.writing = Writing.read(scene)
+    let _ = s.look.writing.follow(mut s.field)
+    scene.invalidate()
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_note)
+}
+
+test "a field grows with its lines, and the keys go through them" {
+    let s = Draft { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Wrote>(400.0, 300.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_note)
+    let text = ui.key("page").child("note").child("text")
+    does_note(mut scene, mut window, mut s, .Down { x: 10.0, y: 10.0 })
+    does_note(mut scene, mut window, mut s, .Up { x: 10.0, y: 10.0 })
+    assert s.look.writing.field == text
+    let shift = ui.Mods { shift: true }
+    does_note(mut scene, mut window, mut s, .Commit { text: "one" })
+    does_note(mut scene, mut window, mut s, .Key { key: .Enter, mods: shift })
+    does_note(mut scene, mut window, mut s, .Commit { text: "two" })
+    assert lines_text(s.field) == "one\ntwo"
+    let .Some(at) = scene.rect_of(text) else { assert false; return }
+    assert at.h == 2.0 * Type.Message.line()
+    does_note(mut scene, mut window, mut s, .Key { key: .Up })
+    does_note(mut scene, mut window, mut s, .Commit { text: "!" })
+    assert lines_text(s.field) == "one!\ntwo"
+    does_note(mut scene, mut window, mut s, .Key { key: .Home, mods: shift })
+    assert edit_lines(mut s.field, .Copy) == "one!"
+    assert !s.sent
+    does_note(mut scene, mut window, mut s, .Key { key: .Enter })
+    assert s.sent && lines_text(s.field) == "one!\ntwo"
+}
+
+test "a pasted text keeps its lines, and no more than eight show" {
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<Wrote>(400.0, 300.0)
+    let s = Draft { look: Look.new(false, 300.0) }
+    let _ = edit_lines(mut s.field, .Put("1\r\n2\n3\n4\n5\n6\n7\n8\n9"))
+    assert lines_text(s.field) == "1\n2\n3\n4\n5\n6\n7\n8\n9"
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_note)
+    let .Some(at) = scene.rect_of(ui.key("page").child("note").child("text")) else { assert false; return }
+    assert at.h == 8.0 * Type.Message.line()
+}

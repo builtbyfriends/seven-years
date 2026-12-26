@@ -49,19 +49,32 @@ pub struct CatchUpItem {
 
 /// Something that needs the person has a white button, and what failed has a quiet one.
 pub fn catch_up_item<Msg>(mut v: ui.View<Msg>, look: Look, key: str, item: CatchUpItem, move msg: Msg) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v =>
+        item_row(mut v, look, item, move msg)
+    }
+}
+
+/// The same while it is open. The body draws what the person can do right here, such as a `question` that is `on_card`.
+@inline
+pub fn catch_up_open<Msg>(mut v: ui.View<Msg>, look: Look, key: str, item: CatchUpItem, move msg: Msg, body: |mut ui.View<Msg>| -> ()) {
+    v.col(key, ui.Box { style: v.style(raised(look, PANEL_RADIUS)) }) { v =>
+        item_row(mut v, look, item, move msg)
+        body(mut v)
+    }
+}
+
+fn item_row<Msg>(mut v: ui.View<Msg>, look: Look, item: CatchUpItem, move msg: Msg) {
     let on = look.card
-    card(mut v, look, key) { v =>
-        v.row("in", bar(look.fit(48.0, 52.0), 12.0, sides(8.0, 8.0))) { v =>
-            avatar(mut v, look, on, "face", item.face, 30.0)
-            v.col("text", ui.Box {}) { v =>
-                phrase(mut v, on, "title", item.title)
-                v.row("detail", bar(16.0, 6.0)) { v =>
-                    status_icon(mut v, look, on, "status", item.status)
-                    cut_words(mut v, "text", item.detail, .Meta, on.third)
-                }
+    v.row("in", bar(look.fit(48.0, 52.0), 12.0, sides(8.0, 8.0))) { v =>
+        avatar(mut v, look, on, "face", item.face, 30.0)
+        v.col("text", ui.Box {}) { v =>
+            phrase(mut v, on, "title", item.title)
+            v.row("detail", bar(16.0, 6.0)) { v =>
+                status_icon(mut v, look, on, "status", item.status)
+                cut_words(mut v, "text", item.detail, .Meta, on.third)
             }
-            button(mut v, look, on, "act", item.action, Button { kind: if item.status is .Failed { .Ghost } else { .Raised }, size: .Small }, .Some(move msg))
         }
+        button(mut v, look, on, "act", item.action, Button { kind: if item.status is .Failed { .Ghost } else { .Raised }, size: .Small }, .Some(move msg))
     }
 }
 

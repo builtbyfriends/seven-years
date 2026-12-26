@@ -1,0 +1,49 @@
+namespace seven
+
+priv struct Asks { look: Look, picked: u64 = 0, own: ui.TextField = ui.TextField {}, sent: bool = false }
+
+priv fn draw_asks(s: Asks, mut v: ui.View<AskedAct>) {
+    let answers = [Answer { title: "Quiet", text: "One line" }, Answer { title: "Waving", text: "Typed" }, Answer { title: "Else", text: "Your words" }]
+    v.col("all", ui.Box { w: .Fixed(400.0) }) { v => question(mut v, s.look, "ask", Asked { answers, picked: s.picked, hint: "Say it" }, s.own, { move act => act }) { _, _ => () } }
+}
+
+priv fn hear_asks(mut s: Asks, move msg: AskedAct, move cmds: ui.Cmds<AskedAct>) -> ui.Cmds<AskedAct> {
+    match move msg {
+        .Pick { at, row } => {
+            s.picked = at
+            cmds.focus(row)
+        }
+        .Write(change) => { let _ = s.own.apply_change(change) }
+        .Send => s.sent = true
+        .Later => ()
+    }
+    cmds
+}
+
+test "letters and arrows pick an answer, and own words need some words" {
+    let s = Asks { look: Look.new(false, 300.0) }
+    let window = ui.Window.headless(.Light)
+    let scene = ui.Scene.new<AskedAct>(400.0, 300.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_asks)
+    let ask = ui.key("all").child("ask")
+    scene.input_with(mut s, .Down { x: 100.0, y: 20.0 }, draw_asks, hear_asks)
+    scene.input_with(mut s, .Up { x: 100.0, y: 20.0 }, draw_asks, hear_asks)
+    assert s.picked == 0
+    scene.input_with(mut s, .Key { key: .Down }, draw_asks, hear_asks)
+    assert s.picked == 1 && scene.focused() == answer_id(ask, 1)
+    scene.input_with(mut s, .Key { key: .Char { ch: 'c' } }, draw_asks, hear_asks)
+    assert s.picked == 2 && scene.focused() == answer_id(ask, 2)
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_asks)
+    let send = ask.child("end").child("buttons").child("send")
+    let .Some(at) = scene.rect_of(send) else { assert false; return }
+    scene.input_with(mut s, .Down { x: at.x + 5.0, y: at.y + 5.0 }, draw_asks, hear_asks)
+    scene.input_with(mut s, .Up { x: at.x + 5.0, y: at.y + 5.0 }, draw_asks, hear_asks)
+    assert !s.sent
+    s.own.set("Draw a rocket")
+    scene.invalidate()
+    let _ = scene.step_with(s, mut window, ui.OutlineText {}, draw_asks)
+    scene.input_with(mut s, .Down { x: at.x + 5.0, y: at.y + 5.0 }, draw_asks, hear_asks)
+    scene.input_with(mut s, .Up { x: at.x + 5.0, y: at.y + 5.0 }, draw_asks, hear_asks)
+    assert s.sent
+}

@@ -1,5 +1,5 @@
 /// Who is in the gallery: live bots from Glorb, the marks of three servers, and the logos of two made-up companies.
-namespace gallery
+namespace cast
 
 pub struct Bot {
     character: glorb.Character
@@ -22,18 +22,18 @@ priv const LOGO_SIDE: u64 = 48
 /// How far into its life an idle bot faces ahead with its eyes open.
 priv const AHEAD: f64 = 13.5
 
-fn Bot.new(mut window: ui.Window, color: glorb.Color, state: glorb.State, phase: f64) -> Bot needs { ui.WindowHost, std.tasks.Tasks } {
+pub fn Bot.new(mut window: ui.Window, color: glorb.Color, state: glorb.State, phase: f64) -> Bot needs { ui.WindowHost, std.tasks.Tasks } {
     let still = glorb.Character.new(color, .Idle, AHEAD)
     let small = window.upload_image(inner(still.picture(SMALL_WHOLE), SMALL_WHOLE, SMALL_SIDE, SMALL_DROP), SMALL_SIDE, SMALL_SIDE)
     Bot { character: glorb.Character.new(color, state, phase), image: ui.ImageId.none(), small }
 }
 
-fn Bot.face(bot: Bot) -> seven.Face { .Picture { image: bot.image } }
+pub fn Bot.face(bot: Bot) -> seven.Face { .Picture { image: bot.image } }
 
 /// For avatars of 16.
-fn Bot.small_face(bot: Bot) -> seven.Face { .Picture { image: bot.small } }
+pub fn Bot.small_face(bot: Bot) -> seven.Face { .Picture { image: bot.small } }
 
-fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Tasks } {
+pub fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Tasks } {
     let servers: Vec<ui.ImageId> = []
     for colors in [[0x9a7bffu32, 0xff9fd0, 0x7fc4ff], [0xff8f6b, 0xffc3a0, 0xc9a7f5], [0x23c4b0, 0x8fd9ff, 0xb9e79a]] {
         servers.push(window.upload_image(seven.server_pixels(colors, SIDE), SIDE, SIDE))
@@ -51,7 +51,7 @@ fn Cast.new(mut window: ui.Window) -> Cast needs { ui.WindowHost, std.tasks.Task
     }
 }
 
-fn Cast.advance(mut cast: Cast, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
+pub fn Cast.advance(mut cast: Cast, mut window: ui.Window, seconds: f64) needs { ui.WindowHost, std.tasks.Tasks } {
     refresh(mut cast.scout, mut window, seconds)
     refresh(mut cast.asks, mut window, seconds)
     refresh(mut cast.pixel, mut window, seconds)

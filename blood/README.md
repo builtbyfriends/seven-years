@@ -6,14 +6,22 @@ The components of Seven Years for apps that Blood's [`ui`](https://github.com/an
 | :--- | :--- |
 | `seven` | The library. `base` has the look, the type and the icons. `controls`, `talk`, `threads`, `bots` and `phone` have the components. |
 | `gallery` | A window with every component, to look at next to the canvas |
+| `examples/phone` | An app on a phone, made of the components: 15 screens that open each other |
+| `examples/cast` | The bots, servers and logos that the gallery and the example show |
 | `fonts` | Inter and JetBrains Mono, under the SIL Open Font License that is beside them |
 | `pictures` | The gallery and the phone screens, in light and dark |
+
+Seven Years is a component system and not an app. `seven` has no pages, no data and keeps nothing: an app gives a component what
+it shows, and gets a message back. What only one app needs stays in that app.
 
 ## Use it
 
 ```blood
 Dep { name: "seven", source: .Path { path: "../seven" } }
 ```
+
+From another repository, use the address of this one with a `rev`, the `path` `blood/seven`, and `allow_ffi: true`, which
+`load_fonts` needs.
 
 ```blood
 let look = seven.Look.new(dark, 300.0) // the hue of the accent that the person picked
@@ -30,12 +38,14 @@ seven.dialog(mut v, look, "invite", 520.0, .Close) { v =>
 Most components take the `Ground` they lie on, such as `look.page`, `look.tray` or `look.base`. It has the colors that can be
 read there.
 
-Four things are up to the app. `gallery/main.blood` does them all.
+Five things are up to the app. `gallery/main.blood` does them all.
 
 - Call `seven.load_fonts` once, with the folder of the fonts.
 - After each step, put `seven.Live.read(scene, seconds)` in `look.live`, and draw again when it `differs`. The focus ring needs it.
 - Count `seconds` up while something works, and start again at `seven.SPINNER_LOOP`. The spinners need it.
-- When `menu_keys` or `model_menu` sends the row to focus, give it to `ui.Cmds.focus`.
+- For a `lines_field`, such as a `composer_field`: put `seven.Writing.read(scene)` in `look.writing` after each step, let it
+  `follow` the field, and move the clipboard for `Copy`, `Cut` and `Paste`.
+- When `menu_keys`, `model_menu` or a `question` sends the row to focus, give it to `ui.Cmds.focus`.
 
 Draw `dialog`, `confirm`, `float_over` and `float_above` last, in a stack that fills the window.
 
@@ -53,26 +63,32 @@ been compared with the design. The app keeps the bars of the phone free, and ope
 
 ## Run the gallery
 
-The package is made for Blood 0.0.23.
+Everything here is one workspace, made for Blood 0.0.23. Glorb, which draws the bots, needs access to its repository.
 
 ```sh
-cd gallery
-blood run gallery.main -- --fonts ../fonts
+blood run gallery.main -- --fonts fonts
 ```
 
-This has not been tried on a Mac yet. On Linux, a package outside Blood's own repository can't link `ui` yet. There, copy `seven` and `gallery` into `pkg/` of a
-checkout of Blood, and the folders `character`, `sim` and `glass` of Glorb into `pkg/glorb`. Take the `source` of each
-dependency out, and move the grants to `workspace.blood`.
+This has not been tried on a Mac yet. On Linux, a package outside Blood's own repository can't link `ui` yet. There, copy `seven`,
+`gallery`, `examples/cast` and `examples/phone` into `pkg/` of a checkout of Blood, and the folders `character`, `sim` and `glass`
+of Glorb into `pkg/glorb`. Take the `source` of each dependency out, and copy the grant to the `workspace.blood` there.
 
 A picture instead of a window:
 
 ```sh
-gallery --page Comments --dark --fonts ../fonts --headless-render comments.png --frames 3
+gallery --page Comments --dark --fonts fonts --headless-render comments.png --frames 3
 ```
 
-`--phone Chat` opens a window as large as a phone. The other screens are `Sheet`, `Board`, `Card`, `Library`, `Bots`, `Bot`,
-`MakeBot`, `Schedules`, `Schedule`, `Sidebar`, `Inbox`, `Direct`, `Call` and `Settings`.
 `--tab 3` presses Tab three times. `--at 100,40` puts the pointer there, `--hold` presses it and `--click` clicks.
+
+## Run the example
+
+```sh
+blood run phone.main -- --fonts fonts --screen Board
+```
+
+The other screens are `Chat`, `Sheet`, `Card`, `Library`, `Bots`, `Bot`, `MakeBot`, `Schedules`, `Schedule`, `Sidebar`, `Inbox`, `Direct`,
+`Call` and `Settings`. A picture works as in the gallery.
 
 ## What `ui` can't do yet
 
